@@ -295,6 +295,33 @@ def fulltris(s):
     for k,v in G.items():     # drop triangles that vanish once corners are welded
         a=[np.concatenate([q[i] for q in v]) for i in range(3)]; w=np.round(a[0]*500).reshape(-1,3,3); z=[np.abs(w[:,i]-w[:,(i+1)%3]).sum(1)>0 for i in range(3)]; ok=np.repeat(z[0]&z[1]&z[2],3); out[k]=[x[ok] for x in a]
     return out
+def sew(P,uv,vi,few=4,bend=.55):
+    """on a surface that twists, the unwrapping leaves single triangles over as islands of their own, too small for a texel, and they stay dark: lay them out again as the continuation of the triangle next to them"""
+    from collections import defaultdict
+    n=len(P)//3; T=vi.reshape(-1,3); Q=P.reshape(-1,3,3); W=uv.reshape(-1,3,2).copy(); N=np.cross(Q[:,1]-Q[:,0],Q[:,2]-Q[:,0]); N/=np.linalg.norm(N,axis=1)[:,None]+1e-12; E=defaultdict(list)
+    for t in range(n):
+        for k in range(3): a,b=int(T[t,k]),int(T[t,(k+1)%3]); E[(min(a,b),max(a,b))].append((t,k))
+    up=np.arange(n)
+    def top(i):
+        while up[i]!=i: up[i]=up[up[i]]; i=up[i]
+        return i
+    at=lambda t,v:W[t,list(T[t]).index(v)]
+    for (a,b),L in E.items():
+        for t,_ in L[1:]:
+            q=L[0][0]
+            if np.abs(at(t,a)-at(q,a)).max()<1e-6 and np.abs(at(t,b)-at(q,b)).max()<1e-6: up[top(t)]=top(q)
+    lab=np.array([top(i) for i in range(n)]); size=np.bincount(lab,minlength=n)[lab]; done=0
+    for t in np.where(size<=few)[0]:
+        best=None
+        for k in range(3):
+            a,b=int(T[t,k]),int(T[t,(k+1)%3])
+            for q,_ in E[(min(a,b),max(a,b))]:
+                if size[q]>few and N[q]@N[t]>bend and (best is None or N[q]@N[t]>best[0]): best=(N[q]@N[t],q,k)
+        if not best: continue
+        _,q,k=best; a,b=int(T[t,k]),int(T[t,(k+1)%3]); A,B,C=Q[t,k],Q[t,(k+1)%3],Q[t,(k+2)%3]; o=[j for j in range(3) if T[q,j] not in(a,b)]
+        if not o: continue
+        e=B-A; l=e@e+1e-12; ua,ub,uo=at(q,a),at(q,b),W[q,o[0]]; f=lambda p:((p-A)@e/l,np.linalg.norm(p-A-(p-A)@e/l*e)); x,y=f(Q[q,o[0]]); X_,Y_=f(C); d=(uo-ua-x*(ub-ua))/(y+1e-9); W[t,k]=ua; W[t,(k+1)%3]=ub; W[t,(k+2)%3]=ua+X_*(ub-ua)-Y_*d; done+=1
+    print('SEWN',done,'of',int((size<=few).sum()),'single triangles',flush=True); return W.reshape(-1,2)
 def lmuv(s,parts,lm,size):
     """unwrap one light layer; returns a baking object whose loops are in the same order as the triangles"""
     P=np.concatenate([p[0] for p in parts]); Nn=np.concatenate([p[1] for p in parts]); n=len(P); me=D.meshes.new('lm_'+lm); q=np.round(P*500).astype(np.int64); u,ix,inv=np.unique(q,axis=0,return_index=True,return_inverse=True); inv=inv.reshape(-1).astype(np.int32)
@@ -302,7 +329,9 @@ def lmuv(s,parts,lm,size):
     if lm=='floor': x0,x1,y0,y1,_=s.B; uv=np.stack([(P[:,0]-x0)/(x1-x0),(P[:,1]-y0)/(y1-y0)],1); l.data.foreach_set('uv',uv.astype(np.float32).ravel())
     else:
         bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(60),island_margin=2.4/size,margin_method='ADD',correct_aspect=False); bpy.ops.object.mode_set(mode='OBJECT')
-    at=me.attributes.new('custom_normal','FLOAT_VECTOR','CORNER'); at.data.foreach_set('vector',Nn.astype(np.float32).ravel()); me.update(); l=me.uv_layers['lm']; uv=np.empty(n*2,np.float32); l.data.foreach_get('uv',uv); return o,uv.reshape(-1,2)
+    at=me.attributes.new('custom_normal','FLOAT_VECTOR','CORNER'); at.data.foreach_set('vector',Nn.astype(np.float32).ravel()); me.update(); l=me.uv_layers['lm']; uv=np.empty(n*2,np.float32); l.data.foreach_get('uv',uv); uv=uv.reshape(-1,2)
+    if getattr(s,'sew',False) and lm!='floor': uv=sew(P,uv,inv); l.data.foreach_set('uv',uv.astype(np.float32).ravel()); me.update()
+    return o,uv
 def bake(s,o,size,spp,mats,mid):
     im=D.images.new('b'+o.name,size,size,float_buffer=True,alpha=True); im.generated_color=(0,0,0,0); me=o.data; me.materials.clear()
     for k in mats:

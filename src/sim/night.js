@@ -2,8 +2,8 @@
 import { V, add, sub, mul, dot, len, norm, clamp, sat, lerp } from './math.js'; import { Machine, KINDS, hash, knock } from './machines.js';
 const mod = (a, n) => ((a % n) + n) % n, ss = (a, b, x) => { const k = sat((x - a) / (b - a)); return k * k * (3 - 2 * k); };
 // a dryer turns one way for a while, slows down and turns the other way. Its angle and its speed at t
-export const TURN = { T: 8, r: 1.3, w: .62 };
-export function turn(t, o = 0) { const { T, r, w } = TURN, u = mod(t + o, 2 * T), a = u < T, q = a ? u : u - T, A = w * (q < r ? q * q / 2 / r : q < T - r ? q - r / 2 : T - r - (T - q) ** 2 / 2 / r), full = w * (T - r); return [a ? A : full - A, (a ? 1 : -1) * w * clamp(Math.min(q, T - q) / r, 0, 1)]; }
+export const TURN = { T: 8, r: 1.0, w: 1.15, back: .72, throw: 56, low: 14 };   // it turns fast one way, which carries a car along, and slowly back
+export function turn(t, o = 0, w1 = TURN.w, w2 = TURN.back) { const { T, r } = TURN, n = Math.floor((t + o) / 2 / T), u = mod(t + o, 2 * T), a = u < T, q = a ? u : u - T, A = q < r ? q * q / 2 / r : q < T - r ? q - r / 2 : T - r - (T - q) ** 2 / 2 / r, F = T - r; return [n * F * (w1 - w2) + (a ? w1 * A : w1 * F - w2 * A), (a ? w1 : -w2) * clamp(Math.min(q, T - q) / r, 0, 1)]; }
 // ---- foam that a car ploughs through: a field of heights. Whoever comes first makes the way, those behind drive in it, and it slowly closes again
 export class Foam {
   constructor(o) {
@@ -20,12 +20,20 @@ export class Foam {
 }
 const WAY = [[-3.7, .80], [-2.6, .42], [-1.4, 0], [-.4, 0], [.4, 0], [1.4, 0], [2.6, .42], [3.7, .80]];   // how much foam is left beside a car, from one side to the other
 class Laundry extends Machine {
-  constructor(w, M) { super(w, M); this.foam = new Foam(M.foam); this.fresh = new Map(); }
+  constructor(w, M) { super(w, M); this.foam = new Foam(M.foam); const A = w.alt, on = (s, i) => s === 'loop' && A.S[i] > w.fork; if (A) { this.in = A.S[A.St.findIndex(on)]; this.out = A.S[A.St.findLastIndex(on)]; } }   // in, out: where the course enters the drum and where it leaves it
   drum(c) { const p = c.p; for (const D of this.M.drums) { if (p.z < D.z[0] - 1 || p.z > D.z[1] + 1) continue; const x = p.x - D.x, y = p.y - D.y, q = Math.hypot(x, y); if (q < D.r + 1 && q > D.r - 3.2) return [D, x / q, y / q]; } return null; }
+  // the rim of the door stands still: over the last stretch the drum lets go of a car, or it would throw it over the side of the way out
+  last(c) { return c.alt ? sat((c.alt.s - this.out + 26) / 18) : 0; }
+  // is the drum going to carry a car along that is just coming up to the turning?
+  pays(c) { return turn((this.bt || 0) + (this.in - c.s) / clamp(c.speed, 26, 42) + .4, this.M.drums[0].o)[1] > TURN.w * .6; }
   // The way in turns from straight ahead to round and round within two car lengths of the back wall. The drum takes a car along a little, so that nobody has to steer upside down
   guide(c, dt) {
-    const T = this.w.track, i = c.idx; if (!(i >= 0) || T.St[i] !== 'loop' || c.ground < 2 || c.speed < 8 || !c.f) return; const w = T.W[i]; if (Math.abs(c.lat) > w / 2 + 8) return; const j = (i + 3) % T.n, U = T.U[i], R = T.R[i], T1 = T.T[j]; if (dot(c.f, T.T[i]) < .2) return;
-    const lv = dot(c.v, R), bend = dot(sub(T.T[(i + 5) % T.n], T.T[i]), R) / 5 * c.speed, e = Math.asin(clamp(dot(c.f, R) - dot(T1, R) + c.lat * .045, -1, 1)), a = c.body.angvel(), wu = dot(a, U), want = e * 6 - bend, k = Math.min(1, dt * 9) * .8; c.body.setAngvel(add(a, U, (want - wu) * k), true); const slow = 21 - dot(c.v, T.T[i]); if (slow > 0 && c.input.gas > .3) c.push(mul(T.T[i], Math.min(slow, 10) * 3.2 * dt)); c.push(mul(R, (bend * c.speed * .55 + clamp(-c.lat * 7 - lv * 3, -60, 60)) * dt));
+    if (c.flung > 0 && c.alt && c.f) {   // thrown out of the door: the flight stays on its line, and so does the bend after it
+      c.flung -= dt; const { T: A, i, s: at } = c.alt, s = A.St[i], R = A.R[i], up = V(0, 1, 0); if ((s === 'air' || s === 'tape' || s === 'ramp' && !c.spun && at > this.out) && dot(c.f, A.T[i]) > .3) { const v = Math.max(1, c.speed), bend = dot(sub(A.T[(i + 5) % A.n], A.T[i]), R) / 5 * v, lv = dot(c.v, R), a = c.body.angvel(), want = Math.asin(clamp(dot(c.f, R) - dot(A.T[(i + 3) % A.n], R) + c.lat * .02, -1, 1)) * 5 - bend, k = Math.min(1, dt * 8); c.body.setAngvel(add(a, up, (want - a.y) * k), true); c.push(mul(R, (bend * v * (s === 'air' ? 0 : .6) + clamp(-c.lat * 2 - lv * 3, -40, 40)) * dt)); }
+    }
+    const { T, i } = this.w.here(c); if (T.St[i] !== 'loop' || c.ground < 2 || c.speed < 8 || !c.f) return; const w = T.W[i]; if (Math.abs(c.lat) > w / 2 + 8) return; const j = (i + 3) % T.n, U = T.U[i], R = T.R[i], T1 = T.T[j]; if (dot(c.f, T.T[i]) < .2) return;
+    const go = c.spun, lv = dot(c.v, R), bend = dot(sub(T.T[(i + 5) % T.n], T.T[i]), R) / 5 * c.speed, e = Math.asin(clamp(dot(c.f, R) - dot(T1, R) + c.lat * .045, -1, 1)), a = c.body.angvel(), wu = dot(a, U), want = e * 9 - bend, k = Math.min(1, dt * 14) * .8; c.body.setAngvel(add(a, U, (want - wu) * k), true);
+    const slow = (go ? TURN.throw : TURN.low) - dot(c.v, T.T[i]); if (slow > 0 && (go ? c.input.brake < .5 : c.input.gas > .3)) c.push(mul(T.T[i], Math.min(slow, 10) * (go ? 7 : 3.2) * dt)); const l = 60 + 90 * this.last(c); c.push(mul(R, (bend * c.speed * .95 + clamp(-c.lat * 7 - lv * 6, -l, l)) * dt));
   }
   tick(dt, t) {
     const F = this.foam; this.bt = t;
@@ -35,14 +43,15 @@ class Laundry extends Machine {
     }
     F.tick(dt);
     this.cars(c => {   // inside a drum the ground goes round
-      this.guide(c, dt); const d = this.drum(c); if (!d) { c.belt = null; c.rib = undefined; return; } const [D, x, y] = d, [a, w] = turn(t, D.o); c.belt = V(-y * w * D.r, x * w * D.r, 0);
+      const d = this.drum(c); if (d && c.rib === undefined) c.spun = turn(t, d[0].o)[1] > TURN.w * .6; else if (d) c.spun = c.spun && turn(t, d[0].o)[1] > -.1; this.guide(c, dt); if (!d) { if (c.rib !== undefined) { c.flung = 2.6; if (c.spun && c.speed > 20) { c.boost = .55; c.boostK = 1; c.events.push(['boost', 2]); this.say('ding', c.p, .8); } else this.say('drop', c.p, .5); } c.belt = null; c.rib = undefined; return; } const [D, x, y] = d, [a, w] = turn(t, D.o); const v = w * D.r * (1 - this.last(c)); c.belt = V(-y * v, x * v, 0);
       const f = mod(Math.atan2(x, -y) - a, 2.0944); if (c.rib !== undefined && Math.abs(f - c.rib) > 1.2 && c.ground >= 2) { c.push(V(-x * 1.3, -y * 1.3, 0)); this.say('thud', c.p, .22); } c.rib = f;
     });
     this.M.drums.forEach((D, k) => this.once('d' + k, Math.floor((t + D.o) / TURN.T), () => this.say('clunk', V(D.x, D.y, D.z[0]), .5)));
     this.once('f', Math.floor(t / .73), () => { const L = this.M.tumble; if (L && L.length) { const q = L[Math.floor(hash(Math.floor(t / .73), 4) * L.length)]; this.say('thud', V(q[0], q[1], q[2]), .16); } });
   }
   hums(e) { let b = null, bd = 1e9, g = 0; for (const D of this.M.drums) { const d = Math.hypot(D.x - e.x, D.y - e.y, D.z[0] + 10 - e.z); if (d < bd) { bd = d; b = V(D.x, D.y, D.z[0] + 10); g = Math.abs(turn(this.bt || 0, D.o)[1]) / TURN.w; } } const o = this.foam.o; return [['roll', b, .55 * g, .5 + .25 * g], ['water', V(o.src[0], 3, o.src[1]), .45, 1.5]]; }
-  busy(p) { return this.M.drums.some(D => Math.abs(p.x - D.x) < 20 && p.z > D.z[0] - 46); }   // no toys on the way into a dryer
+  // no toys where the two ways part and meet, on the way into the dryer, or under those who fly out of it
+  busy(p) { const A = this.w.alt, F = this.w.fork - 20; return !!A && A.P.some((q, i) => A.S[i] > F && Math.hypot(q.x - p.x, q.z - p.z) < 14); }
 }
 KINDS.laundry = Laundry;
 

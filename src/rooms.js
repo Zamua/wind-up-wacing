@@ -2,7 +2,7 @@
 export const ROOMS = {
   living: { name: 'Living room', champs: ['biscuit', 'nickel'], laps: 3 }, kitchen: { name: 'Kitchen', champs: ['picnic', 'sundae'], laps: 3 }, bathroom: { name: 'Bathroom', champs: ['midnight'], laps: 3 }, bedroom: { name: 'Bedroom', champs: ['dozer', 'zip'], laps: 3 },
   bowling: { name: 'Bowling alley', champs: ['zip'], laps: 3 },
-  laundromat: { name: 'Laundromat', champs: ['nickel'], laps: 3 },
+  laundromat: { name: 'Laundromat', champs: ['nickel'], laps: 4 },
   theater: { name: 'Movie theater', champs: ['midnight'], laps: 3 },
   arcade: { name: 'Pizza arcade', champs: ['sundae'], laps: 3 },
   yard: { name: 'Backyard', champs: ['dozer'], laps: 3 },

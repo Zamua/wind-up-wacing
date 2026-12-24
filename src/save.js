@@ -3,6 +3,8 @@ const K = 'smallhours.v1'; const def = () => ({ cars: ['captain'], car: 'captain
 export const save = def(); try { Object.assign(save, JSON.parse(localStorage.getItem(K) || '{}')); } catch { }
 // on a touch screen the gas works by itself, unless the player chose to do it with a thumb
 delete save.autoGas; export const autoGas = () => save.gas !== 'thumb';
+// a course that has changed: a ghost recorded on the old one would drive through the furniture
+if (!(save.fix >= 1)) { save.fix = 1; delete save.ghosts.laundromat; }
 const subs = []; export const onKeep = f => subs.push(f);
 export const keep = () => { for (const f of subs) f(); try { localStorage.setItem(K, JSON.stringify(save)); } catch { try { localStorage.setItem(K, JSON.stringify({ ...save, ghosts: {} })); } catch { } } };
 export const INAPP = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
