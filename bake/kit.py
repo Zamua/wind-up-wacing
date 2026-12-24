@@ -431,7 +431,7 @@ def write(s,G,layers,pr,ph_,gr,pano):
         if lm=='share': L=np.stack([(P[:,0]-x0)/(x1-x0),(P[:,1]-y0)/(y1-y0)],1); lmn='floor'; L=besides(s,L) if name in FALLEN else L
         elif lm in layers: L=uvl[lm][k]; lmn=lm
         else: L=np.zeros((len(P),2)); lmn='none'
-        us=max(1e-3,float(np.abs(U).max()))/32766; far_=np.abs(Pq).max(); sq=100 if far_<327 else 50 if far_<655 else 25 if far_<1310 else 10 if far_<3276 else 8; q=np.concatenate([np.round(Pq*sq),np.round(Nq*127),np.round(U/us),np.round(np.clip(L,0,1)*65535)],1).astype(np.int32); u,ix,inv=np.unique(q,axis=0,return_index=True,return_inverse=True); inv=inv.reshape(-1); T=inv.reshape(-1,3); T=T[(T[:,0]!=T[:,1])&(T[:,1]!=T[:,2])&(T[:,0]!=T[:,2])]; n=len(u)
+        us=max(1e-3,float(np.abs(U).max()))/32766; far_=np.abs(Pq).max(); sq=100 if far_<327 else 50 if far_<655 else 25 if far_<1310 else 10 if far_<3276 else 8; q=np.concatenate([np.clip(np.round(Pq*sq),-32767,32767),np.round(Nq*127),np.round(U/us),np.round(np.clip(L,0,1)*65535)],1).astype(np.int32); u,ix,inv=np.unique(q,axis=0,return_index=True,return_inverse=True); inv=inv.reshape(-1); T=inv.reshape(-1,3); T=T[(T[:,0]!=T[:,1])&(T[:,1]!=T[:,2])&(T[:,0]!=T[:,2])]; n=len(u)
         T=T[np.argsort(T.min(1),kind='stable')]; r=dict(m=name,lm=lmn,v=n,i=T.size,us=us,**({} if sq==100 else {'q':1/sq})); z=np.zeros((n,1),np.int32); r['p']=put(np.concatenate([u[:,:3],z],1).astype('<i2').tobytes()); r['n']=put(np.concatenate([u[:,3:6],z],1).astype('i1').tobytes()); r['u']=put(u[:,6:8].astype('<i2').tobytes()); r['l']=put(u[:,8:10].astype('<u2').tobytes()); r['x']=put(T.astype('<u4' if n>65535 else '<u2').tobytes()); J['meshes'].append(r); tot+=len(T)
     C={}
     for q in s.o:

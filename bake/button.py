@@ -2,6 +2,7 @@
 # x runs along the street, y to the north, 1 unit = 1.75 cm. The road lies at 0, everything beside it KH higher; the houses begin at y = +-FY. Tall grass, leaves, animals and everybody else are drawn in the page.
 from homekit import *
 from farkit import strip
+from button_kit import toad,toadsign,holed
 def tube_(self,pts,r,m,cyc=False,col=None,res=6,lm='near'):
     """the same pipe as in kit.py, made straight away: there are too many things on this street to ask Blender's curves each time. r may be a list"""
     P=np.array(pts,float); n=len(P); R=np.broadcast_to(np.asarray(r,float),(n,)); T=np.roll(P,-1,0)-np.roll(P,1,0) if cyc else np.gradient(P,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True)+1e-9; k=max(6,res); u=np.cross(T[0],(0,0,1.) if abs(T[0][2])<.9 else (1.,0,0)); G=[]
@@ -11,7 +12,7 @@ def tube_(self,pts,r,m,cyc=False,col=None,res=6,lm='near'):
     if not cyc: f+=[tuple(range(k-1,-1,-1)),tuple(range((n-1)*k,n*k))]
     o=mesh('t',v,f,None,True); b=bmesh.new(); b.from_mesh(o.data); bmesh.ops.recalc_face_normals(b,faces=b.faces); b.to_mesh(o.data); b.free(); return self.add(o,m,col,lm)
 Room.tube=tube_
-X0,X1,Y1=-620,960,420; RY,PV,KH,FY,PORCH=110,190,6.,400,26.
+X0,X1,Y1=-620,1000,420; RY,PV,KH,FY,PORCH=110,190,6.,400,26.
 _bx=Room.box; Room.box=lambda self,c,d,m,col='wood',bev=.3,rot=(0,0,0),lm='near',seg=2: _bx(self,c,d,m,col,bev,rot,lm,seg if bev>.7 else 1)      # a small round edge needs one step
 s=Room('button',(X0,X1,-Y1,Y1,420)); r=s.rng; SUN=(.80,-.345,.50); s.meta.update(zs=[1.4,7.6,14,27,44,80,140,230],baseSurf='tile',probes=(98,52),far=2900)
 NIGHT=os.environ.get('NIGHT')=='1'      # the same street after dark: the same shapes, other light (night.py). Writes night_*.webp, and night.bin/.json with only what the day doesn't have
@@ -47,7 +48,7 @@ FAR=2300
 def flat(x0,x1,y0,y1,z,m,lm='floor',col='tile',n=2): return flatp(s,x0,x1,y0,y1,z,m,lm,col,n)
 def frame_(x0,x1,y0,y1,z,m):    # the same ground outside, where nobody drives
     flat(x0,x1,y0,y1,z,m,'far',None,6)
-flat(X0,X1,-RY,RY,0,'asphalt','floor','tile',12)
+holed(flat,X0,X1,-RY,RY,0,'asphalt',lm='floor',col='tile',n=12)
 DRV=(-210,210); DW=45
 def runs(): a=[X0]; [a.extend((d-DW,d+DW)) for d in DRV]; a.append(598); return list(zip(a[::2],a[1::2]))
 for sg in(1,-1):
@@ -59,14 +60,14 @@ for sg in(1,-1):
     for cx in(-420,0,420): flat(cx-24,cx+24,*f(PV,FY),KH,'flag','floor','tile',4)
     # the corner of Chestnut Road: two pavements with a low place in the kerb where people cross
     for xa,xb,e in((598,680,1),(880,X1,-1)):
-        k0,k1=(680,655) if e>0 else (880,905); x0_,x1_=(xa,655) if e>0 else (905,xb); flat(x0_,x1_,*f(RY+4,PV),KH,'slabs','floor','tile',4); flat(591 if e>0 else xa,680 if e>0 else xb,*f(PV,Y1),KH,'slabs','floor','tile',6)
+        k0,k1=(680,655) if e>0 else (880,905); x0_,x1_=(xa,655) if e>0 else (905,xb); holed(flat,x0_,x1_,*f(RY+4,PV),KH,'slabs',lm='floor',col='tile',n=4); holed(flat,591 if e>0 else xa,680 if e>0 else xb if sg>0 else 903,*f(PV,Y1),KH,'slabs',lm='floor',col='tile',n=6)
         for y0,y1 in((RY+4,122),(178,PV)): flat(min(k0,k1),max(k0,k1),*f(y0,y1),KH,'slabs','floor','tile',3)
         X,Y=np.meshgrid(np.linspace(k0,k1,9),np.linspace(*f(122,178),5),indexing='ij'); u=np.abs(X-k0)/25.; s.sheet(X,Y,.03+(KH-.03)*u*u*(3-2*u),'slabs','tile','floor'); s.box(((xa+xb)/2,sg*(RY+2),KH/2),(abs(xb-xa),5,KH+.24),'kerb','prop',.8)
         for y0,y1 in((RY+4,122),(178,Y1)): s.box((k0+e*.5,sg*(y0+y1)/2,KH/2),(5,y1-y0,KH+.2),'kerb','prop',.8)
         for y in(122,178): s.box((k0-e*11,sg*y,KH/2-.02),(23,2.4,KH+.16),'kerb','prop',.5)
     # outside
     frame_(X0-FAR,X0,*f(RY+4,PV),KH,'slabs'); s.box((X0-FAR/2,sg*(RY+2),KH/2),(FAR,5,KH+.24),'kerb',None,0,lm='far'); frame_(X0-FAR,X0,*f(PV,2200),KH,'lawn'); frame_(X0,600,*f(400,2200),KH-.1,'lawn')
-    for x0_,x1_ in((600,680),(880,960)): frame_(x0_,x1_,*f(Y1,2200),KH,'slabs')
+    for x0_,x1_ in((600,680),(880,X1)): frame_(x0_,x1_,*f(Y1,2200),KH,'slabs')
     for x in(680,880): s.box((x,sg*(Y1+900),KH/2),(5,1800,KH+.24),'kerb',None,0,lm='far')
     frame_(X1,3200,*f(RY+4,PV),KH,'slabs'); s.box((X1+1100,sg*(RY+2),KH/2),(2200,5,KH+.24),'kerb',None,0,lm='far'); frame_(X1,3200,*f(PV,2200),KH,'flag' if sg>0 else 'lawn'); flat(682,878,*f(RY,Y1),0,'asphalt','floor','tile',6)
 frame_(X0-FAR,X0,-RY,RY,0,'asphalt'); frame_(X1,3000,-RY,RY,0,'asphalt'); frame_(682,878,Y1,2200,0,'asphalt'); frame_(682,878,-2200,-Y1,0,'asphalt')
@@ -150,10 +151,16 @@ def pumpkin(x,y,z,R,seed=1):
     n=60; a=np.linspace(0,2*np.pi,n,endpoint=False); P=np.array([[[x+R*rr*(1-.10*abs(math.sin(5*t+seed)))*math.cos(t),y+R*rr*(1-.10*abs(math.sin(5*t+seed)))*math.sin(t),z+R*zz] for t in a] for rr,zz in((.05,.10),(.5,.0),(.86,.18),(1.,.55),(.9,.95),(.55,1.2),(.2,1.12),(.02,1.08))]); v,f=grid(P[::-1],True); s.add(mesh('pk',v,f,None,True),'pumpk','prop'); s.tube([(x,y,z+R*1.05),(x+R*.1,y,z+R*1.4),(x+R*.3,y+R*.1,z+R*1.6)],R*.12,'stem')
 pumpkin(-50,YN(-20),PORCH,11,1); pumpkin(-38,YN(-34),PORCH,7,2); pumpkin(476,YN(-20),PORCH,12,3); pumpkin(362,YN(-14),PORCH,8,4); pumpkin(-466,-FY+22,PORCH,10,5)
 # ---- hedges, fences, letter boxes, lamps
-def hedge(x0,x1,y0,y1,h=58,seed=1):
-    s.box(((x0+x1)/2,(y0+y1)/2,KH+h/2),(abs(x1-x0)-5,abs(y1-y0)-5,h-3),'hedg','prop',3,seg=2,lm='far'); q=np.random.RandomState(seed); a,b=abs(x1-x0),abs(y1-y0); n=int((a*h*2+b*h*2+a*b)/30); P=[]
+def spl(P,step=1.6):
+    P=np.array(P,float); G=np.r_[[2*P[0]-P[1]],P,[2*P[-1]-P[-2]]]; o=[]
+    for i in range(len(P)-1):
+        n_=max(2,int(np.linalg.norm(P[i+1]-P[i])/step))
+        for t in np.linspace(0,1,n_,endpoint=False): a,b,c,d=G[i:i+4]; o.append(.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t**3))
+    return np.array(o+[P[-1]])
+def hedge(x0,x1,y0,y1,h=58,seed=1,z=KH,col='prop'):
+    s.box(((x0+x1)/2,(y0+y1)/2,z+h/2),(abs(x1-x0)-5,abs(y1-y0)-5,h-3),'hedg',col,3,seg=2,lm='far'); q=np.random.RandomState(seed); a,b=abs(x1-x0),abs(y1-y0); n=int((a*h*2+b*h*2+a*b)/30); P=[]
     for _ in range(n):
-        u,v,c=q.uniform(x0,x1),q.uniform(y0,y1),q.uniform(2,h); k=q.choice(5,p=np.array([b*h,b*h,a*h,a*h,a*b])/(2*b*h+2*a*h+a*b)); u=(x0,x1,u,u,u)[k]; v=(v,v,y0,y1,v)[k]; c=h if k==4 else c; P.append((u,v,KH+c))
+        u,v,c=q.uniform(x0,x1),q.uniform(y0,y1),q.uniform(2,h); k=q.choice(5,p=np.array([b*h,b*h,a*h,a*h,a*b])/(2*b*h+2*a*h+a*b)); u=(x0,x1,u,u,u)[k]; v=(v,v,y0,y1,v)[k]; c=h if k==4 else c; P.append((u,v,z+c))
     leaves(s,P[::2],'hedg2',(3.2,5.4),seed*5,'far'); leaves(s,P[1::2],'hedg',(3.2,5.4),seed*5+1,'far')
 def pickets(a,b,c,ax='x',h=50,step=11.,m='picket',gap=()):
     n=int(abs(b-a)/step)
@@ -210,18 +217,37 @@ def shop(x0,x1,y,sg,m,awn,h,name=None):
     for i in range(n): P=[(x0+i*a,y-sg*2,154),(x0+(i+1)*a,y-sg*2,154),(x0+(i+1)*a,y-sg*66,122),(x0+i*a,y-sg*66,122),(x0+i*a,y-sg*66,110),(x0+(i+1)*a,y-sg*66,110)]; s.add(mesh('aw',P,[(3,2,1,0),(4,5,2,3)] if sg>0 else [(0,1,2,3),(3,2,5,4)],None,False),(awn,'trim')[i%2],None,'far')
     for u in np.linspace(-w/2+50,w/2-50,max(2,int(w/110))): s.box((c+u,y-sg*1,h-50),(48,4,58),'glassd',None,0,lm='far'); s.box((c+u,y-sg*2,h-50),(3,5,58),'trim',None,0,lm='far'); s.box((c+u,y-sg*2,h-82),(60,8,6),'trim',None,0,lm='far')
     if name: sign(s,name,(c,y-sg*6,186),w*.7,w*.7*s.ART[name][3]/s.ART[name][2]*.875,-sg*math.pi/2,'art3',1.,'steelw').__class__; s.o[-1]['lm']='far'
-shop(970,1290,700,1,'bkA','drB',300,'market'); shop(1300,1620,700,1,'sidB','hydr',330,'adbus2'); shop(1630,1960,700,1,'sidE','leafg',290,'adbus'); shop(970,1200,-820,-1,'bkS','drT',290)
+shop(970,1290,700,1,'bkA','drB',300,'market'); shop(1300,1620,700,1,'sidB','hydr',330,'adbus2'); shop(1630,1960,700,1,'sidE','leafg',290,'adbus')
 s.lathe((1420,440,KH),[(0,0),(92,0),(92,20),(84,24),(80,12),(0,12)],'step',None,40,'far'); s.lathe((1420,440,KH),[(20,10),(16,30),(12,90),(46,104),(50,112),(44,112),(10,100),(8,150),(0,152)],'step',None,28,'far')
-# the road works at the west end: nobody gets through there
-for y0,y1,z in((-RY,RY,0),(RY+4,FY,KH),(-FY,-RY-4,KH)):
-    n=int(round((y1-y0)/16)); h=(y1-y0)/n; [s.box((X0+3,y0+(q_+.5)*h,z+e),(1.8,h+.02,9),'hydr' if (q_+k)%2 else 'winf','prop',.2) for k,e in enumerate((14,34)) for q_ in range(n)]; [s.box((X0+5,y,z+20),(3,3.4,42),'iron','prop',.4) for y in np.linspace(y0+6,y1-6,max(3,int((y1-y0)/50)))]
+# the road works at the west end, and in the east, where they lay the paving for the shops until noon: nobody gets through there
+for XW,y0,y1,z in((X0,-RY,RY,0),(X0,RY+4,FY,KH),(X0,-FY,-RY-4,KH),(X1-8,-RY,RY,0),(X1-8,RY+4,406,KH),(X1-8,-PV,-RY-4,KH)):
+    n=int(round((y1-y0)/16)); h=(y1-y0)/n; [s.box((XW+3,y0+(q_+.5)*h,z+e),(1.8,h+.02,9),'hydr' if (q_+k)%2 else 'winf','prop',.2) for k,e in enumerate((14,34)) for q_ in range(n)]; [s.box((XW+5,y,z+20),(3,3.4,42),'iron','prop',.4) for y in np.linspace(y0+6,y1-6,max(3,int((y1-y0)/50)))]
 def barrier(x0,x1,y,z):
     n=int(round((x1-x0)/16)); h=(x1-x0)/n; [s.box((x0+(q_+.5)*h,y,z+e),(h+.02,1.8,9),'hydr' if (q_+k)%2 else 'winf','prop',.2) for k,e in enumerate((14,34)) for q_ in range(n)]; [s.box((x,y+1.9,z+20),(3.4,3,42),'iron','prop',.4) for x in np.linspace(x0+6,x1-6,max(2,int((x1-x0)/40)))]
-for sg in(1,-1): barrier(594,676,sg*410,KH); barrier(884,956,sg*410,KH)
+for sg in(1,-1): barrier(594,676,sg*410,KH); barrier(884,992 if sg>0 else 900,sg*410,KH)
 def planks_(x0,x1,y): n=int(round((x1-x0)/8.5)); h=(x1-x0)/n; [s.box((x0+(i+.5)*h,y+(i%2)*.5,KH+41+((i*37)%5)*.5),(h-.35,1.8,82),'fenceb',None,.3) for i in range(n)]; s.box(((x0+x1)/2,y+(-3 if y>0 else 3),KH+66),(x1-x0,3,6),'fenceb',None,.3); s.box(((x0+x1)/2,y+(-3 if y>0 else 3),KH+18),(x1-x0,3,6),'fenceb',None,.3); s.box(((x0+x1)/2,y,KH+41),(x1-x0,4,82),None,'prop',0,lm='phys')
-for sg in(1,-1): planks_(X0,-570,sg*403); planks_(570,592,sg*403)
+for sg in(1,-1): planks_(X0,-570,sg*403)
+planks_(570,592,-403)
 def cone(x,y,z): s.box((x,y,z+.8),(15,15,1.6),'cone','prop',.4); s.lathe((x,y,z+1.6),[(6,0),(4.1,10),(0,10)],'cone','prop',26); s.lathe((x,y,z+11.6),[(4.1,0),(2.8,7),(0,7)],'winf','prop',26); s.lathe((x,y,z+18.6),[(2.8,0),(1.3,8),(0,8.4)],'cone','prop',26)
-for x,y in((-600,-60),(-596,-18),(-600,34),(-594,84)): cone(x,y,0)
+M('terra','plaster','#c8703f',.85,0,14,'#a85a34')
+for x,y in((-600,-60),(-596,-18),(-600,34),(-594,84),(978,-72),(974,-8),(980,58)): cone(x,y,0)
+cone(972,208,KH); cone(980,-140,KH)
+# paving still in stacks, and sand for it
+for x,y,rz,k in((974,356,.1,5),(972,386,-.06,3),(1040,300,.3,6),(1046,250,0,4)): [s.box((x+math.sin(i*2.3)*.8,y+math.cos(i*3.1)*.8,KH+1.7+i*3.5),(22,22,3.3),'slabs','prop' if x<X1 else None,.4,(0,0,rz+.05*math.sin(i*1.9))) for i in range(k)]
+s.lathe((1064,190,KH),[(44,0),(30,14),(14,26),(0,30)],'flag',None,22,'far')
+# the way under the road for toads, and your friend's tracks into it
+holed(frame_,903,X1,-Y1,-PV,KH,'lawn'); toad(s,KH,RY); toadsign(s,984,301.4,math.pi/2,KH); toadsign(s,926,236,math.radians(-106),KH,40)
+# the wall of the park, seen from the corner: the park itself is a place of its own (park.py)
+for a,b in((903,1112),(1188,2200)):
+    s.box(((a+b)/2,-198,KH+22),(b-a,10,48),'bkS','prop' if a<X1 else None,.5,lm='near' if a<X1 else 'far'); s.box(((a+b)/2,-198,KH+48),(b-a+2,15,4),'step',None,.6,lm='near' if a<X1 else 'far'); hedge(a,min(b,1560),-206,-190,54,int(a)%89,KH+50,None)
+hedge(903,920,-420,-206,58,91)
+for x in(1112,1188): s.box((x,-198,KH+52),(16,22,104),'bkS',None,.8,lm='far'); s.box((x,-198,KH+107),(20,26,6),'step',None,1.,lm='far')
+# a garden gate one looks at for a long time (it is drawn in the page), and what little there is behind it
+for x in(571.5,593): s.box((x,403,KH+27),(3.4,3.4,56),'timber','prop',.4); s.box((x,403,KH+56),(5,5,2),'timber',None,.6)
+s.box((582,421,KH-1),(40,40,2),None,'mown',0,lm='phys'); hedge(562,606,438,450,46,93); s.meta['garden']=[582.2,403,KH,18]
+# somebody has left the hose running, and a flower pot lies on its side in the middle of it
+HSX,HSY=499,-219; hz=ground(HSX,HSY); s.tube([(HSX+a,HSY+b,ground(HSX+a,HSY+b)+1.1) for a,b in spl([(0,0),(9,2),(24,-6),(26,-30),(8,-52),(12,-80),(36,-96),(30,-128),(22,-179)],4.)],.95,'leafg',False,None,7); s.cyl((HSX-1.6,HSY-.2,hz+1.7),1.5,5,'brass','X','prop',12,.3,rot=(0,.5,.12)); s.meta['hose']=[HSX-4,HSY-.5,hz+3.2]
+o=s.lathe((478,-247,ground(478,-247)+9.4),[(0,0),(7.2,0),(7.5,.3),(10.3,14.8),(10.4,15),(11.7,15),(11.9,15.2),(11.9,18.8),(11.7,19),(10.1,19),(9.9,18.8),(9.4,14.9),(6.6,1.5),(6.3,1.2),(0,1.2)],'terra','prop',30); PA=math.radians(82); o.rotation_euler=(0,math.pi/2,PA); s.meta['pot']=[round(478+9*math.cos(PA),1),round(-247+9*math.sin(PA),1),round(float(ground(478,-247)),2),82]
 s.lathe((X0-150,-10,0),[(110,0),(80,34),(44,64),(16,78),(0,80)],'mud',None,26,'far'); ex,ey=X0-290,60; s.box((ex,ey,18),(120,80,30),'iron',None,6,lm='far'); s.box((ex,ey,66),(110,74,56),'drY',None,5,lm='far'); s.box((ex-10,ey+14,116),(56,40,48),'drY',None,4,lm='far'); s.tube([(ex+44,ey-12,70),(ex+120,ey-12,180),(ex+196,ey-12,116)],9,'drY',lm='far'); s.tube([(ex+196,ey-12,116),(ex+186,ey-12,44)],6,'drY',lm='far'); s.box((ex+176,ey-12,34),(42,40,32),'iron',None,4,lm='far')
 # the corner: traffic lights
 for x,y,rz in((588,122,0),(588,-122,0)): s.cyl((x,y,KH+80),3.2,160,'iron','Z','prop',16,.4); s.box((x-4,y,KH+146),(12,15,40),'iron',None,1.); [s.cyl((x-10.4,y,KH+158-i*12),4.4,1.4,('hydr','drY','leafg')[i],'X',None,20,.2) for i in range(3)]
@@ -278,19 +304,13 @@ strew(240,-24,24,192,340,13); strew(70,-60,60,352,398,14,z=PORCH,lm='near')
 # puddles, and the wet tracks that lead away from them: somebody was here before you, and it was in a hurry
 def puddle(x,y,a,b,seed=1): z=ground(x,y); s.add(mesh('pud',[(x,y,z+.05)]+[(x+a*math.cos(t)*(1+.16*math.sin(3*t+seed)),y+b*math.sin(t)*(1+.2*math.sin(2*t+seed)),z+.05) for t in np.linspace(0,2*np.pi,40,endpoint=False)],[(0,1+i,1+(i+1)%40) for i in range(40)],None,False),'puddle',None,'share')
 for i,(x,y,a,b) in enumerate(((-30,162,24,13),(270,98,40,8),(-150,-98,46,7),(210,-60,24,10),(520,150,22,12),(-330,150,26,11),(330,20,30,13),(-560,-150,22,11),(120,150,0,0))): a and puddle(x,y,a,b,i)
-def spl(P,step=1.6):
-    P=np.array(P,float); G=np.r_[[2*P[0]-P[1]],P,[2*P[-1]-P[-2]]]; o=[]
-    for i in range(len(P)-1):
-        n_=max(2,int(np.linalg.norm(P[i+1]-P[i])/step))
-        for t in np.linspace(0,1,n_,endpoint=False): a,b,c,d=G[i:i+4]; o.append(.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t**3))
-    return np.array(o+[P[-1]])
 def tracks(P,m,z=.045,w=.42,hw=.82):
     Q=spl(P); T=np.gradient(Q,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True); N=np.stack([-T[:,1],T[:,0]],1)
     for e in(1,-1):
         V_=[]; [V_.extend([(p[0]+n_[0]*(e*hw+a),p[1]+n_[1]*(e*hw+a),ground(p[0],p[1])+z) for a in(-w/2,w/2)]) for p,n_ in zip(Q,N)]; F=[(2*i,2*i+1,2*i+3,2*i+2) for i in range(len(Q)-1) if i%2==0 or i%7]; o=mesh('tr',V_,F,None,False); 
         if o.data.polygons[0].normal.z<0: o.data.flip_normals()
         s.add(o,m,None,'share')
-tracks([(-22,166),(0,170),(26,164),(60,150),(100,142),(150,144),(166,146)],'wetslab'); tracks([(268,96),(300,86),(340,72),(400,62),(470,48),(540,20),(600,6),(640,2)],'wetroad'); tracks([(254,140),(300,150),(360,158),(420,160),(500,152),(560,140),(592,128)],'wetslab') if False else None
+tracks([(-22,166),(0,170),(26,164),(60,150),(100,142),(150,144),(166,146)],'wetslab'); tracks([(884,146),(900,148),(912,166),(916,220),(917,290),(926,326),(942,335),(951,326),(951,309)],'wetslab'); tracks([(268,96),(300,86),(340,72),(400,62),(470,48),(540,20),(600,6),(640,2)],'wetroad'); tracks([(254,140),(300,150),(360,158),(420,160),(500,152),(560,140),(592,128)],'wetslab') if False else None
 # ---- the chalk race round your house: down the road, up the drive, over your lawn, down the drive of the neighbours
 G_=lambda x,y,w=15,st='lawn':(x,y,ground(x,y)+.05,w,st)
 s.course([[(150,52,.05,17,'ttape'),(80,50,.05,17,'ttape'),(0,46,.05,17,'ttape'),(-80,46,.05,17,'ttape'),(-148,50,.05,17,'ttape'),(-188,64,.05,17,'ttape'),(-207,88,.05,17,'ttape'),(-212,111,.4,17,'pave'),(-213,124,4.6,17,'pave'),(-211,140,KH+.05,17,'pave'),(-200,166,KH+.05,17,'pave'),(-178,188,KH+.05,16,'pave'),(-160,200,KH+.1,16,'pave'),G_(-140,212),G_(-112,224),G_(-80,234),G_(-52,240),(-26,244,KH+.1,15,'lawn'),(0,246,KH+.05,15,'lawn'),(26,247,KH+.1,15,'lawn'),G_(54,244),G_(84,236),G_(112,226),G_(138,218),(160,210,KH+.1,15,'lawn'),(184,200,KH+.05,16,'pave'),(203,180,KH+.05,16,'pave'),(211,158,KH+.05,16,'pave'),(212,139,KH+.05,16,'pave'),(212,124,4.6,16,'pave'),(211,111,.4,16,'pave'),(206,86,.05,16,'ttape'),(188,63,.05,17,'ttape')]])
