@@ -42,7 +42,7 @@ export class Tale extends Stage {
   // ---- modes
   // where you go where you like and stop beside somebody, there is always a gas button. On a course the gas may work by itself, like in a race
   get byHand() { return this.mode === 'roam' && !!this.sess && !!this.sess.w.roam; }
-  roam() { const S = this.sess, me = S.me; this.mode = 'roam'; if (this.fadeTo) { this.fadeTo = 0; this.fadeV = 2; } me.auto = false; me.pi.halt(); me.eye = null; me.a.set({ gx: 0, gy: 0 }); this.free(); this.hud.mode('roam'); this.set.free = true; document.body.classList.remove('racing'); this.ui.hud(true); $('#thumbs').classList.toggle('on', !this.paused); this.lamps_(); this.idle = 0; this.goT = 0; for (const o of this.crew) o.pi.halt(); }
+  roam() { const S = this.sess, me = S.me; this.mode = 'roam'; if (this.fadeTo) { this.fadeTo = 0; this.fadeV = 2; } me.auto = false; me.pi.halt(); me.eye = null; me.a.set({ gx: 0, gy: 0 }); this.free(); this.hud.mode('roam'); this.set.free = true; document.body.classList.remove('racing'); this.ui.hud(true); $('#thumbs').classList.toggle('on', !this.paused); this.lamps_(); this.idle = 0; this.goT = 0; this.since = S.t; this.dareT = 2.5; for (const o of this.crew) o.pi.halt(); }
   scene(gen, name) { this.mode = 'scene'; if (['won', 'lost', 'fun', 'refill'].includes(name)) this.tidy(); this.name = name; const S = this.sess; S.me.auto = true; S.me.pi.halt(); this.hud.clear(); this.hud.mode('film'); this.ui.hud(false); this.play.fast = false; this.play.run(gen); this.skipping = false; }
   end_(snap) { const f = SC.after[this.name]; this.tws = []; if (f) f(this, snap); }
   skip() { if (this.show) { if (this.skipping) return; this.skipping = true; this.fadeTo = 1; this.fadeV = 4; return; } if (this.mode !== 'scene' || this.skipping || this.name === 'go') return; this.skipping = true; this.fadeTo = 1; this.fadeV = 5; }
@@ -56,16 +56,19 @@ export class Tale extends Stage {
   // ---- what there is to do
   think(dt) {
     const S = this.sess, me = S.me, p = me.v.mid, h = this.host, D = this.D, H = this.hud; this.drain(dt); const dh = h ? flat(p, h.at) : 1e9, dl = this.lead ? flat(p, this.lead.v.mid) : 1e9, st = this.stage;
-    if (D.think && D.think(this, dt) === true) return; if (h && st === 0 && dh < (D.near || 23) && Math.abs(p.y - h.at.y) < 6 && !(D.shy && D.shy(this))) return D.meeting ? this.scene(D.meeting(this), D.meets || 'friends') : this.scene(SC.meet(this), 'meet');
+    if (D.think && D.think(this, dt) === true) return H.act(null); if (h && st === 0 && dh < (D.near || 23) && Math.abs(p.y - h.at.y) < 6 && !(D.shy && D.shy(this))) return D.meeting ? this.scene(D.meeting(this), D.meets || 'friends') : this.scene(SC.meet(this), 'meet');
     const can = [];   // what the horn would do here
-    const no = D.norace && (D.norace === true || D.norace(this)); if (st >= 1 && this.lead && !no && dl < 13) can.push(['race', 'flag', () => this.above(this.lead), dl]); else if (st === 1 && h && !no && dh < 15) can.push(['race', 'flag', () => this.above(this.lead), dh]); if (st === 2 && h && dh < 13 && !this.full) can.push(['wind', 'key', () => h.head.setY(h.head.y + 2.4), -1]);
-    can.sort((a, b) => a[3] - b[3]); this.can = can[0] || null; if (this.lead) { const c = this.can; H.bubble('lead', st === 1 && !no || c && c[0] === 'race' ? 'flag' : st === 1 && D.ask && dl < 24 ? D.ask : null, () => this.above(this.lead), { call: c && c[0] === 'race' }); if (h) H.bubble('host', c && c[0] === 'wind' ? 'key' : null, () => { const q = h.head; q.y += 2.4; return q; }, { call: true }); }
+    const no = D.norace && (D.norace === true || D.norace(this)); const ask = st === 1 && !!this.lead && !no; if (ask ? dl < 24 || dh < 26 : st > 1 && this.lead && !no && dl < 13) can.push(['race', 'flag', () => this.above(this.lead), dl]); if (st === 2 && h && dh < 13 && !this.full) can.push(['wind', 'key', () => h.head.setY(h.head.y + 2.4), -1]);
+    can.sort((a, b) => a[3] - b[3]); this.can = can[0] || null; if (this.lead) { const c = this.can; H.bubble('lead', ask || c && c[0] === 'race' ? 'flag' : st === 1 && D.ask && dl < 24 ? D.ask : null, () => this.above(this.lead), { call: c && c[0] === 'race', edge: st === 1 }); if (h) H.bubble('host', c && c[0] === 'wind' ? 'key' : null, () => { const q = h.head; q.y += 2.4; return q; }, { call: true }); }
+    H.act(this.can ? this.can[1] : !ask && this.crew.some(o => o.mum && flat(p, o.v.mid) < 26) ? 'horn' : null); if (ask && this.can) this.dares(dt, dl);
     // whoever is close looks at you
     for (const o of this.crew) { const d = flat(p, o.v.mid); if (!o.mum) o.eye = d < 30 ? 'me' : null; if (!o.eye) o.a.set({ gx: 0, gy: 0 }); }
     for (const q of this.D.spots ? this.D.spots(this) : []) if (!this.seen[q.id] && !(this.old && !q.stage) && (q.stage ?? 0) <= st && flat(p, q) < (q.r || 9) && Math.abs(p.y - (q.y || 0)) < 5) { this.seen[q.id] = 1; if (q.scene) return this.scene(q.scene(this, q), q.id); q.go && q.go(this); }
     const X = D.exit; if (X && flat(p, X) < (X.r || 9) && Math.abs(p.y - (X.y || 0)) < 6) { if (st === 2 || D.open) return this.scene(SC.leave(this), 'go'); if (!(this.noT > S.t - 6) && !D.mute) { this.noT = S.t; tsfx('hmpf', { v: .7 }); H.bubble('no', 'flag', () => this.above(me), { t: 2.6 }); } }
     this.path(dt); this.rest(dt, p);
   }
+  // the lead wants an answer: it honks and rocks now and then, and running into it is an answer too
+  dares(dt, dl) { const S = this.sess, me = S.me, L = this.lead, a = L.v.mid, p = me.v.mid; if (dl < 5.2 && S.t > this.since + 2 && (me.v.f.x * (a.x - p.x) + me.v.f.z * (a.z - p.z)) * me.c.speed / dl > 4) return this.toot(); if ((this.dareT = (this.dareT ?? 2.5) - dt) > 0) return; this.dareT = 6; this.honk(L, .8); tsfx('rev', S.near(a)); L.a.hit({ pitch: 1.4, sq: .8 }); }
   above(o) { return o.v.mid.clone().setY(o.v.mid.y + (o.v.hy || .6) + 1.5); }
   // little lights run ahead of you along the tracks your friend left
   path(dt) {
@@ -77,7 +80,7 @@ export class Tale extends Stage {
   press(k) {
     if (k === 'pause') return this.pause(); if (this.busy || this.paused) return; const S = this.sess;
     if (this.show || this.mode === 'scene') { if (k === 'horn' && this.mode === 'scene' || ['cam', 'reset', 'use'].includes(k)) return; if (['ok', 'right', 'up'].includes(k)) { if (this.hud.peeking && k === 'ok') this.skip(); else this.hud.peek(); } return; }
-    if (!S) return; if (k === 'cam') { S.camMode = save.cam = S.camMode ? 0 : 1; keep(); this.idle = 0; if (this.lazy) { this.lazy = false; this.free(); } } if (k === 'reset' && !(S.resetT > S.t - 1.2) && S.phase === 'race' && !S.me.done) { S.resetT = S.t; if (this.mode === 'race') S.w.rescue(S.me.c); else S.me.c.wantBack = 'hand'; S.cam.init = false; } if (k === 'horn') this.toot();
+    if (!S) return; if (k === 'cam') { S.camMode = save.cam = S.camMode ? 0 : 1; keep(); this.idle = 0; if (this.lazy) { this.lazy = false; this.free(); } } if (k === 'reset' && !(S.resetT > S.t - 1.2) && S.phase === 'race' && !S.me.done) { S.resetT = S.t; if (this.mode === 'race') S.w.rescue(S.me.c); else S.me.c.wantBack = 'hand'; S.cam.init = false; } if (k === 'horn' || k === 'use' && this.can) this.toot();
   }
   toot() {
     const S = this.sess, me = S.me; if (S.hornT > S.t - .35) return; S.hornT = S.t; this.honk(me); if (this.mode !== 'roam') { return; } const c = this.can; if (c) { if (c[0] === 'race') return this.scene(SC.dare(this), 'dare'); if (c[0] === 'wind') return this.scene(SC.refill(this), 'refill'); }
