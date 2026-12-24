@@ -1,14 +1,14 @@
 // The way home. Out of the pipe into the creek, up to a building site with somebody who guards it, and then the last bus. Everything here is a secret from the user: no word of it in chat or commits.
 import { Place, flat } from '../place.js'; import { V, clamp, facing } from '../../tale/stage.js'; import { tsfx } from '../../tale/sound.js';
-import { NIGHT, HOST, TOPBALL, DROP, SPLASH, LOO, GX } from './day.js'; import { ACT } from './acts.js'; import { P, KH, BED, G, FENCE, SLAB, SHELTER, free } from './ground.js'; import { Dog } from './dog.js'; import { Guard, LIES, OUT } from './guard.js'; import { Ball } from './ball.js'; import { Gate } from './gate.js'; import { Bus, Light } from './bus.js'; import { Tracks } from './tracks.js'; import { nsfx } from './sound.js'; import { Lost } from './lost.js'; import { Glide } from '../glide.js';
+import { NIGHT, HOST, TOPBALL, DROP, SPLASH, LOO, GX, COOP, LOOP } from './day.js'; import { ACT } from './acts.js'; import { P, KH, BED, G, FENCE, SLAB, SHELTER, free } from './ground.js'; import { Dog } from './dog.js'; import { Guard, LIES, OUT } from './guard.js'; import { Ball } from './ball.js'; import { Gate } from './gate.js'; import { Bus, Light } from './bus.js'; import { Tracks } from './tracks.js'; import { nsfx } from './sound.js'; import { Lost } from './lost.js'; import { Glide } from '../glide.js'; import { qstill } from '../square/sound.js';
 const PI = Math.PI, H = PI / 2, SLABM = P((SLAB[0] + SLAB[1]) / 2, (SLAB[2] + SLAB[3]) / 2);
 // how far you are. 0: still in the pipe. 1: out of the water. 2: you have met the dog. 3: you know what it wishes for. 4: you have it. 5: the gate is open. 6: after the bus. 7: you have been home, and everything here is as you left it
 export class Site extends Place {
-  static id = 'site'; static D = NIGHT; static ACT = ACT; static bodies = ['site_dog', 'site_bus42']; static again = { 6: 5 };
+  static id = 'site'; static D = NIGHT; static ACT = ACT; static bodies = ['site_dog', 'site_bus42', 'bird_pigeon']; static again = { 6: 5 };
   *live_() {
     const k = this.k, rv = this.sess.rv; this.stage = 2; this.t0 = 0; this.dog = new Dog(this.core, rv, this.shapes.dog, G, { ...LIES }); yield; this.guard = new Guard(this, this.dog); this.bus = new Bus(this, this.shapes.bus42); yield; this.stop_l = new Light(this); this.gate = new Gate(this, k > 4); yield; this.tracks = new Tracks(this); yield; this.ball = new Ball(this, TOPBALL); this.extra.push(this.dog, this.bus, this.stop_l, this.gate, this.tracks, this.ball);
     if (k === 4) { this.ball.hide(); if (!this.have('ball')) this.gain('ball'); } else if (this.have('ball')) this.lose('ball'); if (k > 4) this.outside_(); else this.guard.mode(k > 1 ? 'watch' : 'nap'); if (k > 1 && k < 5) this.dog.pose('lie', true); this.dog.act(0); yield;
-    this.glide = new Glide(this); this.lost = new Lost(this); this.extra.push(this.glide, this.lost); this.poster('dachs', P(-440, 403.2, 32), H, 11); this.poster('octopus', P(-600, 402, 34), -H, 12);
+    this.glide = new Glide(this); this.lost = new Lost(this); this.extra.push(this.glide, this.lost); this.perch({ id: 'site', at: P(...COOP, this.ground(COOP[0], -COOP[1])), yaw: PI, loop: LOOP }); this.poster('dachs', P(-440, 403.2, 32), H, 11); this.poster('octopus', P(-600, 402, 34), -H, 12);
   }
   // it has its ball, the gate stands open, and it lies where the light of the street falls on it
   outside_(walk) { const d = this.dog; this.biteBall(); this.guard.mode('out'); if (walk) return d.go([P(-790, 446), OUT], 24, () => { d.want = -.5; d.a.in(.7, () => this.guard.m === 'out' && d.pose('lie')); }); d.put_(OUT.x, OUT.z, -.5); d.pose('lie', true); }
@@ -59,5 +59,10 @@ export class Site extends Place {
   }
   toot() { const S = this.sess, c = this.can; if (this.mode === 'roam' && !(S.hornT > S.t - .35)) { if (!c) this.guard.toot(); if (flat(S.me.v.mid, LOO) < 48 && !c) this.loo(); } super.toot(); }
   marks() { const L = [], k = this.k, a = (n, p) => L.push([n, p.x, p.z]); if (k === 1) a('friend', SLABM); if (k === 2 || k === 4) a('bus', P(GX, FENCE - 10)); if (k === 3) a('ball', this.ball.p); if (k === 5) a('bus', SHELTER); if (k === 6) a('bus', { x: this.bus.rear, z: this.bus.z }); return L; }
-  live(dt) { if (this.paused) return; const me = this.sess.me; this.dog.act(dt); this.ball.tick(dt); this.gate.tick(dt); this.bus.tick(dt, me); if (this.mode !== 'away') this.tracks.tick(me); this.glide.tick(dt); this.lost.tick(dt); }
+  // nothing moves then, so nobody would tell the wind under the umbrella to be quiet
+  pause() { super.pause(); qstill(this.paused); }
+  big(at) { const r = super.big(at); qstill(this.paused); return r; }
+  away_() { super.away_(); qstill(true); }
+  stop_() { qstill(true); super.stop_(); }
+  live(dt) { if (this.paused) return; qstill(this.mode === 'away'); const me = this.sess.me; this.dog.act(dt); this.ball.tick(dt); this.gate.tick(dt); this.bus.tick(dt, me); if (this.mode !== 'away') this.tracks.tick(me); this.glide.tick(dt); this.lost.tick(dt); }
 }

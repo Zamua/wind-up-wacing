@@ -25,7 +25,7 @@ export class Trip {
   }
   drop() { const N = this.side; this.side = null; if (!N) return false; if (N.pane) N.pane.dispose(); if (N.place.sess) N.place.stop_(); else N.place.gen++; return true; }
   async bring(id, D, w) {
-    const had = this.drop(), P = this.cur, N = this.side = { id, D, w, up: false, place: new PLACES[id](this) }; try { if (had) await leaveRoom(this.core, P.D.room); if (this.side !== N) return; const [A] = await Promise.all([loadBeside(this.core, PLACES[id].D.room), N.place.need()]); if (this.side === N) N.gen = this.build(N, A); } catch (e) { if (this.side === N) { this.side = null; this.wait = performance.now() + 2500; } }
+    const had = this.drop(), P = this.cur, N = this.side = { id, D, w, up: false, place: new PLACES[id](this) }; try { if (had) await leaveRoom(this.core, P.D.room); if (this.side !== N) return; const [A] = await Promise.all([loadBeside(this.core, PLACES[id].D.room), N.place.need()]); if (this.side === N) N.gen = this.build(N, A); } catch (e) { console.warn('next door:', e); if (this.side === N) { this.side = null; this.wait = performance.now() + 2500; } }
   }
   *build(N, A) {
     const B = N.place, { r } = this.core; B.k = log().k[N.id] ?? 0; yield* B.raise(A, true); for (const t of [...Object.values(A.tex.t), ...Object.values(A.tex)]) while (t && t.pour) yield t.pour();

@@ -2,6 +2,8 @@
 import { P, KH, BED, GATE, hill } from './ground.js';
 const PI = Math.PI;
 export const HOST = P(-786, 284, hill(-786, 284), -.25), TOPBALL = P(-588, 74, 214), DROP = P(-836, 177, KH, 0), SPLASH = P(-66, -198, BED + .4, PI), LOO = P(-590, 372), GX = (GATE[0] + GATE[1]) / 2;
+// where the pigeon sits, and once round the building site with it
+export const COOP = [-380, -75], LOOP = [[-470, -84, 60], [-620, -130, 130], [-830, -70, 210], [-950, 120, 270], [-870, 340, 300], [-640, 480, 310], [-380, 490, 310], [-140, 350, 300], [-20, 120, 250], [-10, -120, 180], [-110, -240, 110], [-240, -150, 50]];
 const W = L => L.map(([x, y]) => [x, -y]);
 // 0: up from the water to the new concrete. 1: over it and to the gate. 2 to 4: up the scaffolding, one level each. 5: from the sand heap to the gate. 6: along the road
 export const WAYS = [
