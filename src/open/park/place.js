@@ -1,6 +1,6 @@
 // The park at noon: an oak, a picnic nobody watches, a pond with a duck in it, and beyond the creek the sandbox with those who guard it. What it is about: README.md (spoilers)
 import { Place, flat } from '../place.js'; import { V, facing, turn, clamp, lerp, rel } from '../../tale/stage.js'; import { tsfx } from '../../tale/sound.js'; import { sfx } from '../../audio.js'; import { Thing } from '../../tale/props.js'; import { Item } from '../things.js'; import { Water } from '../../gfx/water.js'; import R from '@dimforge/rapier3d-compat'; import * as T from 'three';
-import { DAY, P, JETTY, DOCK, SHORE, STONES, BREAD, GATE, BRIDGE, SAND, PERCH, LOOP } from './day.js'; import { ACT } from './acts.js'; import { Duck } from './duck.js'; import { Paddle } from './paddle.js'; import { Squad } from './soldiers.js'; import { Child } from './child.js'; import { Bridge, Barrier, Swings, Seesaw, Bath } from './things.js';
+import { DAY, P, JETTY, DOCK, SHORE, STONES, BREAD, GATE, BRIDGE, SAND, PERCH, LOOP } from './day.js'; import { ACT } from './acts.js'; import { Duck } from './duck.js'; import { Paddle } from './paddle.js'; import { Squad } from './soldiers.js'; import { Child } from './child.js'; import { Bridge, Barrier, Swings, Seesaw, Bath, Door } from './things.js';
 const PI = Math.PI, H = PI / 2, END = JETTY[1];
 // how far you are. 0: tracks that end in the water. 1: the duck wants bread. 2: you have some. 3: she carries you wherever you like. 4: over there, among soldiers. 5: they are friends, the bridge is down and the gate is open
 export class Park extends Place {
@@ -11,7 +11,7 @@ export class Park extends Place {
     this.duck = new Duck(this.core, S.rv, this.shapes.duck, { x: at.x, y: this.land.wl, z: at.z, yaw: at.yaw }); this.duck.swim(0); this.pad = new Paddle(this, this.duck); if (k && k < 5) this.pad.m = 'wait'; yield; this.bread = new Item(this, 'bread', { x: BREAD.x, y: this.turf.y(BREAD.x, BREAD.z) + .46, z: BREAD.z }); if (this.have('bread')) this.bread.to(S.me); yield;
     this.bridge = new Bridge(this, k > 4); this.bar = new Barrier(this, k > 4); yield; this.swings = new Swings(this); this.saw = new Seesaw(this); yield; this.bath = new Bath(this); this.extra.push(this.water, this.duck, this.bread, this.bridge, this.bar, this.swings, this.saw, this.bath);
     this.muster(); this.extra.push(this.squad); yield; this.child = new Child(this, this.shapes.kid); this.extra.push(this.child); yield; this.perch({ id: 'park', at: { ...PERCH, y: this.ground(PERCH.x, PERCH.z) }, yaw: PERCH.yaw, loop: LOOP }); yield;
-    const hol = S.J.meta.hollow || [1254, -441, 9]; this.lock({ id: 'oak', at: P(hol[0], hol[1], hol[2]), item: 'candle', toy: 'owl', near: 20, up: 24 }); const sh = S.J.meta.shed; this.lock({ id: 'shed', at: P(sh[0], sh[1] + 4, sh[2]), item: 'key', toy: 'hen', near: 20, up: 34, home: [[sh[0] - 30, 1064], [1890, 990], [1790, 930]] }); this.lock({ id: 'isle', at: P(1790, -690, 8), item: 'umbrella', toy: 'frog', near: 14, see: 170, up: 14 }); const b = S.J.meta.board; this.poster('mouse', { x: b[0], y: b[2], z: -b[1] }, b[3], 13);
+    const hol = S.J.meta.hollow, sh = S.J.meta.shed; this.door = new Door(this, ...sh); this.extra.push(this.door); this.lock({ id: 'oak', at: P(hol[0], hol[1], hol[2]), item: 'candle', toy: 'owl', near: 20, up: 24 }); this.lock({ id: 'shed', at: P(sh[0], sh[1] + 8, sh[2]), from: P(sh[0], sh[1] + 3, sh[2]), item: 'key', toy: 'hen', near: 26, up: 38, home: [[sh[0] - 24, 1050], [1890, 990], [1790, 930]], open: ACT.shed, was: S => S.door.done() }); this.lock({ id: 'isle', at: P(1790, -690, 8), item: 'umbrella', toy: 'frog', near: 14, see: 170, up: 14 }); const b = S.J.meta.board; this.poster('mouse', { x: b[0], y: b[2], z: -b[1] }, b[3], 13);
   }
   // those who guard the south: at the gate, by the plank, on the rim of the sandbox, one with a mine sweeper who never finds anything, and five who wait in the grass where one comes ashore
   muster() {
@@ -36,6 +36,7 @@ export class Park extends Place {
   after_picked() { const g = this.lift(); this.held = null; this.fade = Math.min(this.fade, 1); this.fadeTo = 0; this.fadeV = 4; this.put(this.sess.me, g); this.child.back(); this.roam(); this.mood(this.sess.me, 'happy'); this.later(1.6, () => this.mode === 'roam' && this.mood(this.sess.me, 'awake')); }
   // where the child thinks a car like you should be
   lift() { return this.k > 3 ? P(1196, -912, 12, -2.5) : this.k < 1 || this.have('bread') ? P(1500, -566, 6, -.5) : P(1556, -444, 6, 1.2); }
+  after_lock(snap) { if (this.junk) { this.junk(); this.junk = null; } super.after_lock(snap); }
   after_gate() { this.bridge.lower(true); this.bar.lift(true); this.flag('soldiers', 1); this.to(5); this.put(this.sess.me, this.after_()); this.roam(); }
   back_(t = 0) { return P(1549, -601.8, 6.5, -.44 + t); }
   freed() { if (this.k < 5) this.next_ = 'gate'; }

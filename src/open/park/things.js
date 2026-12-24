@@ -55,6 +55,19 @@ export class Seesaw {
   }
   dispose() { this.t.dispose(); try { this.S.sess.w.w.removeRigidBody(this.b); } catch { } }
 }
+// the door of the shed, with a padlock on it. It opens towards the lawn
+export class Door {
+  constructor(S, x, y, z, open) {
+    const c = S.core, rv = S.sess.rv, W = 37.4, HH = 64; this.S = S; this.p = V(x - W / 2, z, -y); const B = []; for (let i = 0; i < 5; i++) B.push(bx(W / 5 - .4, HH, 1.8, (i + .5) * W / 5, HH / 2 + .6, 0, i % 2 ? '#5b7f94' : '#54778c', .6)); for (const h of [10, 54]) B.push(bx(W - 2, 5, 1, W / 2, h, -1.3, '#48687b', .6)); B.push(bx(4.6, 1, 1.4, W - 1.6, 32.5, -2.0, '#8b9095', .35, 1));
+    this.t = new Thing(c, rv, B, this.p.x, z, this.p.z, 0, { lift: 20 }); const ring = new T.TorusGeometry(2.1, .5, 8, 20, PI).translate(0, 2.0, 0); this.l = new Thing(c, rv, [[new T.BoxGeometry(6.4, 5.4, 2.4).translate(0, -.6, 0), '#d2a13a', .3, 1], [ring, '#b9bfc4', .25, 1], cy(.8, .5, 0, -.2, -1.3, '#2b2320', .6, 0, 'z'), bx(.7, 1.8, .5, 0, -1.4, -1.3, '#2b2320', .6)], 0, 0, 0, 0, { lift: 3 });
+    const w = S.sess.w; this.b = w.w.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(this.p.x, z, this.p.z)); const col = w.w.createCollider(R.ColliderDesc.cuboid(W / 2, HH / 2, .9).setTranslation(W / 2, HH / 2, 0).setFriction(.3).setCollisionGroups((4 << 16) | 0xffff), this.b); w.surf.set(col.handle, 'wood'); this.hang = V(x + W / 2 - 1.6, z + 29.5, this.p.z - 3.2); this.turn(0, true); this.l.put(this.hang.x, this.hang.y, this.hang.z); if (open) this.done();
+  }
+  turn(a, now) { const q = { x: 0, y: Math.sin(a / 2), z: 0, w: Math.cos(a / 2) }; this.a = a; this.t.m.rotation.y = a; this.t.light(); if (now) this.b.setRotation(q, true); this.b.setNextKinematicRotation(q); }
+  // where the lock lies when it is off
+  fall(k) { const h = this.hang, g = this.S.ground(h.x + 3, h.z - 6) + 1.2, m = this.l.m; m.position.set(h.x + 3 * k, lerp(h.y, g, k * k), h.z - 6 * k); m.rotation.set(-1.5 * k, .7 * k, 0); this.l.light(); }
+  done() { this.turn(1.95, true); this.fall(1); }
+  dispose() { this.t.dispose(); this.l.dispose(); try { this.S.sess.w.w.removeRigidBody(this.b); } catch { } }
+}
 // a yellow one, out of somebody's bath. The white one can't stand it
 export class Bath {
   constructor(S) { this.S = S; const y = '#f2c02c', b = (r, x, h, z, a, e, c, k = y, ro = .18) => [new T.SphereGeometry(r, 24, 16).scale(a, e, c).translate(x, h, z), k, ro, 0]; this.t = new Thing(S.core, S.sess.rv, [b(3.4, 0, 1.2, 0, 1.3, .82, 1), b(2.3, 2.6, 5.2, 0, 1, .95, 1), b(1.1, -4.2, 2.6, 0, 1.3, .7, .9), b(1.0, 5.0, 4.9, 0, 1.1, .4, 1.1, '#e2561c'), ...[1, -1].map(e => b(.36, 4.1, 6.1, 1.25 * e, 1, 1, 1, '#16130f', .1)), ...[1, -1].map(e => b(1.5, -.6, 2.4, 2.9 * e, 1.3, .8, .5))], 1700, 0, 690, 0, { lift: 3 }); this.p = V(1692, S.land.wl, 770); this.v = V(); this.yaw = 1; this.w = 0; this.dip = 0; this.dv = 0; this.tm = 0; this.st = 0; }
