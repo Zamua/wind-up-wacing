@@ -2,8 +2,6 @@
 
 A multiplayer toy car racing game for the browser, on laptop and phone, for up to eight players over the internet.
 
-Play: https://usgz5ray.hostthis.dev
-
 `DESIGN.md` holds the design and **every spoiler**.
 
 ## Build
