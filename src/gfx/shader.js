@@ -4,8 +4,8 @@ export const COMMON = /* glsl */`
 precision highp float; precision highp int;
 #define NL ${NL}
 uniform int uNL; uniform vec3 uCp[NL], uCf[NL], uCu[NL], uCr[NL]; uniform vec4 uCh[NL]; uniform vec4 uCl[NL];   // place, axes, half size + lamp x, lamps/boost/brake/ghost
-uniform vec3 uCo[NL], uCw[NL], uCv[NL], uCx[NL];   // where the headlights are and where they look: ahead, up, right. In the story they turn, for there they are eyes
-uniform float uT, uHall, uFlick; uniform vec3 uFire, uMoon, uEye; uniform vec4 uHallBeam, uHaze; uniform vec3 uFilm; uniform vec2 uLift;   // uFilm: what a film on a screen throws into the room, on top of the hall light. uLift: in rooms where the hall light only falls in through a crack, what it leaves dim is brought up, and what is bright already stays as it is
+uniform vec3 uCo[NL], uCw[NL], uCv[NL], uCx[NL];   // where the headlights are and where they look: ahead, up, right. In the story they turn, for there they are eyes: uEyes
+uniform float uT, uHall, uFlick, uEyes; uniform vec3 uFire, uMoon, uEye; uniform vec4 uHallBeam, uHaze; uniform vec3 uFilm; uniform vec2 uLift;   // uFilm: what a film on a screen throws into the room, on top of the hall light. uLift: in rooms where the hall light only falls in through a crack, what it leaves dim is brought up, and what is bright already stays as it is
 uniform sampler2D tEnv; uniform vec3 uPano, uB0, uB1; uniform float uEnvK;
 uniform sampler2D tSh; uniform mat4 uShM; uniform float uShOn;
 vec3 dec(vec3 c){ return pow(c, vec3(LMP))*LMR; }
@@ -14,20 +14,22 @@ vec3 envAt(vec3 p, vec3 d, float r){   // the picture of the room, corrected for
   vec3 a=(uB0-p)/d, b=(uB1-p)/d, m=max(a,b); float t=min(m.x,min(m.y,m.z)); vec3 q=normalize(p+d*max(t,0.)-uPano); vec2 u=pano(q); return dec(textureLod(tEnv,u,r*6.5).rgb)*uEnvK; }
 float D_(float nh,float r){ float a=r*r; a*=a; float d=nh*nh*(a-1.)+1.; return a/(3.14159*d*d); }
 float hash(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
-float shLamp(vec3 p){ if(uShOn<.5) return 1.; vec4 q=uShM*vec4(p,1.); if(q.w<.2) return 1.; vec3 c=q.xyz/q.w*.5+.5; if(any(lessThan(c.xy,vec2(.01)))||any(greaterThan(c.xy,vec2(.99)))||c.z>1.) return 1.; float s=0.; float z=c.z-.0006; vec2 e=vec2(1./SHN); float an=hash(gl_FragCoord.xy)*6.28; vec2 ro=vec2(cos(an),sin(an));
+float shLamp(vec3 p){ if(uShOn<.5) return 1.; vec4 q=uShM*vec4(p,1.); if(q.w<.2) return 1.; vec3 c=q.xyz/q.w*.5+.5; if(any(lessThan(c.xy,vec2(.01)))||any(greaterThan(c.xy,vec2(.99)))||c.z>1.) return 1.; float s=0.; float z=c.z-.0006; vec2 e=vec2(1./float(textureSize(tSh,0).x)); float an=hash(gl_FragCoord.xy)*6.28; vec2 ro=vec2(cos(an),sin(an));
   for(int i=0;i<5;i++){ vec2 o=i==0?vec2(0.):vec2(cos(float(i)*1.5708),sin(float(i)*1.5708)); o=vec2(o.x*ro.x-o.y*ro.y,o.x*ro.y+o.y*ro.x)*1.5*e; s+=step(z,texture2D(tSh,c.xy+o).r); } return s/5.; }
+// Three things a car does to a point nearby. d: from the car's middle to the point, q: the same as the car sees it (ahead, up, right). The point is looked at from the car only once for all three, and most of it is skipped where nothing of it arrives: this runs for every pixel and every car.
+void lampOf(int i, vec3 p, vec3 q, vec3 n, vec3 v, float ro, inout vec3 dif, inout vec3 spe){ float on=uCl[i].x, x=q.x-uCh[i].w; vec2 a=vec2(abs(q.z),q.y-.12); if(uEyes>.5){ vec3 o=p-uCo[i]; x=dot(o,uCw[i]); a=vec2(abs(dot(o,uCx[i])),dot(o,uCv[i])); }
+  if(x<.05||x>70.||on<.001) return; a/=x+.25; if(a.y>.17||a.y<-1.2) return; float b=max(0.,-a.y-.03)*2.941176, e=(a.x-.14)*3.846154, I=on*(exp(-e*e-b*b)+.22*exp(-1.6*a.x*a.x-b*b))*smoothstep(.17,-.03,a.y)*78./(5.+x*x*.10)*smoothstep(70.,30.,x);
+  if(I>.0005){ vec3 l=-normalize(p-uCo[i]); float nl=max(dot(n,l),0.); if(nl>0.){ if(i==0) I*=mix(shLamp(p),1.,smoothstep(44.,60.,x)); vec3 c=vec3(1.,.86,.62)*I; dif+=c*nl/(nl+.22)*1.1; vec3 h=normalize(l+v); spe+=c*nl*min(D_(max(dot(n,h),0.),max(ro,.12)),12.)*.25; } } }
+void glowOf(int i, vec3 d, vec3 q, vec3 n, inout vec3 dif){ vec4 L=uCl[i]; float hx=uCh[i].x; vec3 e=d+uCf[i]*hx; float r2=dot(e,e); vec3 l=-e/sqrt(r2+.01); float w=max(dot(n,l)*.6+.4,0.); dif+=vec3(1.,.05,.02)*(.05+.5*L.z)*w*smoothstep(.6,-.8,q.x+hx)/(.5+r2); if(L.y>0.) dif+=mix(vec3(1.,.55,.18),vec3(.45,.7,1.),step(1.1,L.y))*L.y*5.*w/(1.+r2*.8); }
+// the dark a car puts on the floor, and the shadow it throws away from the moon
+float shadeOf(int i, vec3 d, vec3 q, float dd, vec3 n, float moonK){ float s=1., G=uCl[i].w; vec3 h=uCh[i].xyz; if(dd<18.){ vec3 e=max(abs(q)-h*vec3(.92,.8,.90),0.); s=1.-G*.92*clamp(.55-.6*dot(n,normalize(d+1e-4)),0.,1.)*exp(-dot(e,e)*2.6); }
+  float t=-dot(d,uMoon); if(t>0.){ vec3 k=d+uMoon*t; if(dot(k,k)<25.){ vec3 r=vec3(dot(uMoon,uCf[i]),dot(uMoon,uCu[i]),dot(uMoon,uCr[i])), c=abs(q+r*t)-h*.94; float sd=length(max(c,0.))+min(max(c.x,max(c.y,c.z)),0.); s*=1.-G*moonK*smoothstep(.10+t*.10,-.08-t*.06,sd)*smoothstep(26.,4.,t); } } return s; }
+#define CARS(X) for(int i=0;i<NL;i++){ if(i>=uNL) break; if(i==self) continue; vec3 d=p-uCp[i], q=vec3(dot(d,uCf[i]),dot(d,uCu[i]),dot(d,uCr[i])); float dd=dot(d,d); X }
 // lamps of every car on this point: diffuse in rgb, and a highlight
-void lamps(vec3 p, vec3 n, vec3 v, float ro, int self, out vec3 dif, out vec3 spe){ dif=vec3(0.); spe=vec3(0.);
-  for(int i=0;i<NL;i++){ if(i>=uNL) break; if(i==self) continue; vec4 L=uCl[i]; vec3 d=p-uCp[i], o=p-uCo[i]; float x=dot(o,uCw[i]), y=dot(o,uCv[i]), z=dot(o,uCx[i]);
-    if(L.x>.001&&x>.05&&x<70.){ vec2 a=vec2(z,y)/(x+.25); float lob=exp(-pow((abs(a.x)-.14)/.26,2.))+.22*exp(-a.x*a.x*1.6); float ver=smoothstep(.17,-.03,a.y)*exp(-pow(max(0.,-a.y-.03)/.34,2.)); float I=L.x*lob*ver*30./(5.+x*x*.10)*smoothstep(70.,30.,x)*2.6;
-      if(I>.0005){ vec3 l=-normalize(o); float nl=max(dot(n,l),0.); if(nl>0.){ if(i==0) I*=mix(shLamp(p),1.,smoothstep(44.,60.,x)); vec3 c=vec3(1.,.86,.62)*I; dif+=c*nl/(nl+.22)*1.1; vec3 h=normalize(l+v); spe+=c*nl*min(D_(max(dot(n,h),0.),max(ro,.12)),12.)*.25; } } }
-    float tx=dot(d,uCf[i])+uCh[i].x; float q=dot(d,d); if(q<120.){ vec3 e=d+uCf[i]*uCh[i].x; float r2=dot(e,e); vec3 l=-e/sqrt(r2+.01); float w=max(dot(n,l)*.6+.4,0.); dif+=vec3(1.,.05,.02)*(.05+.5*L.z)*w*smoothstep(.6,-.8,tx)/(.5+r2); dif+=mix(vec3(1.,.55,.18),vec3(.45,.7,1.),step(1.1,L.y))*L.y*5.*w/(1.+r2*.8); } } }
-// the dark each car puts on the floor, and the shadow it throws away from the moon
-float carShade(vec3 p, vec3 n, int self, float moonK){ float s=1.;
-  for(int i=0;i<NL;i++){ if(i>=uNL) break; if(i==self) continue; vec3 d=p-uCp[i]; if(dot(d,d)>400.) continue; vec3 q=vec3(dot(d,uCf[i]),dot(d,uCu[i]),dot(d,uCr[i])), h=uCh[i].xyz; float G=uCl[i].w;
-    vec3 e=max(abs(q)-h*vec3(.92,.8,.90),0.); float dd=dot(e,e); float under=clamp(.55-.6*dot(n,normalize(d+1e-4)),0.,1.); s*=1.-G*.92*under*exp(-dd*2.6);
-    vec3 r=vec3(dot(uMoon,uCf[i]),dot(uMoon,uCu[i]),dot(uMoon,uCr[i])); float t=-dot(q,r); if(t>0.){ vec3 c=abs(q+r*t)-h*.94; float sd=length(max(c,0.))+min(max(c.x,max(c.y,c.z)),0.); s*=1.-G*moonK*smoothstep(.10+t*.10,-.08-t*.06,sd)*smoothstep(26.,4.,t); } }
-  return s; }
+void lamps(vec3 p, vec3 n, vec3 v, float ro, int self, out vec3 dif, out vec3 spe){ dif=vec3(0.); spe=vec3(0.); CARS(lampOf(i,p,q,n,v,ro,dif,spe); if(dd<120.) glowOf(i,d,q,n,dif);) }
+float carShade(vec3 p, vec3 n, int self, float moonK){ float s=1.; CARS(if(dd<400.) s*=shadeOf(i,d,q,dd,n,moonK);) return s; }
+// both at once, for what is seen most. g: the surface itself, n: with its bumps
+void carLight(vec3 p, vec3 g, vec3 n, vec3 v, float ro, int self, float moonK, out float s, out vec3 dif, out vec3 spe){ s=1.; dif=vec3(0.); spe=vec3(0.); CARS(lampOf(i,p,q,n,v,ro,dif,spe); if(dd<120.) glowOf(i,d,q,n,dif); if(dd<400.) s*=shadeOf(i,d,q,dd,g,moonK);) }
 `;
 const VS = /* glsl */`
 #ifdef STATIC
@@ -59,7 +61,7 @@ void main(){ vec4 p=vec4(position,1.); vec3 n=normal; vU=uv;
 #endif
  vP=p.xyz; vE=vP-uEye; vN=normalize(mat3(modelMatrix)*n); vClip=dot(p,uClip); gl_Position=projectionMatrix*viewMatrix*p; }`;
 const FS = /* glsl */`
-varying vec3 vP, vN, vE; varying vec2 vU; varying float vClip; uniform vec4 uClip;   // vE: seen from the eye. Far from the middle of the world the differences between two neighbouring pixels of vP get lost in rounding
+varying vec3 vP, vN, vE; varying vec2 vU;   // vE: seen from the eye. Far from the middle of the world the differences between two neighbouring pixels of vP get lost in rounding
 uniform sampler2D tA, tN; uniform vec3 uTint; uniform vec3 uPbr; uniform float uNs, uEmit; uniform vec4 uFog; uniform int uSelf;
 #ifdef STATIC
  varying vec2 vL; uniform sampler2D tL, tH;
@@ -96,11 +98,18 @@ vec3 paint(vec3 o, vec3 n, inout float ro, inout float me){ vec3 c=uA; float az=
   float d=length(q); if(d<1.05){ float w=fwidth(d); vec4 t=texture2D(tNum,vec2(q.x*.5+.5,q.y*.5+.5)); c=mix(c,vec3(.86,.83,.76),(1.-smoothstep(1.-w,1.,d))); c=mix(c,vec3(.03),t.r*step(d,.99)); }
   return c; }
 #endif
+// CUT: a floor that mirrors shows nothing from below it, and an opening to another place nothing from this side of it. All other pictures do without the test
+#ifdef CUT
+varying float vClip; uniform vec4 uClip;
+#endif
 void main(){
-#ifdef SKY
+#if defined(CUT) && defined(SKY)
  if(vClip<0.&&uClip.y>.5) discard;   // what is cut off beside us is not the sky
-#else
+#elif defined(CUT)
  if(vClip<0.) discard;
+#endif
+#ifdef SKY
+ gl_FragColor=vec4(skyAt(vP),1.); return;
 #endif
  vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n; vec3 v=normalize(uEye-vP); float dist=length(uEye-vP); vec3 alb; float ro=uPbr.x, me=uPbr.y, coat=0., occ=1.; vec3 em=vec3(0.); float al=1.;
 #ifdef CAR
@@ -124,23 +133,22 @@ void main(){
 #ifdef DUST
  if(uDustY.x>0.&&abs(vP.y-uDustY.x)<.06&&vN.y>.9){ vec2 du=(vP.xz-uDustR.xy)/uDustR.zw; if(all(greaterThan(du,vec2(0.)))&&all(lessThan(du,vec2(1.)))){ vec2 e=vec2(1.)/vec2(textureSize(tDust,0)); float m=texture2D(tDust,du).r, mx=texture2D(tDust,du+vec2(e.x,0.)).r-texture2D(tDust,du-vec2(e.x,0.)).r, my=texture2D(tDust,du+vec2(0.,e.y)).r-texture2D(tDust,du-vec2(0.,e.y)).r; float gr=hash(floor(vP.xz*46.)), g2=hash(floor(vP.xz*17.)+3.); float edge=smoothstep(0.,.06,min(min(du.x,1.-du.x)*4.4,min(du.y,1.-du.y))); m*=edge*uDustY.y; float fl=m*(.80+.20*gr); vec3 dc=vec3(.60,.585,.555)*(.86+.2*g2); alb=mix(alb,dc,clamp(fl*.74,0.,1.)); ro=mix(ro,1.,m); n=normalize(n+vec3(-mx,0.,-my)*.75*edge+vec3(gr-.5,0.,g2-.5)*.10*m); } }
 #endif
- vec3 irr; float spk=1.;
+ vec3 irr, dl, sl; float spk=1., cs;
 #ifdef STATIC
  vec3 lm=dec(texture2D(tL,vL).rgb), lh=uHall+uFilm.g>.001?dec(texture2D(tH,vL).rgb):vec3(0.); lh*=uHall*uLift.x/(1.+max(lh.r,max(lh.g,lh.b))*uLift.y)+uFilm; vec3 fd=vP-uFire; lm*=1.+uFlick*exp(-dot(fd,fd)/1700.);
- float cs=carShade(vP,normalize(vN),-1,.62); irr=(lm+lh)*cs; 
+ carLight(vP,normalize(vN),n,v,ro,-1,.62,cs,dl,sl); irr=(lm+lh)*cs;
 #else
  #ifdef INST
  irr=mix(vSide,vTop,smoothstep(-.6,1.,n.y)); 
  #else
  vec3 n2=n*n; irr=(n.x>0.?uAmb[0]:uAmb[1])*n2.x+(n.y>0.?uAmb[2]:uAmb[3])*n2.y+(n.z>0.?uAmb[4]:uAmb[5])*n2.z;
  #endif
- irr*=carShade(vP,normalize(vN),uSelf,.5);
+ carLight(vP,normalize(vN),n,v,ro,uSelf,.5,cs,dl,sl); irr*=cs;
  #ifdef CAR
  occ=mix(smoothstep(-.1,.9,vO.y)*.6+.4,1.,uBase.w); irr*=occ;
  #endif
 #endif
  float li=dot(irr,vec3(.3,.6,.1)); spk=clamp(li*5.,0.,1.); 
- vec3 dl,sl; lamps(vP,n,v,ro,uSelf,dl,sl);
  float nv=max(dot(n,v),0.); vec3 f0=mix(vec3(.04),alb,me); vec3 F=f0+(max(vec3(1.-ro),f0)-f0)*pow(1.-nv,5.); vec3 rd=reflect(-v,n); vec3 ev=envAt(vP,rd,ro)*mix(.25,1.,spk);
 #ifdef REFL
  if(uReflOn>.001&&abs(vP.y)<.45&&vN.y>.9){ vec2 u=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y)/uRes; u+=n.xz*vec2(.05,.09)*(1.-ro); vec4 R=textureLod(tR,u,clamp(ro*7.-.6,0.,6.))*uReflOn; ev=ev*(1.-clamp(R.a,0.,1.))+clamp(R.rgb,0.,12.); }
@@ -148,20 +156,11 @@ void main(){
  float gs=1.-ro; vec3 c=alb*(1.-me)*(irr+dl)+ev*F*(.35+.65*gs)*mix(1.,occ,.5)+sl*mix(vec3(1.),alb,me);
  if(coat>0.){ float fc=.04+.96*pow(1.-nv,5.); fc*=coat; c=c*(1.-min(fc,.9))+envAt(vP,rd,.02)*fc*mix(.4,1.,spk)*1.3; }
  c+=em+alb*uEmit*(1.+uFlick*1.4);
-#ifndef SKY
  if(uHaze.w>0.){ float hz=1.-exp(-max(0.,dist-70.)*uHaze.w); c=mix(c,mix(uHaze.rgb,vec3(1.5,.72,.30),pow(max(0.,dot(v,uMoon)),5.)*.85),hz); }
-#endif
 #ifdef GLOWR
- { float q=fract(uT*.21-vU.x/11.), k=.62+1.05*exp(-q*7.); float cs=carShade(vP,normalize(vN),-1,0.); float g=0.; for(int i=0;i<NL;i++){ if(i>=uNL) break; vec3 d=vP-uCp[i]; g+=uCl[i].w*exp(-dot(d,d)/90.); } c+=alb*uEmit*(k-1.+min(g,1.2)*1.1)*1.; c*=mix(.30,1.,cs); }
+ { float q=fract(uT*.21-vU.x/11.), k=.62+1.05*exp(-q*7.); cs=carShade(vP,normalize(vN),-1,0.); float g=0.; for(int i=0;i<NL;i++){ if(i>=uNL) break; vec3 d=vP-uCp[i]; g+=uCl[i].w*exp(-dot(d,d)/90.); } c+=alb*uEmit*(k-1.+min(g,1.2)*1.1)*1.; c*=mix(.30,1.,cs); }
 #endif
-#ifdef SKY
- c=skyAt(vP);
-#endif
- if(uFog.w>0.){
-#ifndef SKY
-  c=mix(c,uFog.rgb,1.-exp(-max(dist-30.,0.)*uFog.w));
-#endif
- }
+ if(uFog.w>0.) c=mix(c,uFog.rgb,1.-exp(-max(dist-30.,0.)*uFog.w));
  #ifdef CAR
  if(uFade<.99){ if(hash(gl_FragCoord.xy)>uFade) discard; }
  #endif

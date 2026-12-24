@@ -7,9 +7,9 @@ const parts = k => [...HEAD.all, ...HEAD[k], ...(k === 'duck' ? [] : [[k === 'fr
 export class Prizes {
   constructor(S) {
     this.S = S; this.L = SIT.map(([x, y, z, yaw, k, s]) => ({ x, y: z, z: -y, yaw, a: 0, b: 0, to: 0, at: V(x + .2 * Math.cos(yaw) * s, z + 6.6 * s, -y - .2 * Math.sin(yaw) * s), balls: parts(k).map(([a, b, c, r, sx = 1, sy = 1, sz = 1]) => [x + (a * Math.cos(yaw) - b * Math.sin(yaw)) * s, z + c * s, -(y + (a * Math.sin(yaw) + b * Math.cos(yaw)) * s), r * s * sx, r * s * sz, r * s * sy]), v: [] }));
-    for (const m of S.sess.rv.g.children) {
-      const P = m.geometry && m.geometry.attributes.position, B = m.geometry && m.geometry.boundingBox; if (!P || !B || !P.data || B.max.x < -9000 || B.min.x > -3800 || B.max.y < 1800 || B.min.z > 3200 || B.max.z < -1000) continue; const A = P.data.array, n4 = m.geometry.attributes.normal.data.array;
-      for (let i = 0; i < P.count; i++) { const x = A[i * 4] / 100, y = A[i * 4 + 1] / 100, z = A[i * 4 + 2] / 100; if (y < 17.5 || x < -88 || x > -40 || z < -10 || z > 32) continue; for (const o of this.L) { if (Math.abs(x - o.at.x) > 5 || Math.abs(z - o.at.z) > 5) continue; if (o.balls.some(b => { const d = Math.hypot((x - b[0]) / b[3], (y - b[1]) / b[4], (z - b[2]) / b[5]); return d > .93 && d < 1.07; })) { o.v.push([m.geometry, i, x - o.at.x, y, z - o.at.z, n4[i * 4], n4[i * 4 + 1], n4[i * 4 + 2], A[i * 4], A[i * 4 + 2]]); break; } } }
+    for (const G of S.sess.rv.geos) {
+      const P = G.attributes.position, B = G.boundingBox; if (!P || !B || !P.data || B.max.x < -9000 || B.min.x > -3800 || B.max.y < 1800 || B.min.z > 3200 || B.max.z < -1000) continue; const A = P.data.array, n4 = G.attributes.normal.data.array;
+      for (let i = 0; i < P.count; i++) { const x = A[i * 4] / 100, y = A[i * 4 + 1] / 100, z = A[i * 4 + 2] / 100; if (y < 17.5 || x < -88 || x > -40 || z < -10 || z > 32) continue; for (const o of this.L) { if (Math.abs(x - o.at.x) > 5 || Math.abs(z - o.at.z) > 5) continue; if (o.balls.some(b => { const d = Math.hypot((x - b[0]) / b[3], (y - b[1]) / b[4], (z - b[2]) / b[5]); return d > .93 && d < 1.07; })) { o.v.push([G, i, x - o.at.x, y, z - o.at.z, n4[i * 4], n4[i * 4 + 1], n4[i * 4 + 2], A[i * 4], A[i * 4 + 2]]); break; } } }
     }
     this.t = 0;
   }

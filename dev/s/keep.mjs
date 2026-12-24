@@ -1,0 +1,15 @@
+// Does it grow with every place one has been to? Counts what lies on the graphics card (textures, shapes, programs) and in memory while it goes from place to place: ROOMS=a,b,c, the title picture after each. A second time round nothing may have grown.
+export default async ({ open, log }) => {
+  const p = await open('You', { races: 9, seen: { start: 1, gas: 1, self: 1, wind: 1 }, tours: {} }, '', { before: async c => c.addInitScript(() => {
+    const G = WebGL2RenderingContext.prototype, N = window.N = { tex: new Map(), buf: new Map(), rb: new Map(), prog: 0 }, on = (k, f) => { const o = G[k]; G[k] = function (...a) { const r = o.apply(this, a); f.call(this, r, ...a); return r; }; }, B = { 32856: 4, 34842: 8, 33326: 4, 33190: 4, 33189: 2, 34836: 16, 33321: 1, 35898: 4, 35907: 4 }, tx = g => g.getParameter(g.TEXTURE_BINDING_2D);
+    on('texStorage2D', function (r, t, l, f, w, h) { N.tex.set(tx(this), w * h * (B[f] || 4) * (l > 1 ? 4 / 3 : 1)); }); on('texImage2D', function (r, t, l, f, w, h) { if (typeof w === 'number' && typeof h === 'number' && !l) N.tex.set(tx(this), w * h * (B[f] || 4)); }); on('deleteTexture', (r, t) => N.tex.delete(t));
+    on('bufferData', function (r, t, d) { const b = this.getParameter(t === this.ELEMENT_ARRAY_BUFFER ? this.ELEMENT_ARRAY_BUFFER_BINDING : t === this.UNIFORM_BUFFER ? this.UNIFORM_BUFFER_BINDING : this.ARRAY_BUFFER_BINDING); N.buf.set(b, d.byteLength ?? d); }); on('deleteBuffer', (r, b) => N.buf.delete(b)); on('createProgram', () => N.prog++); on('deleteProgram', () => N.prog--);
+    on('renderbufferStorageMultisample', function (r, t, s, f, w, h) { N.rb.set(this.getParameter(this.RENDERBUFFER_BINDING), w * h * s * (B[f] || 4)); }); on('deleteRenderbuffer', (r, b) => N.rb.delete(b));
+  }) });
+  await p.scr('home'); await p.evaluate(() => __sh.freeze(true)); const s = await p.context().newCDPSession(p); const say = async t => { await s.send('HeapProfiler.collectGarbage'); const h = await s.send('Runtime.getHeapUsage'); const L = await p.evaluate(() => { const sum = m => [...m.values()].reduce((a, b) => a + b, 0) / 1048576, i = __sh.core.r.info; return [`textures ${sum(N.tex).toFixed(0)} MB in ${N.tex.size}`, `shapes ${sum(N.buf).toFixed(1)} MB in ${N.buf.size}`, `antialias ${sum(N.rb).toFixed(0)} MB`, `programs ${N.prog}`, `geometries ${i.memory.geometries}`]; }); L.push(`heap ${(h.usedSize / 1048576).toFixed(1)} + ${((h.backingStorageSize || 0) / 1048576).toFixed(0)} MB`); log(t.padEnd(12), L.join(', ')); };
+  await p.evaluate(() => __sh.step(.016, 3)); await say('home');
+  for (const r of process.env.ROOMS.split(',')) {
+    if (r === 'home') await p.evaluate(() => { __sh.app.home(); }); else await p.evaluate(r => { __sh.app.start({ cup: false, rooms: [r], skill: 1, cars: 8 }).start(); }, r);
+    await p.till(r => { const M = __sh.app.match, S = __sh.sess; if (r === 'home') return !!__sh.attract; if (!M || !M.sess || M.sess.room !== r) return false; __sh.step(.02); return M.phase !== 'load'; }, r); await p.evaluate(() => __sh.step(.05, 4)); await say(r);
+  }
+};

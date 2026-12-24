@@ -1,5 +1,5 @@
 // A cup, a single race or an evening with friends. One player (the host, or you alone) decides; everybody applies the same messages.
-import { Session, slotsOf, PIECES } from './session.js'; import { loadRoom, dropRoom } from './load.js'; import { net } from './net.js'; import { save, keep } from './save.js'; import { music, sfx, A } from './audio.js'; import { input } from './input.js'; import { VersusSession, nextRound } from './versus.js'; import { board, loading } from './versusui.js';
+import { Session, slotsOf, PIECES } from './session.js'; import { loadRoom } from './load.js'; import { net } from './net.js'; import { save, keep } from './save.js'; import { music, sfx, A } from './audio.js'; import { input } from './input.js'; import { VersusSession, nextRound } from './versus.js'; import { board, loading } from './versusui.js';
 import { Coop, night } from './coop.js'; import { ROOMS } from './rooms.js'; import { tour, tourWith, finished, news } from './tours.js';
 export { ROOMS };   // the places: rooms.js, where they are on the map: tours.js
 // which tour is being raced; a host with an older page does not say it
@@ -7,8 +7,7 @@ export const tourOf = set => set.cup ? tour(set.tour) || tourWith(set.rooms[0]) 
 export const PTS = [10, 8, 6, 5, 4, 3, 2, 1], TOYS = Object.keys(PIECES), SKILL = [.86, .955, 1.03], INTRO = 4.6;
 const pick = (L, n) => { L = [...L]; const o = []; while (n-- > 0 && L.length) o.push(L.splice(Math.floor(Math.random() * L.length), 1)[0]); return o; };
 export const champOf = room => ROOMS[room].champs.find(k => !save.cars.includes(k)) || null;
-let last = null;   // the room whose pictures are still in memory
-export async function openRoom(core, name, step) { if (last && last !== name) dropRoom(last); last = name; return loadRoom(core, name, step); }
+export const openRoom = loadRoom;
 export class Match {
   constructor(core, kit, ui, o) { Object.assign(this, { core, kit, ui, online: !!o.online, set: o.set }); this.n = -1; this.pts = {}; this.placed = {}; this.phase = 'lobby'; this.sess = null; this.t = 0; this.sendT = 0; this.gen = 0; this.raw = new Map(); }
   get auth() { return !this.online || net.host; } get myId() { return this.online ? net.me : 'me'; } get rooms() { return this.set.rooms; }

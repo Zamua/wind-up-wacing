@@ -1,6 +1,6 @@
 // What moves in the laundromat and in the movie theater: the drums, the foam, the washing behind its little windows, the film and its shadows. Everything is drawn from the race clock.
 import * as T from 'three'; import { COMMON } from './shader.js'; import { vgeo, dyn, box, cyl } from './pieces.js'; import { Movers } from './movers.js'; import { turn, TURN } from '../sim/night.js'; import { hash } from '../sim/machines.js'; import { reel, FPS } from './reel.js';
-const V = (x, y, z) => new T.Vector3(x, y, z), six = () => Array.from({ length: 6 }, () => V(0, 0, 0)), DEF = core => ({ LMR: core.lm.r.toFixed(3), LMP: core.lm.p.toFixed(4), SHN: core.q.sh + '.' }), wrap = (a, n) => ((a % n) + n) % n;
+const V = (x, y, z) => new T.Vector3(x, y, z), six = () => Array.from({ length: 6 }, () => V(0, 0, 0)), DEF = core => ({ LMR: core.lm.r.toFixed(3), LMP: core.lm.p.toFixed(4) }), wrap = (a, n) => ((a % n) + n) % n;
 const CLOTH = ['#d5413a', '#2f6fb0', '#f0c04a', '#3f9d6a', '#e88ab0', '#e9e2d2', '#8a5bc6', '#ef8a3a'].map(c => new T.Color(c));
 const PLACE = `varying vec3 vP, vN; varying vec2 u; varying float k; uniform vec4 uClip; void main(){ u=uv; vec4 p=modelMatrix*vec4(position,1.); vP=p.xyz; vN=normalize(mat3(modelMatrix)*normal); k=dot(p,uClip); gl_Position=projectionMatrix*viewMatrix*p; }`;
 const P = Movers.prototype;
