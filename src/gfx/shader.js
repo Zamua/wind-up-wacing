@@ -124,7 +124,10 @@ void main(){
 #elif defined(INST)
  alb=texture2D(tA,vU).rgb*uTint*vTint.rgb; ro=uPbr.x;
 #else
- vec4 tx=texture2D(tA,vU); 
+ vec4 tx=texture2D(tA,vU);
+ #ifdef RAW
+ tx.rgb=mix(pow((tx.rgb+.055)/1.055,vec3(2.4)),tx.rgb/12.92,step(tx.rgb,vec3(.04045)));   // painted while we drive (easel.js), so the card doesn't do this by itself
+ #endif
  #ifdef ALPHA
  if(tx.a<.42) discard; if(dist<6.) discard;
  #endif
