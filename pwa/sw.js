@@ -7,6 +7,6 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || !u.href.startsWith(root.href) || u.pathname.startsWith('/api/')) return; const p = u.href.slice(root.href.length).replace(/[?#].*$/, ''); if (p === 'version.json') return;
   if (e.request.mode === 'navigate') { e.respondWith(fetch(u.href, { cache: 'no-cache' }).then(r => { if (r.ok) { const k = r.clone(); caches.open(SHELL).then(c => c.put('./', k)); } return r; }).catch(() => caches.match('./'))); return; }
   if (p.startsWith('a/')) { e.respondWith(kept(root.href + p)); return; }
-  const old = p.match(/^v-\w+\/((?:data|tex|img|fonts)\/.+)$/); if (old && FILES[old[1]]) { e.respondWith(kept(root.href + FILES[old[1]])); return; }   // a page from before the names had hashes
+  const old = p.match(/^v-\w+\/((?:data|tex|img|fonts)\/.+)$/); if (old && FILES[old[1]] && !old[1].endsWith('.bin')) { e.respondWith(kept(root.href + FILES[old[1]])); return; }   // a page from before the names had hashes
   e.respondWith(fetch(e.request).then(r => { if (r.ok && r.status === 200) { const k = r.clone(); caches.open(SHELL).then(c => c.put(e.request, k)).catch(() => { }); } return r; }).catch(() => caches.match(e.request, { ignoreSearch: true })));
 });

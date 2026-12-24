@@ -1,9 +1,9 @@
 // A cup, a single race or an evening with friends. One player (the host, or you alone) decides; everybody applies the same messages.
 import { Session, slotsOf, PIECES } from './session.js'; import { loadRoom, dropRoom } from './load.js'; import { net } from './net.js'; import { save, keep } from './save.js'; import { music, sfx, A } from './audio.js'; import { input } from './input.js';
-export const ROOMS = { living: { name: 'Living room', champs: ['biscuit', 'nickel'], laps: 3 }, kitchen: { name: 'Kitchen', champs: ['picnic', 'sundae'], laps: 3 }, bedroom: { name: 'Bedroom', champs: ['dozer', 'zip'], laps: 3 }, bathroom: { name: 'Bathroom', champs: ['midnight'], laps: 3 },
-  bowling: { name: 'Bowling alley', champs: ['zip'], laps: 3, out: true },
-  arcade: { name: 'Pizza arcade', champs: ['sundae'], laps: 3, out: true } };   // out: not in the house
-export const TOUR = Object.keys(ROOMS).filter(r => !ROOMS[r].out), OUT = Object.keys(ROOMS).filter(r => ROOMS[r].out), isOut = set => set.cup && set.rooms[0] === OUT[0], KINDS = ['captain', 'biscuit', 'midnight', 'picnic', 'dozer', 'sundae', 'zip', 'nickel'], NAMES = { captain: 'Captain', biscuit: 'Biscuit', midnight: 'Midnight', picnic: 'Picnic', dozer: 'Dozer', sundae: 'Sundae', zip: 'Zip', nickel: 'Nickel', gold: 'Goldie' };
+import { ROOMS } from './rooms.js'; import { tour, tourWith, finished, news } from './tours.js';
+export { ROOMS };   // the places: rooms.js, where they are on the map: tours.js
+// which tour is being raced; a host with an older page does not say it
+export const tourOf = set => set.cup ? tour(set.tour) || tourWith(set.rooms[0]) : null, KINDS = ['captain', 'biscuit', 'midnight', 'picnic', 'dozer', 'sundae', 'zip', 'nickel'], NAMES = { captain: 'Captain', biscuit: 'Biscuit', midnight: 'Midnight', picnic: 'Picnic', dozer: 'Dozer', sundae: 'Sundae', zip: 'Zip', nickel: 'Nickel', gold: 'Goldie' };
 export const PTS = [10, 8, 6, 5, 4, 3, 2, 1], TOYS = Object.keys(PIECES), SKILL = [.86, .955, 1.03], INTRO = 4.6;
 const pick = (L, n) => { L = [...L]; const o = []; while (n-- > 0 && L.length) o.push(L.splice(Math.floor(Math.random() * L.length), 1)[0]); return o; };
 export const champOf = room => ROOMS[room].champs.find(k => !save.cars.includes(k)) || null;
@@ -50,7 +50,7 @@ export class Match {
     } else if (this.phase === 'res' && this.online && this.autoT > 0) { this.autoT -= dt; if (this.autoT <= 0) this.forward(); }
   }
   finish() { const S = this.sess; S.order(); const L = S.rank.map(o => { const f = this.fins.get(o.idx); return { i: o.idx, t: f ? f.t : null, b: f ? f.b : 0, est: f ? 0 : S.clock + Math.max(1, (S.laps * S.track.len - o.c.prog) / 28) }; }), pts = { ...this.pts }, add = {}; L.forEach((r, k) => { const id = this.spec.ents[r.i].id; add[id] = PTS[k] || 0; pts[id] = (pts[id] || 0) + add[id]; }); this.cast(['res', { L, add, pts, last: this.spec.last }]); }
-  forward() { if (!this.auth) return; if (this.spec.last || this.toLobby) { this.toLobby = false; if (this.online) this.cast(['lobby']); else this.ui.home(); } else this.next(); }
+  forward() { if (!this.auth) return; if (this.spec.last || this.toLobby) { this.toLobby = false; if (this.online) this.cast(['lobby']); else if (this.set.cup) this.ui.map('tour', { got: this.got }); else this.ui.home(); } else this.next(); }
   // ---- everybody's side
   on(m) { try { const f = this['on_' + m[0]]; if (f) f.call(this, m[1], m[2], m[3]); } catch (e) { console.error('match', m[0], e); } }
   async on_race(sp, live) {
@@ -70,7 +70,7 @@ export class Match {
   on_man(i) { const o = this.sess && this.sess.cars.find(c => c.idx === i), e = this.spec.ents[i]; if (e) e.bot = 0; if (o) o.e.bot = false; }
   on_horn(i) { const o = this.sess && this.sess.cars.find(c => c.idx === i); if (o && o !== this.sess.me) { sfx('horn', { ...this.sess.near(o.v.mid), k: 1 + (i % 5) * .09 }); } }
   on_res(r) {
-    this.phase = 'res'; this.res = r; this.pts = r.pts; this.autoT = r.last ? 30 : 16; A.heat = 0; const my = r.L.findIndex(x => this.spec.ents[x.i].id === this.myId), won = []; if (my >= 0) { save.races++; if (my === 0 && !save.cars.includes(ROOMS[this.spec.room].champs[0]) || my === 0 && champOf(this.spec.room)) { const k = this.spec.champ || champOf(this.spec.room); if (k && !save.cars.includes(k)) { save.cars.push(k); won.push(k); } } if (r.last) { const T = this.table(r.pts); if (T[0] && T[0].id === this.myId) save.cups++; } keep(); } if (this.sess && !this.sess.shot) this.sess.shot = this.sess.trackside(); music('menu'); this.ui.results(this, r, my, won);
+    this.phase = 'res'; this.res = r; this.pts = r.pts; this.autoT = r.last ? 30 : 16; A.heat = 0; const my = r.L.findIndex(x => this.spec.ents[x.i].id === this.myId), won = []; let got = null; if (my >= 0) { save.races++; this.took = (this.spec.n ? this.took || 0 : 0) + 1; if (my === 0 && !save.cars.includes(ROOMS[this.spec.room].champs[0]) || my === 0 && champOf(this.spec.room)) { const k = this.spec.champ || champOf(this.spec.room); if (k && !save.cars.includes(k)) { save.cars.push(k); won.push(k); } } if (r.last) { const T = this.table(r.pts); const tr = tourOf(this.set), was = news(); if (T[0] && T[0].id === this.myId) save.cups++; if (tr && this.took >= Math.max(1, this.rooms.length - 1)) { got = finished(tr.id, 1 + T.findIndex(x => x.id === this.myId)); if (got) got.opened = news().find(t => !was.includes(t)) || null; } this.got = got; } keep(); } if (this.sess && !this.sess.shot) this.sess.shot = this.sess.trackside(); music('menu'); this.ui.results(this, r, my, won, got);
   }
   table(pts = this.pts) { const E = new Map(this.spec.ents.map(e => [e.id, e])); return Object.keys(pts).map(id => ({ id, p: pts[id], e: E.get(id) || null })).filter(x => x.e).sort((a, b) => b.p - a.p); }
   on_lobby() { this.gen++; this.phase = 'lobby'; this.n = -1; this.pts = {}; this.placed = {}; this.drop(); this.ui.lobby(this); this.ui.app.calmOn(); }

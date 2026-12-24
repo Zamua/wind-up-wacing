@@ -5,5 +5,6 @@
 //   solo    (app) => start it alone from the title menu; leave it out if it needs friends
 //   online  true if the host may choose it in the lobby
 //   place   true if it is played on a map that the host chooses; false if it brings its own place
+//   first   true if it belongs next to the tours, at the front of the title menu
 export const MODES = [];
 export const modeOf = set => set && set.mode && MODES.find(m => m.id === set.mode) || null;

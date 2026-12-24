@@ -1,0 +1,5 @@
+// The places that are built. A new one gets a line here (and its picture img/room_<id>.webp); src/tours.js knows where on the map it belongs.
+export const ROOMS = {
+  living: { name: 'Living room', champs: ['biscuit', 'nickel'], laps: 3 }, kitchen: { name: 'Kitchen', champs: ['picnic', 'sundae'], laps: 3 }, bathroom: { name: 'Bathroom', champs: ['midnight'], laps: 3 }, bedroom: { name: 'Bedroom', champs: ['dozer', 'zip'], laps: 3 },
+  bowling: { name: 'Bowling alley', champs: ['zip'], laps: 3 },
+  arcade: { name: 'Pizza arcade', champs: ['sundae'], laps: 3 } };
