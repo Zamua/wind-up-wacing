@@ -65,9 +65,26 @@ export async function loadPart(core, J, mats, k, step = () => { }, later) {
 }
 // what none of the places in keep needs any more goes
 export function dropParts(J, mats, keep) { const L = keep.map(k => J.parts[k]), stay = new Set(L.flatMap(p => [...WANT(null, p.meshes, mats[p.id])].flatMap(k => [`tex/${k}_a.webp`, `tex/${k}_n.webp`]))), mine = new Set(J.parts.flatMap(p => [...WANT(null, p.meshes, mats[p.id])].flatMap(k => [`tex/${k}_a.webp`, `tex/${k}_n.webp`]))); for (const u of [...TC.keys()]) if (u.startsWith(`data/${J.name}_`) ? !L.some(q => u.startsWith(`data/${J.name}_${q.id}_`)) : mine.has(u) && !stay.has(u)) lose(u); }
-export async function loadRoom(core, name, step = () => { }) {
-  const my = ++turn; early(name, step);
-  const low = core.qn === 'low', [J, buf, mats] = await Promise.all([roomFile(name, `data/${name}.json`, 'json'), roomFile(name, `data/${name}.bin`), roomFile(name, `data/mats_${name}.json`, 'json')]); step(); if (my === turn) { const want = J.parts ? [0, 1].flatMap(k => [...WANT(core, J.parts[k].meshes, mats[J.parts[k].id])]) : [...WANT(core, J.meshes, mats)]; clear(core, name, new Set(want.concat('art').flatMap(k => [`tex/${k}_a.webp`, `tex/${k}_n.webp`]))); } if (J.parts) { const t = J.props.some(q => q.k === 'can' || q.k === 'block') ? { atlas_a: await clothes(core, 'atlas')[0][1] } : {}, [a, b] = await Promise.all([0, 1].map(k => loadPart(core, J, mats, k, step))); ahead(J); return { J, buf, mats, tex: { t }, parts: [a, b] }; } const set = new Set(J.meshes.map(m => mats[m.m].tex)), t = {}, jobs = []; const add = (k, p) => jobs.push(p.then(x => { t[k] = x; step(); })); if (J.props.some(q => q.k === 'can' || q.k === 'block')) set.add('atlas'); const mx = low ? 1024 : 4096;
-  for (const k of set) { if (k === 'plain') continue; if (k === 'atlas') add('atlas_a', tex(core, 'tex/art_a.webp', { srgb: 1, clamp: 1, max: low ? 2048 : 4096 })); else if (k === 'art3') add('art3_a', tex(core, 'tex/art3_a.webp', { srgb: 1, clamp: 1, max: mx })); else { add(k + '_a', tex(core, `tex/${k}_a.webp`, { srgb: 1, max: mx, clamp: k === 'needle' })); add(k + '_n', tex(core, `tex/${k}_n.webp`, { max: mx })); } }
-  const L = { t }; for (const m of new Set(J.meshes.map(m => m.lm))) if (m !== 'none') for (const h of ['', '_h']) if (!h || __ASSETS[`data/${name}_${m}${h}.webp`]) jobs.push(tex(core, `data/${name}_${m}${h}.webp`, { clamp: 1, an: m === 'floor' ? 8 : 2, nomip: m !== 'floor' }).then(x => { L[m + h] = x; step(); }).catch(e => { if (!h) throw e; })); for (const i of J.meta.panos ? J.meta.panos.map((_, i) => i) : ['']) jobs.push(tex(core, `data/${name}_env${i}.webp`, { wrapS: T.RepeatWrapping, clamp: 1, an: 1 }).then(x => { L['env' + i] = x; step(); })); await Promise.all(jobs); return { J, buf, mats, tex: L };
+// The list of a room, its shapes and its materials. J.base: the same place in other light has only what is different, the shapes and the physics are those of the place it is made from
+async function papers(name) {
+  const get = n => Promise.all([roomFile(name, `data/${n}.json`, 'json'), roomFile(name, `data/${n}.bin`), roomFile(name, `data/mats_${n}.json`, 'json')]), [J, buf, mats] = await get(name); if (!J.base) return [J, buf, mats];
+  const [B, b, m] = await get(J.base), own = new Set(J.meshes.map(q => q.m)); return [{ ...J, meshes: [...B.meshes.filter(q => !own.has(q.m)), ...J.meshes.map(q => ({ ...q, buf }))], cols: B.cols, track: B.track, grid: { ...J.grid, buf } }, b, { ...m, ...mats }];
 }
+const wants = (core, J, mats) => { const L = J.parts ? [0, 1].flatMap(k => [...WANT(core, J.parts[k].meshes, mats[J.parts[k].id])]) : [...WANT(core, J.meshes, mats)]; return new Set(L.concat('art').flatMap(k => [`tex/${k}_a.webp`, `tex/${k}_n.webp`])); };
+const canned = J => J.props.some(q => q.k === 'can' || q.k === 'block');
+export async function loadRoom(core, name, step = () => { }) {
+  const my = ++turn; early(name, step); const [J, buf, mats] = await papers(name); step(); if (my === turn) clear(core, name, wants(core, J, mats));
+  if (J.parts) { const t = canned(J) ? { atlas_a: await clothes(core, 'atlas')[0][1] } : {}, [a, b] = await Promise.all([0, 1].map(k => loadPart(core, J, mats, k, step))); ahead(J); return { J, buf, mats, tex: { t }, parts: [a, b] }; }
+  return { J, buf, mats, tex: await pictures(core, name, J, mats, step) };
+}
+// everything a room is painted with. later: it stays packed until it is poured (tex)
+async function pictures(core, name, J, mats, step, later) {
+  const low = core.qn === 'low', mx = low ? 1024 : 4096, set = WANT(core, J.meshes, mats), t = {}, L = { t }, jobs = [], add = (k, p) => jobs.push(p.then(x => { t[k] = x; step(); })); if (canned(J)) set.add('atlas');
+  for (const k of set) { if (k === 'atlas') add('atlas_a', tex(core, 'tex/art_a.webp', { srgb: 1, clamp: 1, max: low ? 2048 : 4096, later })); else if (k === 'art3') add('art3_a', tex(core, 'tex/art3_a.webp', { srgb: 1, clamp: 1, max: mx, later })); else { add(k + '_a', tex(core, `tex/${k}_a.webp`, { srgb: 1, max: mx, clamp: k === 'needle', later })); add(k + '_n', tex(core, `tex/${k}_n.webp`, { max: mx, later })); } }
+  for (const m of new Set(J.meshes.map(m => m.lm))) if (m !== 'none') for (const h of ['', '_h']) if (!h || __ASSETS[`data/${name}_${m}${h}.webp`]) jobs.push(tex(core, `data/${name}_${m}${h}.webp`, { clamp: 1, an: m === 'floor' ? 8 : 2, nomip: m !== 'floor', later }).then(x => { L[m + h] = x; step(); }).catch(e => { if (!h) throw e; }));
+  for (const i of J.meta.panos ? J.meta.panos.map((_, i) => i) : ['']) jobs.push(tex(core, `data/${name}_env${i}.webp`, { wrapS: T.RepeatWrapping, clamp: 1, an: 1, later }).then(x => { L['env' + i] = x; step(); })); await Promise.all(jobs); return L;
+}
+// The open story: the next place comes while one drives about in this one, and nothing goes until one of the two is left behind (leaveRoom: only that one stays).
+export async function loadBeside(core, name) { const [J, buf, mats] = await papers(name); return { J, buf, mats, tex: await pictures(core, name, J, mats, () => { }, true) }; }
+export const fetchAhead = name => { for (const k of __NEED[name] || []) file(k).catch(() => { }); };
+export async function leaveRoom(core, stays) { const [J, , mats] = await papers(stays); clear(core, stays, wants(core, J, mats)); }

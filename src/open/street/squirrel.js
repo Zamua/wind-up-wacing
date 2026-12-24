@@ -1,5 +1,5 @@
 // The squirrel. Fourteen high, and everything smaller than itself could be a nut. It moves in hops from one place that holds it to the next, so it runs over fences, hedges and parked cars alike.
-import { Body, V, lerp, clamp, PI, turn, sm, elbow, aim, rot, X, T } from './beast.js'; import { under } from '../tale/props.js'; import { Act } from '../tale/act.js';
+import { Body, V, lerp, clamp, PI, turn, sm, elbow, aim, rot, X, T } from '../beast.js'; import { under } from '../../tale/props.js'; import { Act } from '../../tale/act.js';
 const H = PI / 2, D68 = Math.atan2(4.7, 1.9), SP = { up: [2.6, .62], lean: [2.4, .55], hy: [4.5, .6], hp: [4.5, .6], hr: [3.4, .5], ear: [6, .4], curl: [2, .5], flick: [2.2, .22], sq: [4, .3], px: [4.5, .6], py: [4.5, .6], pz: [4.5, .6], tw: [5, .5], crou: [3, .7], tb: [2, .4] }, BASE = { up: 1, lean: 0, hy: 0, hp: 0, hr: 0, ear: 0, curl: 0, flick: 0, sq: 0, px: 3.9, py: 6.3, pz: .9, tw: 0, crou: 0, tb: 0 };
 // paws: [ahead, up, apart] in its own frame when it sits
 export const PAWS = { rest: { px: 3.9, py: 6.3, pz: .9 }, beg: { px: 3.6, py: 7.6, pz: .45 }, hold: { px: 4.5, py: 7.9, pz: .95 }, eat: { px: 4.3, py: 9.1, pz: .8 }, reach: { px: 6.6, py: 3.6, pz: 1.1 }, dig: { px: 4.6, py: 1.4, pz: 1.0 }, cheeks: { px: 3.6, py: 10.0, pz: 1.5 } };

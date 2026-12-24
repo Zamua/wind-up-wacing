@@ -13,6 +13,7 @@ export function plan(loose) {
     const own = P.map(([id, meshes, mats]) => [...new Set(meshes.map(m => mats[m.m].tex))].filter(k => k !== 'plain').flatMap(k => k === 'atlas' ? use('tex/art_a.webp', id) : [...use(`tex/${k}_a.webp`, id), ...use(`tex/${k}_n.webp`, id)]).concat(Object.keys(loose).filter(u => u.startsWith(`data/${id}_`) || u === `data/${id}.bin`).flatMap(u => use(u, id))));
     need[r] = [...own.slice(0, 2).flat(), ...[`data/${r}.json`, `data/${r}.bin`, `data/mats_${r}.json`].flatMap(u => use(u, first)), ...(atlas ? use('tex/art_a.webp', first) : [])];
   }
+  for (const r of rooms) { const b = json(r).base; if (b) need[r] = [...new Set([...need[r], ...need[b]])]; }   // the same place in other light takes most of it from there
   const L = new Map(), taken = new Set(), into = (n, u) => { if (!loose[u] || taken.has(u)) return; if (!L.has(n)) L.set(n, []); L.get(n).push(u); taken.add(u); }, size = n => L.get(n).reduce((a, u) => a + loose[u].length, 0);
   for (const n in GROUPS) for (const k of GROUPS[n].split(' ')) if (k[0] === '+') for (const e of ['webp', 'm4a', 'bin']) into(n, `${k.slice(1)}.${e}`); else { into(n, `tex/${k}_a.webp`); into(n, `tex/${k}_n.webp`); }
   for (const u in users) if (!big(u) && !taken.has(u)) { const [r, more] = users[u]; if (more && u.startsWith('tex/')) console.log(`packs.mjs: ${u} is used in ${[...users[u]].join(', ')}. It lies with ${r} until it gets a group`); into(JOIN[r] || r, u); }

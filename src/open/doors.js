@@ -1,0 +1,6 @@
+// The openings between the places of the open story (README.md has the list and why). Places are written as in the bake: x to the east, y to the north, z up; a heading is a quarter turn: 0 east, 1 north, 2 west, 3 south.
+// a: where one leaves the first place and which way, b: where that is in the next one. The point is on the ground in the middle of the opening. box: [left, right, bottom, top] as one drives from a to b, or r and c: round, how wide and how high its middle is. open(L): whether one gets through yet, L is what is remembered (log.js)
+import { Door } from '../sim/door.js';
+const H = Math.PI / 2; export const gate = ({ id, a, b, box, r, c, open }) => { const n = h => [Math.round(Math.cos(h * H)), -Math.round(Math.sin(h * H))]; return Object.assign(new Door({ a: [a[1], a[3], -a[2]], n: n(a[4]), b: [b[1], b[3], -b[2]], m: n(b[4]), d: 0, box, r, c }), { id, from: a[0], to: b[0], open: open || (() => true) }); };
+export const DOORS = [
+].map(gate);

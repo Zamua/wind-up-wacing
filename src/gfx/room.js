@@ -44,18 +44,18 @@ function* cutUp(G) {
 const atOnce = g => { let r; while (!(r = g.next()).done); return r.value; };
 const HL = Array.from({ length: 6 }, () => new T.Vector3());
 export class RoomView {
-  constructor(core, J, buf, tex, mats) {   // J.off: a place that is one of several lies somewhere else in the world than in its own file (gfx/way.js)
+  constructor(core, J, buf, tex, mats, slow) {   // slow: the shapes are taken in little by little (feed). J.off: a place that is one of several lies somewhere else in the world than in its own file (gfx/way.js)
     this.core = core; this.J = J; this.buf = buf; this.K = mats; const g = this.g = new T.Group(), M = J.meta, [ox, oz] = this.off = J.off || [0, 0]; this.mine = []; this.geos = []; this.cuts = []; this.wear = []; core.scene.add(g); g.position.set(ox, 0, oz); core.lm = { r: J.lmr, p: J.lmp }; core.cut = !!J.off; this.fire = !!M.fire; this.tex = tex; if (M.panos) this.envs = M.panos.map((p, i) => ({ t: tex['env' + i], p: new T.Vector3(p[0], p[2], -p[1]), b: M.boxes[i] })); this.on();
-    const stub = J.bin && this.shape({ v: 3, i: 3, us: 0, p: 0, n: 0, u: 0, l: 0, x: 0 }, new ArrayBuffer(64)); if (stub) this.due = [];   // J.bin: the shapes come later (feed), until then every material has one empty triangle to be made ready with
+    const stub = (J.bin || slow) && this.shape({ v: 3, i: 3, us: 0, p: 0, n: 0, u: 0, l: 0, x: 0 }, new ArrayBuffer(64)); if (stub) this.due = [];   // J.bin: the shapes come later (feed), until then every material has one empty triangle to be made ready with
     for (const m of J.meshes) {
-      const G = stub || this.shape(m, buf);
+      const G = stub || this.shape(m, m.buf || buf);
       const K = mats[m.m], sky = m.m === 'nightsky', none = m.lm === 'none', floor = m.lm === 'floor', alpha = !!K.alpha, defs = none ? (sky ? { SKY: 1 } : {}) : { STATIC: 1 }; if (floor) defs.REFL = 1; if (J.meta.dust && !none) defs.DUST = 1; if (alpha) defs.ALPHA = 1; if (K.wave) defs.WAVE = 1; if (K.glow) defs.GLOWR = 1;
       const mt = core.mat({ pre: sky ? SKIES[M.sky] || SKYFN : '', side: sky || alpha || K.wave || ['blanket', 'curtain', 'fabric2'].includes(m.m) ? T.DoubleSide : T.FrontSide, off: floor && !K.surf ? (m.m === 'rug' ? 1 : 2) : 0 }, defs); const u = mt.uniforms; if (!none) { u.tL = { value: null }; u.tH = { value: null }; } else u.uAmb = { value: Array.from({ length: 6 }, () => new T.Vector3()) }; this.wear.push(x => { if (!none) { u.tL.value = x[m.lm] || core.black; u.tH.value = x[m.lm + '_h'] || core.black; } if (K.tex !== 'plain') u.tA.value = x.t[K.tex + '_a'] || core.white; u.tN.value = x.t[K.tex + '_n'] || core.flat; }); u.uTint.value.set(K.tint); u.uPbr.value.set(K.rough, K.metal, 0); u.uEmit.value = K.emit || 0; u.uNs.value = K.ns || (K.tex === 'tape' ? .4 : 1);
       const o = new T.Mesh(G, mt); o.scale.setScalar((m.q || .01) * (sky && M.dome || 1)); o.matrixAutoUpdate = false; o.updateMatrix(); o.frustumCulled = true; if (floor || m.lm === 'far' || none) o.userData.nosh = 1; if (floor || m.lm === 'none' && sky) o.userData.norefl = floor; o.renderOrder = alpha ? 2 : floor ? 1 : 0; g.add(o); if (stub) this.due.push([this.geos.length, m, mt]); this.mine.push(mt); this.geos.push(G); if (alpha) this.needle = u.uAmb.value;
       if (M.scroll && m.m.startsWith('mv_')) for (let k = -3; k < 7; k++) { const c = k ? new T.Mesh(G, mt) : o; if (k) { c.scale.copy(o.scale); c.matrixAutoUpdate = false; c.renderOrder = o.renderOrder; g.add(c); } c.userData = { ...o.userData, nosh: 1, x: k * M.scroll }; (this.roll = this.roll || []).push(c); }   // what goes by beside something that drives: the same stretch of street again and again
       else if (!stub) this.spread(o, G);
     } this.dress(tex);
-    const gr = J.grid; this.gr = gr; this.nz = gr.zs.length; const N = gr.nx * gr.ny * this.nz * 18, d = o => { const a = new Uint8Array(buf, o, N), f = new Float32Array(N); for (let i = 0; i < N; i++) f[i] = Math.pow(a[i] / 255, J.lmp) * J.lmr; return f; }; this.pr = this.fill(d(gr.o)); this.ph = gr.h != null ? this.fill(d(gr.h)) : null; if (this.needle) this.light(new T.Vector3(...(M.tree || [0, 0, 0])).add(new T.Vector3(-34, 40, -20)), 0, this.needle);
+    const gr = J.grid; this.gr = gr; this.nz = gr.zs.length; const N = gr.nx * gr.ny * this.nz * 18, P = Float32Array.from({ length: 256 }, (_, i) => Math.pow(i / 255, J.lmp) * J.lmr), d = o => { const a = new Uint8Array(gr.buf || buf, o, N), f = new Float32Array(N); for (let i = 0; i < N; i++) f[i] = P[a[i]]; return f; }; this.pr = this.fill(d(gr.o)); this.ph = gr.h != null ? this.fill(d(gr.h)) : null; if (this.needle) this.light(new T.Vector3(...(M.tree || [0, 0, 0])).add(new T.Vector3(-34, 40, -20)), 0, this.needle);
   }
   spread(o, G, L = atOnce(cutUp(G))) { if (!L) return; this.cuts.push(...L); L.forEach((g, i) => { if (!i) { o.geometry = g; return; } const c = new T.Mesh(g, o.material); c.scale.copy(o.scale); c.matrixAutoUpdate = false; c.updateMatrix(); c.renderOrder = o.renderOrder; c.userData = o.userData; this.g.add(c); }); }
   // the pictures may come later, or go before the shapes do
@@ -88,7 +88,7 @@ export class RoomView {
     if (!this.due) return true; const t = performance.now(); this.hand ||= this.hang(buf); while (!this.hand.next().done) if (performance.now() - t > 2) return false; this.hand = this.due = null; return true;
   }
   *hang(buf) {
-    const stub = this.geos[this.due[0][0]]; for (const [i, m, mt] of this.due) { const G = this.geos[i] = this.shape(m, buf); yield; const L = this.g.children.filter(o => o.material === mt); for (const o of L) { o.geometry = G; if (o.userData.x === undefined) this.spread(o, G, yield* cutUp(G)); } yield; }
+    const stub = this.geos[this.due[0][0]]; for (const [i, m, mt] of this.due) { const G = this.geos[i] = this.shape(m, m.buf || buf); yield; const L = this.g.children.filter(o => o.material === mt); for (const o of L) { o.geometry = G; if (o.userData.x === undefined) this.spread(o, G, yield* cutUp(G)); } yield; }
     stub.dispose(); this.g.updateMatrixWorld(true);
   }
   dispose() { this.mv?.dispose(); this.core.U.uFilm.value.set(0, 0, 0); this.core.scene.remove(this.g); this.core.drop(this.mine); this.mine.forEach(m => m.dispose()); for (const g of [...this.geos, ...this.cuts]) g.dispose(); }

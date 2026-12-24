@@ -11,38 +11,47 @@ The open story is five places and one day. Each place is made by its own thread,
 | `site` | building site, Mill Road, last bus | night | "Build Wacing story's way home" | `src/open/site/` |
 | `button`, night light | the same street at night, finale | night | "Build Wacing story's way home" | `src/open/night/` |
 
-World coordinates (x east, y north, z up, 1 unit = 1.75 cm) are those of `bake/button.py`: your front door at (0, 398), the crossing at x 680..880. `square` and `site` use them as they are, `park` too; `under` has its own, only its mouths matter. Places may overlap, they never exist in the same physics.
+World coordinates (x east, y north, z up, 1 unit = 1.75 cm) are those of `bake/button.py`: your front door at (0, 398), the crossing at x 680..880. `square` and `park` use them as they are; `under` has its own, only its mouths matter; `site` has its own with its middle at (-1000, 475) of the world. Places may overlap, each has a physics and a scene of its own.
 
 ## Doors
-Between two places is an opening one sees and drives through, both ways, at any time once it is open. No loading, no dark blink (user: "no loading screens"). Behind it stands the next place, already running. Each side models everything up to the plane of the opening, floor and walls (for the physics) 40 units beyond it, and nothing else behind it. The opening must be closed all round (wall, hedge, tube, kerb), or one looks past it.
+Between two places is an opening one sees and drives through, both ways, at any time once it is open. No loading, no dark blink (user: "no loading screens"). Behind it stands the next place, already running: `trip.js` fetches its files a few seconds after you came in, builds it bit by bit once you are 620 units from its opening, and shows it through the opening from 900 units on. You go over when the camera passes the plane, the car is ahead of it by then. Each side models everything up to the plane of the opening, floor and walls (for the physics) 40 units beyond it, and nothing else behind it. The opening must be closed all round (wall, hedge, tube, kerb), or one looks past it.
 | from | to | opening |
 |---|---|---|
 | `button` | `park` | toad tunnel under Button Street East. Goes in at (950, 214) heading south, floor at z -16, box 18 wide and 14 high, comes out at (950, -214). The plane is in the middle, y 0. Lead makes both halves. |
 | `park` | `square` | gate in the park wall: plane y -196, middle x 1150, box 60 wide, 100 high under an arch, floor z 6. Wall 46 high with a hedge on top (z 110) all along. The park models its side, the square its own: the pavement south of Button Street East from y -196 to -112, the road, everything north. |
 | `square` | `under` | gully in the north kerb at (930, 108), heading north and down: black mouth 26 wide, 14 high. The square models kerb, grate and mouth, the plane is 3 units behind the kerb, `under` begins there. |
-| `under` | `site` | round pipe, r 16, in the creek's east bank at (-1390, 420), looking west, 12 above shallow water. You fly out of it, and drive up a gravel bank into the building site. `under` ends in a straight piece of at least 60. |
-| `site` | `button` at night | the bus. No opening: a ride, `S.travel('button', { night: true })`, the ride lasts until the street is ready. |
+| `under` | `site` | round pipe, r 16, in the creek's east bank at (-950, 275) of the world, which is (50, -200) for `site`, middle at z -24, looking west, 12 above shallow water. You fly out of it, and drive up a gravel bank into the building site. `under` ends in a straight piece of at least 60. |
+| `site` | `button` at night | the bus. No opening: a ride. `const ready = S.trip.travel('night')` starts to get it ready, the ride goes on until `ready()` says true, then black, `S.trip.land('bus', { x, y, z, yaw })`. The street at night is a place of its own, id `night`, room `night` with `base: 'button'`. |
 | `under` | `button` | later: gully on Lullaby Lane at (130, -107). Down with the candle, up on warm air with the umbrella. |
 | `park` | `under` | later: the pipe where the pond runs into the creek, r 14, with a grating the padlock key opens. |
-Written down in `src/open/doors.js` (lead). An entry: `{ id, a: [place, x, y, z, heading], b: [place, x, y, z, heading], box: [left, right, bottom, top] or r and c, open: S => true }`.
+Written down in `src/open/doors.js`, add yours as soon as both sides stand: `{ id, a: [place, x, y, z, heading], b: [place, x, y, z, heading], box: [left, right, bottom, top] or r and c, open: L => true }`. In bake coordinates; a heading is a quarter turn, 0 east, 1 north, 2 west, 3 south. `a` is where one leaves the first place and which way, `b` the same spot in the next one. `L` is what is remembered (`log.js`), so `open: L => !!L.f.duck`. A shut opening needs something in the way that one sees. `dev/s/portal.mjs` drives through a made-up one.
 
 ## What a place is in code
-A class of its own that extends `Place` (`src/open/place.js`; until it is split off, `Open` in `open.js` is both, take that as the pattern). `Place` extends `Tale`, so driving, scenes, bubbles, honk button, clowns, winding and races are there. It has its own `Session`, physics and actors. `S` in scenes is the place.
+A class that extends `Place` (`src/open/place.js`), in a folder of its own, with one line in `src/open/places.js`. Your street, `src/open/street/`, is the example. `Place` extends `Tale` (`src/tale/`), so driving, scenes, bubbles, the horn, clowns, winding and races are there. It has its own `Session`, physics, scene and actors. `S` in scenes is the place.
 ```js
 // src/open/square/place.js
 export class Square extends Place {
-  static id = 'square'; static D = { room: 'square', look: 'toyshop', crew: [...], start: S => ..., clown: S => ..., ways, trails, seats, wind, tick };   // like DAY in day.js
-  static ACT = {...};                 // scenes, generators; what a scene leaves behind goes into after_<name>(snap), also when it is skipped
-  live_() {}                          // everybody takes their place for step this.k. Everything with tick(dt) and dispose() goes into this.extra
-  live(dt) {}                         // every picture, also in scenes
-  think(dt) {}                        // only while driving about; super.think(dt) does winding, locks, perches, map
+  static id = 'square'; static D = DAY; static ACT = ACT;   // DAY: { room: 'square', look, look_, crew: [...], start: S => ..., clown: S => ..., ways, trails, seats, wind }, see street/day.js. ACT: scenes, see street/acts.js
+  static bodies = ['square_crow'];    // soft bodies with bones (beast.js): data/square_crow.json and .bin, then this.shapes.crow. Begin a file with the id of the place it is for: whatever begins with a room's name is loaded with that room
+  static again = { 4: 3 };            // steps nobody can start at (in the middle of a chase)
+  *live_() {}                         // everybody takes their place for step this.k. Whatever has tick(dt) and dispose() goes into this.extra. `yield` after everything that takes longer than 5 ms: this also runs while somebody drives about next door
+  spawn() {}                          // where you stand when you start here at step this.k (default D.start)
+  start(on) {}                        // true: it begins in its own way, with a scene. on: somebody goes on where they were
+  arrive(by) {}                       // you came in. by: the id of the opening, 'bird' or 'bus'
+  live(dt) {}                         // every picture, also in scenes, also when this.mode is 'away' and one only looks in from next door. What needs you must ask for this.mode === 'roam'
+  think(dt, can = []) { can.push(['duck', 'bread', () => above(), 6, () => this.scene(ACT.feed(this), 'feed')]); super.think(dt, can); }   // only while driving about. What the horn does here: [what, picture, over whom, how urgent (less is more), who or what it does]
+  after_feed(snap) {}                 // what the scene 'feed' leaves behind, also when it is skipped
   marks() { return [[icon, x, z]]; }  // what is worth finding right now, for the drawn map
-  arrive(door) {}                     // came through a door, by pigeon or by bus. Optional
+  winders() {}                        // who winds you: things with .at and .head
+  outside(p) {}                       // whether leaves fall there
 }
 ```
+- In a scene, a place or a constructor never touch `core.scene` yourself after `live_()`: things made later (in `live`, in scenes) go into the right scene because it is the one in front while you are there. From a promise or a timer: `this.in_(() => ...)`.
+- Whatever is made in a constructor and lies on the graphics card must go in `dispose()`. `dev/s/keep.mjs` counts.
+- `D.dark: true` for a place where one needs lamps, `look_: { ex }` for how bright the picture is; between two places it is matched at the opening.
 - Steps `this.k` count from 0 in every place, `this.to(k)` saves. Nobody touches another place's steps.
-- Saved in `save.trip = { at, k: { square: 3 }, f: {}, have: [], open: [], birds: [] }`, on this device only. Somebody else's business: `S.flag('duck')` reads, `S.flag('duck', 1)` writes. Whoever you helped is a flag named after them: `squirrel`, `gnomes`, `duck`, `soldiers`, `crow`, `teddy`, `croc`, `dog`. They turn up at the end.
-- Start any place at any step in a test: `__sh.app.open('square', 3)`.
+- Saved in `save.trip` (`log.js`), on this device only. Somebody else's business: `S.flag('duck')` reads, `S.flag('duck', 1)` writes. Whoever you helped is a flag named after them: `squirrel`, `gnomes`, `duck`, `soldiers`, `crow`, `teddy`, `croc`, `dog`. They turn up at the end.
+- Start any place at any step in a test: `__sh.app.open('square', 3)`. A bare number is the street.
 - A place never goes on by itself to the next one. It opens its door, the player drives.
 - In your files only. If you need something in `place.js`, `map.js`, `things.js`, `locks.js`, `birds.js`, `doors.js`, `tale/`, `session.js`: ask the lead, or commit it yourself if it is small and changes nothing for the others.
 
@@ -71,7 +80,7 @@ User: "i like the backtracking stuff, locked up stuff throughout that needs to b
 User: "for fast travel, we should befriend or discover pigeons". One perch in every place except `under`, two at most, somewhere one passes. The pigeon there wants bread. From then on it carries you to any other perch you know: honk, the big map unfolds, tap a perch. Lead makes the bird, the flight and the map (`birds.js`). A place only says where: `this.perch({ id, at: {x,y,z}, yaw })`, with 14 units of free ground beside it and open sky above.
 
 ## The drawn map
-Every place draws its own sheet: `bake/draw_<id>.py` with `AREA = (x0, x1, y0, y1)` in world coordinates and a function `draw()` that uses the pencils of `bake/hoodmap.py`; `python3 bake/hoodmap.py <id>` makes pencil and crayon, small and large. A sheet may have its own paper (the drain: chalk on black). Lead lays them side by side.
+Every place draws its own sheet: `bake/draw_<id>.py` with `AREA = (x0, x1, y0, y1)` in world coordinates and a function `draw()` that uses the pencils of `bake/hoodmap.py`; `python3 bake/hoodmap.py <id>` makes pencil and crayon, small and large. A sheet may have its own paper (the drain: chalk on black). Its place in the world goes into `AREA` in `map.js` (west, north, how wide, how high). A place without an entry there shows no map. Lead lays them side by side.
 
 ## The spring
 Runs down while you drive with an empty roof, never while you carry something, and nowhere in `under`. A clown in every place winds you: the corner in the street, the sandbox in the park, the toy store window in the square. Three races, one in each of those, and no more. Never stuck: run down you are slow, not stopped.

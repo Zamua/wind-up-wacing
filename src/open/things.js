@@ -1,4 +1,4 @@
-// Small things that matter on the street, and the roof they travel on.
+// Small things that matter in the open story, and the roof they travel on.
 import * as T from 'three'; import { Thing, under } from '../tale/props.js'; import { V, lerp } from '../tale/stage.js'; import { sweep } from '../gfx/toys.js';
 const PI = Math.PI, Cy = T.CylinderGeometry, lathe = (p, n = 36) => new T.LatheGeometry(p.map(a => new T.Vector2(...a)), n), star = (r, k, y) => { const s = new T.Shape(); for (let i = 0; i < 10; i++) { const a = i * PI / 5, q = i % 2 ? r * k : r; i ? s.lineTo(Math.sin(a) * q, Math.cos(a) * q) : s.moveTo(Math.sin(a) * q, Math.cos(a) * q); } return new T.ShapeGeometry(s).rotateX(-PI / 2).translate(0, y, 0); };
 export const SHAPE = {
@@ -7,18 +7,31 @@ export const SHAPE = {
 };
 // how a thing lies on a roof: ahead of its middle, how high, how big, turned
 const ON = { cap: { x: .52, y: .05, k: .92, r: [.0, 0, 0] }, acorn: { x: .30, y: .06, k: .70, r: [0, .4, 0] } }, Q = new T.Quaternion(), E = new T.Euler(), QA = new T.Quaternion();
+// where it lies on that car now: [place, turn, how big]
+const top = (o, kind) => { const v = o.v, w = ON[kind], q = Q.copy(v.obj.quaternion).multiply(v.tilt.quaternion).multiply(QA.setFromEuler(E.set(...w.r))); return [v.obj.position.clone().addScaledVector(v.f, w.x).addScaledVector(v.u, v.d.roof + w.y + v.tilt.position.y), q, w.k]; };
+// A thing in a place: it lies there, somebody holds it, or it is on its way. Once it is yours (S.gain) and on your roof, Top shows it
 export class Item {
-  constructor(S, kind, at) { this.S = S; this.kind = kind; this.t = new Thing(S.core, S.sess.rv, SHAPE[kind](), at.x, at.y, at.z, 0, { lift: 1.2, shade: kind === 'acorn' ? [2.6, 2.6, .6] : [2.2, 2.2, .5] }); this.p = V(at.x, at.y, at.z); this.on = null; this.spin = 0; }
+  constructor(S, kind, at) { this.S = S; this.kind = kind; (S.items ||= []).push(this); this.t = new Thing(S.core, S.sess.rv, SHAPE[kind](), at.x, at.y, at.z, 0, { lift: 1.2, shade: kind === 'acorn' ? [2.6, 2.6, .6] : [2.2, 2.2, .5] }); this.p = V(at.x, at.y, at.z); this.on = null; this.spin = 0; }
   // on: a car, or a function that gives [place, turn]
-  to(on, d = 0) { this.from = { p: this.t.m.position.clone(), q: this.t.m.quaternion.clone(), t: 0, d }; this.on = on; return this; }
-  lie(x, y, z) { this.on = null; this.from = null; this.p.set(x, y, z); this.t.m.position.copy(this.p); this.t.m.scale.setScalar(1); this.t.m.rotation.set(0, 0, 0); this.t.light(); return this; }
-  toss(a, h = 5, d = .7, then) { this.on = null; this.from = null; this.air = { a: this.t.m.position.clone(), b: V(a.x, a.y, a.z), t: 0, d, h, then }; return this; }
+  to(on, d = 0) { this.from = { p: this.t.m.position.clone(), q: this.t.m.quaternion.clone(), t: 0, d }; this.on = on; this.t.m.visible = true; return this; }
+  lie(x, y, z) { this.t.m.visible = true; this.on = null; this.from = null; this.p.set(x, y, z); this.t.m.position.copy(this.p); this.t.m.scale.setScalar(1); this.t.m.rotation.set(0, 0, 0); this.t.light(); return this; }
+  toss(a, h = 5, d = .7, then) { this.t.m.visible = true; this.on = null; this.from = null; this.air = { a: this.t.m.position.clone(), b: V(a.x, a.y, a.z), t: 0, d, h, then }; return this; }
   tick(dt) {
     const m = this.t.m, sh = this.t.sh; if (this.air) { const A = this.air; A.t += dt; const k = Math.min(1, A.t / A.d); m.position.lerpVectors(A.a, A.b, k); m.position.y += Math.sin(k * PI) * A.h; m.quaternion.setFromEuler(E.set(k * 9, k * 5, 0)); m.scale.setScalar(1); if (sh) sh.visible = false; this.t.light(); if (k >= 1) { this.air = null; this.lie(A.b.x, A.b.y, A.b.z); A.then && A.then(); } return; }
     if (!this.on) { if (sh) sh.visible = true; if (this.spin) m.rotation.y += this.spin * dt; return; } if (sh) sh.visible = false;
-    let p, q, k = 1; if (typeof this.on === 'function') [p, q, k = 1] = this.on(); else { const v = this.on.v, w = ON[this.kind]; q = Q.copy(v.obj.quaternion).multiply(v.tilt.quaternion).multiply(QA.setFromEuler(E.set(...w.r))); p = v.obj.position.clone().addScaledVector(v.f, w.x).addScaledVector(v.u, v.d.roof + w.y + v.tilt.position.y); k = w.k; }
-    const F = this.from; if (F && F.d && F.t < F.d) { F.t += dt; const e = Math.min(1, F.t / F.d), s = e * e * (3 - 2 * e); m.position.lerpVectors(F.p, p, s); m.position.y += Math.sin(e * PI) * 1.6; m.quaternion.slerpQuaternions(F.q, q, s); m.scale.setScalar(lerp(m.scale.x, k, s)); } else { m.position.copy(p); m.quaternion.copy(q); m.scale.setScalar(k); } this.t.light();
+    const [p, q, k = 1] = typeof this.on === 'function' ? this.on() : top(this.on, this.kind);
+    const F = this.from; if (F && F.d && F.t < F.d) { F.t += dt; const e = Math.min(1, F.t / F.d), s = e * e * (3 - 2 * e); m.position.lerpVectors(F.p, p, s); m.position.y += Math.sin(e * PI) * 1.6; m.quaternion.slerpQuaternions(F.q, q, s); m.scale.setScalar(lerp(m.scale.x, k, s)); } else { m.position.copy(p); m.quaternion.copy(q); m.scale.setScalar(k); if (this.on === this.S.sess.me) m.visible = !this.S.have(this.kind); } if (m.visible) this.t.light();
   }
+  get flies() { const F = this.from; return !!this.air || !!(F && F.d && F.t < F.d); }
   dispose() { this.t.dispose(); }
+}
+// What you carry, on your roof. It belongs to you and not to a place, so every place has one of these and shows what the badge beside the map shows
+export class Top {
+  constructor(S) { this.S = S; this.k = null; this.t = null; }
+  tick() {
+    const S = this.S, me = S.sess.me, k = SHAPE[S.map.has] ? S.map.has : null; if (k !== this.k) { this.k = k; if (this.t) this.t.dispose(); this.t = k && new Thing(S.core, S.sess.rv, SHAPE[k](), 0, -50, 0, 0, { lift: 1.2 }); } if (!this.t) return;
+    const m = this.t.m; m.visible = me.v.obj.visible && !(S.items || []).some(i => i.kind === k && i.on === me && (i.flies || i.t.m.visible)); if (!m.visible) return; const [p, q, s] = top(me, k); m.position.copy(p); m.quaternion.copy(q); m.scale.setScalar(s); this.t.light();
+  }
+  dispose() { if (this.t) this.t.dispose(); this.t = null; }
 }
 export { under };

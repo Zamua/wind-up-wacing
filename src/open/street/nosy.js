@@ -1,5 +1,5 @@
 // What goes on in the squirrel's head. A car that moves is a nut that rolls away; one that stands still is a dull thing after a while; and a honk is a fright.
-import { V, clamp, lerp, turn } from '../tale/stage.js'; import { PAWS } from './squirrel.js'; import { tsfx } from '../tale/sound.js'; import { sfx } from '../audio.js'; import { P } from './day.js';
+import { V, clamp, lerp, turn } from '../../tale/stage.js'; import { PAWS } from './squirrel.js'; import { tsfx } from '../../tale/sound.js'; import { sfx } from '../../audio.js'; import { P } from './day.js';
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), PI = Math.PI;
 export class Nosy {
   constructor(S, sq, home) { this.S = S; this.q = sq; this.home = home; this.m = 'sit'; this.t = 0; this.miss = 0; this.still = 0; this.calm = 0; this.sn = 0; sq.onland = () => { const n = S.near(sq.p); if (n.v > .05) tsfx('pat', { ...n, k: .15, v: n.v * .5 }); }; }

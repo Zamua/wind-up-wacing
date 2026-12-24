@@ -1,5 +1,5 @@
 // The gnomes. They never move, at least nobody has ever seen it. What they are up to depends on what you have taken.
-import * as T from 'three'; import R from '@dimforge/rapier3d-compat'; import { Thing } from '../tale/props.js'; import { V, facing } from '../tale/stage.js'; import { sfx } from '../audio.js'; import { P } from './day.js';
+import * as T from 'three'; import R from '@dimforge/rapier3d-compat'; import { Thing } from '../../tale/props.js'; import { V, facing } from '../../tale/stage.js'; import { sfx } from '../../audio.js'; import { P } from './day.js';
 const PI = Math.PI, Cy = T.CylinderGeometry, lathe = (p, n = 26) => new T.LatheGeometry(p.map(a => new T.Vector2(...a)), n), ball = (r, x, y, z, a = 1, b = 1, c = 1) => new T.SphereGeometry(r, 18, 12).scale(a, b, c).translate(x, y, z), limb = (a, b, r) => { const A = new T.Vector3(...a), B = new T.Vector3(...b), d = B.clone().sub(A), l = d.length(); return new Cy(r * .9, r, l, 12).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2); };
 export const SHRINE = P(-400, 268);
 const WHO = [['#c5281f', '#2f6fae', 0], ['#3f8f4a', '#b98a3a', 1], ['#2f6fae', '#c5562a', 2], ['#e0a52c', '#3f7f5a', 3], ['#8a4fb0', '#d9b25a', 4]];
@@ -17,7 +17,11 @@ function shape([hat, coat, k]) {
 }
 export class Gnomes {
   constructor(S, mode = 'calm') {
-    this.S = S; this.mode = mode; const w = S.sess.w; this.L = WHO.map((q, k) => { const a = k * 1.2566 + .5, h = { x: SHRINE.x + Math.cos(a) * 15.5, z: SHRINE.z + Math.sin(a) * 15.5 }, y = S.turf.y(h.x, h.z), t = new Thing(S.core, S.sess.rv, shape(q), h.x, y - .15, h.z, 0, { lift: 6, shade: [8.4, 8.4, .62] }), c = w.fixed(R.ColliderDesc.cylinder(4, 2.6).setTranslation(h.x, y + 4, h.z), 'prop'), g = { k, h, t, c, p: V(h.x, y, h.z), cd: k * .1, yaw: 0, st: 0 }; this.turn(g, facing(g.p, SHRINE)); return g; }); this.V = V();
+    this.S = S; this.mode = mode; this.L = []; this.V = V();
+  }
+  // one after the other: each takes a moment
+  *raise() {
+    const S = this.S, w = S.sess.w; for (let k = 0; k < WHO.length; k++) { const q = WHO[k], a = k * 1.2566 + .5, h = { x: SHRINE.x + Math.cos(a) * 15.5, z: SHRINE.z + Math.sin(a) * 15.5 }, y = S.turf.y(h.x, h.z), t = new Thing(S.core, S.sess.rv, shape(q), h.x, y - .15, h.z, 0, { lift: 6, shade: [8.4, 8.4, .62] }), c = w.fixed(R.ColliderDesc.cylinder(4, 2.6).setTranslation(h.x, y + 4, h.z), 'prop'), g = { k, h, t, c, p: V(h.x, y, h.z), cd: k * .1, yaw: 0, st: 0 }; this.turn(g, facing(g.p, SHRINE)); this.L.push(g); yield; }
   }
   turn(g, a) { g.yaw = a; g.t.m.rotation.y = a; }
   move(g, x, z) { const y = this.S.turf.y(x, z); g.p.set(x, y, z); g.t.put(x, y - .15, z, g.yaw); g.c.setTranslation({ x, y: y + 4, z }); }

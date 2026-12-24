@@ -2,10 +2,10 @@
 // Or an open one, from A to B through several places (track.segs in the file). There s runs from the lead-in (negative, before the start line) to the end, every place is a piece [i0, i1) of the line, and the next one begins at the same s somewhere else altogether. Looking ahead past the end of a place shows how the next one goes on, seen from here: at(s, from).
 import { V, add, sub, mul, dot, cross, len, norm, lerp, mixv, clamp } from './math.js'; import { Door } from './door.js';
 export class Track {
-  constructor(J, buf) {
+  constructor(J, buf, slow) {   // slow: whoever makes it goes through pull() until it is done, a little at a time
     this.name = J.name; const t = J.track; if (t.segs) return this.way(t, buf); let n = this.n = t.n; const f = o => new Float32Array(buf.slice(o, o + n * 12)), v = (a, i) => V(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]), p = f(t.p), u = f(t.u); this.P = []; this.U = []; for (let i = 0; i < n; i++) { this.P.push(v(p, i)); this.U.push(norm(v(u, i))); }
     this.W = new Float32Array(buf.slice(t.w, t.w + n * 4)); const st = new Uint8Array(buf.slice(t.st, t.st + n)); this.St = Array.from(st, i => t.styles[i]); this.fill(); n = this.n; this.S = new Float32Array(n + 1); for (let i = 0; i < n; i++) this.S[i + 1] = this.S[i] + len(sub(this.P[(i + 1) % n], this.P[i])); this.len = this.S[n];
-    this.T = this.P.map((_, i) => norm(sub(this.P[(i + 1) % n], this.P[(i + n - 1) % n]))); this.R = this.T.map((t, i) => norm(cross(t, this.U[i]))); this.U = this.U.map((u, i) => cross(this.R[i], this.T[i])); this.line();
+    this.T = this.P.map((_, i) => norm(sub(this.P[(i + 1) % n], this.P[(i + n - 1) % n]))); this.R = this.T.map((t, i) => norm(cross(t, this.U[i]))); this.U = this.U.map((u, i) => cross(this.R[i], this.T[i])); if (!slow) this.line();
   }
   // ---- the open kind. len: so long that nobody ever gets round it, and all sums that go round a circle come out right on a line too
   way(t, buf) {
@@ -38,10 +38,13 @@ export class Track {
     if (this.open) {   // the same with two loose ends
       const n = i1 - i0, k = 4, m = Math.max(2, Math.ceil(n / k)), O = new Float32Array(m), ix = i => i0 + Math.min(n - 1, i * k), lim = i => Math.max(.2, this.W[ix(i)] / 2 - 1.9), pos = (i, o) => add(this.P[ix(i)], this.R[ix(i)], o); for (let it = 0; it < 900; it++) for (let i = 1; i < m - 1; i++) { const md = mixv(pos(i - 1, O[i - 1]), pos(i + 1, O[i + 1]), .5), w = dot(sub(md, this.P[ix(i)]), this.R[ix(i)]); O[i] = clamp(lerp(O[i], w, .55), -lim(i), lim(i)); }
       for (let i = 0; i < n; i++) { const a = Math.min(m - 1, Math.floor(i / k)), b = Math.min(m - 1, a + 1); this.O[i0 + i] = lerp(O[a], O[b], (i % k) / k); } const q = i => { i = clamp(i, i0, i1 - 1); return add(this.P[i], this.R[i], this.O[i]); }; for (let i = i0 + 1; i < i1 - 1; i++) { const a = q(i - 5), b = q(i), c = q(i + 5), d1 = norm(sub(b, a)), d2 = norm(sub(c, b)), r = this.R[i]; this.C[i] = (dot(d2, r) - dot(d1, r)) / (len(sub(c, a)) / 2 || 1); } return;
-    }   // pull a string tight inside the road; it cuts the corners the way a driver would
+    } for (const _ of this.pull());
+  }
+  // pull a string tight inside the road; it cuts the corners the way a driver would
+  *pull() {
     const n = this.n, k = 4, m = Math.floor(n / k), O = new Float32Array(m), lim = i => Math.max(.2, this.W[i * k] / 2 - 1.9), pos = (i, o) => add(this.P[i * k], this.R[i * k], o);
-    for (let it = 0; it < 900; it++) for (let i = 0; i < m; i++) { const a = (i + m - 1) % m, b = (i + 1) % m, A = pos(a, O[a]), B = pos(b, O[b]), md = mixv(A, B, .5), w = dot(sub(md, this.P[i * k]), this.R[i * k]); O[i] = clamp(lerp(O[i], w, .55), -lim(i), lim(i)); }
-    this.O = new Float32Array(n); for (let i = 0; i < n; i++) { const a = Math.floor(i / k) % m, b = (a + 1) % m; this.O[i] = lerp(O[a], O[b], (i % k) / k); }
+    for (let it = 0; it < 900; it++) { if (it % 60 === 59) yield; for (let i = 0; i < m; i++) { const a = (i + m - 1) % m, b = (i + 1) % m, A = pos(a, O[a]), B = pos(b, O[b]), md = mixv(A, B, .5), w = dot(sub(md, this.P[i * k]), this.R[i * k]); O[i] = clamp(lerp(O[i], w, .55), -lim(i), lim(i)); } }
+    yield; this.O = new Float32Array(n); for (let i = 0; i < n; i++) { const a = Math.floor(i / k) % m, b = (a + 1) % m; this.O[i] = lerp(O[a], O[b], (i % k) / k); }
     this.C = new Float32Array(n); const q = i => { i = (i % n + n) % n; return add(this.P[i], this.R[i], this.O[i]); }; for (let i = 0; i < n; i++) { const a = q(i - 5), b = q(i), c = q(i + 5), d1 = norm(sub(b, a)), d2 = norm(sub(c, b)), r = this.R[i]; this.C[i] = (dot(d2, r) - dot(d1, r)) / (len(sub(c, a)) / 2 || 1); }   // signed curvature, + is right
   }
 }

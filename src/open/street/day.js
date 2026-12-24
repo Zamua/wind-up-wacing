@@ -1,5 +1,5 @@
 // What there is on the first street of the open story: who lives where, where your friend's tracks lead, how far you are.
-import { trail, WET } from '../tale/clue.js';
+import { trail, WET } from '../../tale/clue.js';
 const PI = Math.PI, H = PI / 2;
 export const P = (x, y, z = 0, yaw = 0) => ({ x, y: z, z: -y, yaw });   // places are written as in bake/button.py: x along the street, y to the north
 export const HOLE = P(78, 268), OAK = P(-480, -300), DOOR = P(0, 398, 26), WELL = P(-520, 330), DRIP = P(166, 146);

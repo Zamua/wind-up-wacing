@@ -9,15 +9,26 @@ export const PROPS = { // half sizes in units, mass, how it is drawn
 };
 export class World {
   constructor(R, J, buf, opt = {}) {
-    this.R = R; this.J = J; this.buf = buf; const w = this.w = new R.World(V(0, -G, 0)); w.timestep = DT; w.integrationParameters.numSolverIterations = 4; this.surf = new Map(); this.walls = []; this.moving = new Map(); this.track = new Track(J, buf); if (J.meta.cut) this.second(J.meta.cut); this.cars = []; this.props = []; this.pieces = []; this.q = new R.EventQueue(true); this.t = 0; this.hits = [];
-    for (const c of J.cols) { const v = new Float32Array(buf.slice(c.p, c.p + c.v * 12)), x = new Uint32Array(buf.slice(c.x, c.x + c.i * 4)); this.fixed(R.ColliderDesc.trimesh(v, x, R.TriMeshFlags ? R.TriMeshFlags.FIX_INTERNAL_EDGES | R.TriMeshFlags.DELETE_DEGENERATE_TRIANGLES | R.TriMeshFlags.DELETE_DUPLICATE_TRIANGLES : undefined), c.s); }
+    this.R = R; this.J = J; this.buf = buf; const w = this.w = new R.World(V(0, -G, 0)); w.timestep = DT; w.integrationParameters.numSolverIterations = 4; this.surf = new Map(); this.walls = []; this.moving = new Map(); this.track = opt.track || new Track(J, buf); if (J.meta.cut) this.second(J.meta.cut); this.cars = []; this.props = []; this.pieces = []; this.q = new R.EventQueue(true); this.t = 0; this.hits = [];
+    if (opt.slow) this.due = J.cols; else for (const c of J.cols) this.mesh(...this.corners(c), c.s);
     for (const { bounds, off: [ox, oz], meta, one } of J.parts || [{ bounds: J.bounds, off: [0, 0], meta: J.meta, one: Math.max(J.bounds[1] - J.bounds[0], J.bounds[3] - J.bounds[2]) < 700 }]) {   // one box around a room, or around each place of a course that goes through several
       const b = meta && meta.walls || bounds;
       const h = b[4], cx = one ? 0 : (b[0] + b[1]) / 2, cz = one ? 0 : -(b[2] + b[3]) / 2, wx = one ? 330 : (b[1] - b[0]) / 2 + 11, wz = one ? 330 : (b[3] - b[2]) / 2 + 11; const o = J.meta.open, side = o ? [[-o - 165, 165], [o + 165, 165]] : [[cx, wx]]; for (const [x, z, sx, sz] of [[b[0] - 6, cz, 5, wz], [b[1] + 6, cz, 5, wz], ...side.flatMap(([x, l]) => [[x, -b[2] + 6, l, 5], [x, -b[3] - 6, l, 5]])]) this.walls.push(this.fixed(R.ColliderDesc.cuboid(sx, h * 2, sz).setTranslation(x + ox, h, z + oz), 'prop'));
       const base = meta.base || 0; this.fixed(R.ColliderDesc.cuboid(wx, 5, wz).setTranslation(cx + ox, base - 5.05 - (base ? 0 : 1.95), cz + oz), meta.baseSurf || 'wood');   // base: the lowest floor of a room on two levels
     } this.base = J.meta.base || 0; this.bases = J.parts ? J.parts.map(p => p.meta.base || 0) : null; this.drops = J.parts ? J.parts.map(p => p.drop || 0) : null;   // drops: how far below the course nobody needs to fall any further
-    if (!opt.bare) for (const p of J.props) this.prop(p); w.step();   // without a first step no ray hits anything
+    if (!opt.bare) for (const p of J.props) this.prop(p); if (!opt.slow) w.step();   // without a first step no ray hits anything
     this.surfOf = c => this.surf.get(c.handle) || 'prop'; this.mach = opt.bare ? null : machines(this);   // balls, sweepers, water and claws
+  }
+  corners(c) { return [new Float32Array(this.buf.slice(c.p, c.p + c.v * 12)), new Uint32Array(this.buf.slice(c.x, c.x + c.i * 4))]; }
+  mesh(v, x, s) { const F = this.R.TriMeshFlags; return this.fixed(this.R.ColliderDesc.trimesh(v, x, F ? F.FIX_INTERNAL_EDGES | F.DELETE_DEGENERATE_TRIANGLES | F.DELETE_DUPLICATE_TRIANGLES : undefined), s); }
+  // opt.slow: the shapes come while somebody drives next door, a handful of whole things with each call. true: all there
+  feed() { if (!this.due) return true; this.hand ||= this.hands(this.due); if (!this.hand.next().done) return false; this.due = this.hand = null; this.w.step(); return true; }
+  *hands(L) {
+    const MOST = 1500; for (const c of L) {
+      const [v, x] = this.corners(c), n = c.v, up = new Int32Array(n); for (let i = 0; i < n; i++) up[i] = i; const top = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }; for (let i = 0; i < x.length; i += 3) { const a = top(x[i]), b = top(x[i + 1]); if (a !== b) up[b] = a; const d = top(x[i + 2]), e = top(a); if (d !== e) up[d] = e; } yield;
+      const T_ = new Map(); for (let i = 0; i < x.length; i += 3) { const k = top(x[i]); let t = T_.get(k); if (!t) T_.set(k, t = []); t.push(i); } const things = [...T_.values()].sort((a, b) => v[x[a[0]] * 3] - v[x[b[0]] * 3]); yield;
+      const at = new Int32Array(n).fill(-1); for (let i = 0; i < things.length;) { const T3 = []; do T3.push(...things[i++]); while (i < things.length && T3.length + things[i].length <= MOST); const V_ = [], X = new Uint32Array(T3.length * 3), was = []; let m = 0; for (const t of T3) for (let j = 0; j < 3; j++) { const k = x[t + j]; if (at[k] < 0) { at[k] = was.length; was.push(k); V_.push(v[k * 3], v[k * 3 + 1], v[k * 3 + 2]); } X[m++] = at[k]; } for (const k of was) at[k] = -1; this.mesh(new Float32Array(V_), X, c.s); yield; }
+    }
   }
   fixed(d, s) { const c = this.w.createCollider(d.setFriction(.5).setRestitution(.1).setCollisionGroups((4 << 16) | 0xffff)); this.surf.set(c.handle, s); return c; }
   prop(p) {

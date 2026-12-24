@@ -1,5 +1,5 @@
 // Somebody comes down the street with the letters, reading a postcard that is not theirs. Toys play dead when people are about. A car that moves gets picked up, looked at, and put where cars that lie about surely belong: on the nearest letterbox.
-import { Body, V, lerp, clamp, PI, turn, sm, elbow, aim, rot, T } from './beast.js'; import { Thing } from '../tale/props.js'; import { Act } from '../tale/act.js'; import { sfx } from '../audio.js'; import { tsfx } from '../tale/sound.js'; import { P } from './day.js';
+import { Body, V, lerp, clamp, PI, turn, sm, elbow, aim, rot, T } from '../beast.js'; import { Thing } from '../../tale/props.js'; import { Act } from '../../tale/act.js'; import { sfx } from '../../audio.js'; import { tsfx } from '../../tale/sound.js'; import { P } from './day.js';
 const SP = { hy: [1.5, .8], cp: [1.6, .8], hp: [2.2, .7], hd: [2.2, .7], go: [1.3, .9], card: [1.8, .8], rx: [2, .75], ry: [2, .75], rz: [2, .75], reach: [2.4, .8], hx: [1.5, .8] }, BASE = { hy: 0, cp: .05, hp: -.42, hd: -.10, go: 1, card: 1, rx: 6, ry: 44, rz: 11, reach: 0, hx: 0 };
 export const LANE = 160, BOX = [P(38, 199), P(382, 199), P(-458, 200)], TOP = 77;   // the pavement in front of your house, and three letterboxes along it
 const STEP = 60, SPEED = 43, UP = V(0, 1, 0), AX = V(1, 0, 0);
