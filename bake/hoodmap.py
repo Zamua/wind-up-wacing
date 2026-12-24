@@ -1,9 +1,10 @@
-# The map of the open story: the first street as a child draws it. Three layers of one size: blank paper, pencil (seen from high up), crayon (been there). python3 bake/hoodmap.py, and with Z=2 the same drawing twice as big, for the page that a tap on the small map opens
-import numpy as np, math, os
+# The map of the open story as a child draws it, a sheet for each place. Three layers of one size: blank paper, pencil (seen from high up), crayon (been there). python3 bake/hoodmap.py [id], and with Z=2 the same drawing twice as big, for the page that a tap on the small map opens. Without an id it is the first street, down below; every other place has a bake/draw_<id>.py with AREA and draw(g), and g holds the pencils
+import numpy as np, math, os, sys, runpy
+ID=sys.argv[1] if len(sys.argv)>1 else 'button'; SHEET=runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)),f'draw_{ID}.py')) if ID!='button' else None
 Z=int(os.environ.get('Z',1))     # everything that is measured in points of the picture goes along with it
 from PIL import Image,ImageDraw,ImageFilter
 from scipy import ndimage as nd
-K=.62*Z; WX0,WX1,WY0,WY1=-700,1000,-560,560; W,H=int((WX1-WX0)*K),int((WY1-WY0)*K); R=np.random.RandomState(4)
+K=.62*Z; WX0,WX1,WY0,WY1=SHEET['AREA'] if SHEET else (-700,1000,-560,560); W,H=int((WX1-WX0)*K),int((WY1-WY0)*K); R=np.random.RandomState(4)
 px=lambda x,y:((x-WX0)*K,(WY1-y)*K)
 def noise(sy,sx,seed,rot=0):
     q=np.random.RandomState(seed); S=(int(math.hypot(W//Z,H//Z))+8); a=q.rand(int(S/sy)+4,int(S/sx)+4); S*=Z; a=a.astype(np.float32); a=nd.zoom(a,(S/a.shape[0],S/a.shape[1]),order=1)[:S,:S]
@@ -57,7 +58,7 @@ def house(cx,y,wall,roof,door,w=270,h=190,mine=False,smoke=False):
         P=rect(cx+a-30,y+66,cx+a+30,y+126); shape(P,'#ffe08a',2,.7); line([(cx+a,y+66),(cx+a,y+126)],INK,2.2); line([(cx+a-30,y+96),(cx+a+30,y+96)],INK,2.2)
     line([(cx+16,y+50),(cx+17,y+52)],INK,3)
     if smoke: line([(cx+w*.22+18+18*math.sin(t*1.1)+t*4,y+h+140+t*13) for t in np.linspace(0,9,34)],'#7d8a94',3)
-for cx,a,b,c in((-1260,'#efe6cc','#c0563a','#3f9d5a'),(-840,'#d08a72','#5f7f95','#2f9a94'),(-420,'#ecd074','#7a6f74','#2f7fc4'),(0,'#8fb7cf','#c0563a','#d6402c'),(420,'#e79a82','#5f7f95','#e0a52c')): house(cx,420,a,b,c,mine=cx==0,smoke=cx==0)
+for cx,a,b,c in((-1260,'#efe6cc','#c0563a','#3f9d5a'),(-840,'#d08a72','#5f7f95','#2f9a94'),(-420,'#ecd074','#7a6f74','#2f7fc4'),(0,'#8fb7cf','#c0563a','#d6402c'),(420,'#e79a82','#5f7f95','#e0a52c')) if ID=='button' else (): house(cx,420,a,b,c,mine=cx==0,smoke=cx==0)
 def tree(x,y,k,c,c2): shape(rect(x-11*k,y-70*k,x+11*k,y-8*k),'#8a5a30',0,.85); P=[(x+(62+7*math.sin(6*t+x))*k*math.cos(t),y+(40+(58+7*math.sin(6*t))*math.sin(t))*k) for t in np.linspace(0,2*math.pi,26,endpoint=False)]; shape(P,c,int(x)%5,.70); line([(x+(8+30*u)*k*math.cos(u*13),y+(40+(8+30*u)*math.sin(u*13))*k) for u in np.linspace(0,1,34)],c2,2.6,pencil=False)
 TC=(('#e8702a','#b8401c'),('#f0b92e','#d07f1c'),('#8dbb4a','#4f8a34'))
 # ---- shops
@@ -68,6 +69,9 @@ def squirrel_(x,y,k=1.):
     S_([(x+(30+24*math.sin(t*2.6))*k*1.0+(18*t)*k,y+(-10+62*t-14*t*t)*k) for t in np.linspace(0,2.0,14)]+[(x+(86-60*t)*k,y+(70-86*t)*k) for t in np.linspace(0,1,8)],'#d8641c',0,.85); S_(circ(x,y,30*k,18,38*k),'#e8762a',1,.85); S_(circ(x-14*k,y+48*k,25*k,16,21*k),'#e8762a',0,.85); [S_([(x+(a-14)*k,y+62*k),(x+(a-10)*k,y+86*k),(x+(a)*k,y+64*k)],'#e8762a',1,.85) for a in(-12,8)]; fill(circ(x-4*k,y-6*k,15*k,14,24*k),'#fbf0dc',1,.6); L([(x-22*k,y+52*k),(x-21*k,y+54*k)],INK,6); L([(x-38*k,y+45*k),(x-39*k,y+43*k)],INK,5)
 def clown_(x,y,c='#2f7fc4',k=1.):
     S_(rect(x-30*k,y-30*k,x+30*k,y+22*k),c,0,.9); L([(x+(13*math.sin(i*math.pi/1.0+math.pi/2))*k,y+(24+i*7)*k) for i in range(7)],INK,3); S_(circ(x,y+88*k,25*k,16),'#fbe6cf',1,.6); S_([(x-15*k,y+108*k),(x+15*k,y+108*k),(x+3*k,y+146*k)],'#e0a52c',1,.92); [S_(circ(x+sg*27*k,y+94*k,10*k,10),'#e8762a',1,.92) for sg in(1,-1)]; S_(circ(x,y+84*k,6*k,8),'#d6402c',1,.95,2); [L([(x+sg*10*k,y+94*k),(x+sg*10*k,y+96*k)],INK,5) for sg in(1,-1)]; L([(x-12*k,y+74*k),(x-4*k,y+69*k),(x+4*k,y+69*k),(x+12*k,y+74*k)],'#b8301c',3.4); S_([(x+r_*math.cos(a)*k,y-4*k+r_*math.sin(a)*k) for a,r_ in((math.pi/2+i*math.pi/5,15 if i%2==0 else 6) for i in range(10))],'#ffd23a',1,.9,2)
+def save():
+    for n,C,q in(('paper',paper,60),('pencil',pen,80 if Z<2 else 66),('crayon',cray,84 if Z<2 else 72)): p=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','public','img',f'hood_{ID+"_" if SHEET else ""}{n}{Z if Z>1 else ""}.webp'); im=Image.fromarray((np.clip(C,0,1)*255).astype(np.uint8)); im.save(p,quality=q); im.save(f'/tmp/hood_{ID}_{n}.png'); print(n,im.size,os.path.getsize(p))
+if SHEET: SHEET['draw'](globals()); save(); sys.exit()
 # ---- the ground: lawns, pavements, the road and the one it meets
 for x0,x1,y0,y1,k in((-700,600,190,560,0),(-700,600,-560,-190,1),(960,1000,-560,560,0)): fill(rect(x0,y0,x1,y1),'#9cc46a',k,.40)
 fill(rect(-700,-110,1000,110),'#a7a39c',4,.66); fill(rect(682,104,878,560),'#a7a39c',4,.66); fill(rect(682,-560,878,-104),'#a7a39c',4,.66)
@@ -97,4 +101,4 @@ carr(-400,52,'#b9c1c8',-1); carr(-430,-66,'#e6a823'); carr(44,-66,'#f093ac'); ca
 shape(rect(98,300,146,320),'#d6402c',1,.9,INK,2.4); [shape(circ(x,298,6,10),'#3a3633',1,.9,INK,2) for x in(108,136)]
 line([(-618,-104),(-618,104)],'#d6402c',7); line([(-618,-60),(-618,-20)],'#fbf3e0',7,pencil=False); line([(-618,30),(-618,70)],'#fbf3e0',7,pencil=False)
 squirrel_(-392,-262,.8); clown_(226,300,'#8a4fb0',.52); clown_(0,300,'#d6402c',.52)
-for n,C,q in(('paper',paper,60),('pencil',pen,80 if Z<2 else 66),('crayon',cray,84 if Z<2 else 72)): p=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','public','img',f'hood_{n}{Z if Z>1 else ""}.webp'); im=Image.fromarray((np.clip(C,0,1)*255).astype(np.uint8)); im.save(p,quality=q); im.save(f'/tmp/hood_{n}.png'); print(n,im.size,os.path.getsize(p))
+save()

@@ -302,9 +302,9 @@ def tree_(x,y,H,R,cr,n,ms,seed,k=(6,10.5),col='prop',zb=KH-.5):
         for _ in range(n//len(ms)): d=q.normal(0,1,3); d/=np.linalg.norm(d); w=q.uniform(.35,1)**.45; c.append((x+d[0]*w*cr*1.25,y+d[1]*w*cr*1.25,zc+d[2]*w*cr*.8+3*math.sin(d[0]*7)))
         leaves(s,c,m,k,seed*7+j,'far')
 RED,YEL,GRN=('aut0','aut1','aut2'),('ly0','ly1','aut1'),('lg0','lg1','ly1')
-TREES=[(1080,300,RED,3),(1740,290,YEL,5),(1020,540,YEL,8),(1906,632,RED,11)]
+TREES=[(1080,300,RED,3),(1740,290,YEL,5),(1020,540,YEL,8),(1912,590,RED,11)]
 for x,y,c,sd in TREES:      # each stands in a square of earth with an iron grid round it
-    tree_(x,y,104,7,62,1500,c,sd,(5.4,9)); bx(x-24,x+24,y-24,y+24,KH-.3,KH+.35,'grate','tile',.2,'share'); bx(x-15,x+15,y-15,y+15,KH,KH+.6,'mud','rug',.2,'share')
+    tree_(x,y,104,7,62 if sd<11 else 48,1500 if sd<11 else 1000,c,sd,(5.4,9)); bx(x-24,x+24,y-24,y+24,KH-.3,KH+.35,'grate','tile',.2,'share'); bx(x-15,x+15,y-15,y+15,KH,KH+.6,'mud','rug',.2,'share')
 def bench_(x,y,rz): 
     C,Sn=math.cos(rz),math.sin(rz); P=lambda a,b,c:(x+a*C-b*Sn,y+a*Sn+b*C,KH+c); [s.box(P(-9+q*6,0,25),(5.2,76,1.8),'timber','prop',.3,(0,0,rz)) for q in range(4)]; [s.box(P(-14-q*1.2,0,34+q*7),(1.6,76,5.4),'timber','prop',.3,(0,-.18,rz)) for q in range(3)]
     for b in(-30,30): s.box(P(6,b,12),(2.2,2.8,24.6),'iron','prop',.3,(0,0,rz)); s.box(P(-13,b,26),(2.2,2.8,52),'iron','prop',.3,(0,-.12,rz)); s.box(P(-4,b,23),(20,2.8,1.8),'iron',None,.2,(0,0,rz))
