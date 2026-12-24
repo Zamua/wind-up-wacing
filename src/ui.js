@@ -112,7 +112,6 @@ export const ui = {
   // what happens to you, and what you do to the others
   told(d, S) {
     const k = d.k, who = o => o ? o.e.name : 'the next car';
-    if (k === 'missed') { this.jolt('shake'); this.sub(`${d.carried ? 'Not up here' : ['band', 'magnet'].includes(d.item) ? 'Nobody near enough' : 'Nobody ahead of you'}. That one is wasted`, 2); }
     if (k === 'sockto') this.sub(d.n > 1 ? `Socks for all ${d.n} ahead of you` : `A sock for ${who(d.who)}`, 1.8); if (k === 'vacgo') this.sub(`The vacuum is after ${who(S.rank.find(o => !o.done && o !== S.me))}`, 2.2); if (k === 'eaten') this.sub(`The vacuum got ${who(d.who)}`, 2.4);
     const big = { saved: 'Saved!', slip: 'Marbles!', sock: 'A sock!', hunted: 'Vacuum behind you!', gulp: 'Gulp!' }[k]; if (big) this.call(big, 'stay md'); if (k === 'sock' && !save.seen.shake) { save.seen.shake = 1; keep(); this.sub('Steer left and right to shake it off', 3.4); }
   },
