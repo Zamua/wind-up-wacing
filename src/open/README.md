@@ -20,7 +20,7 @@ Between two places is an opening one sees and drives through, both ways, at any 
 | `button` | `park` | toad tunnel under Button Street East. Goes in at (950, 214) heading south, floor at z -16, box 18 wide and 14 high, comes out at (950, -214). The plane is in the middle, y 0. Lead makes both halves. |
 | `park` | `square` | gate in the park wall: plane y -196, middle x 1150, box 60 wide, 100 high under an arch, floor z 6. Wall 46 high with a hedge on top (z 110) all along. The park models its side, the square its own: the pavement south of Button Street East from y -196 to -112, the road, everything north. |
 | `square` | `under` | gully in the north kerb at (930, 108), heading north and down: black mouth 26 wide, 14 high. The square models kerb, grate and mouth, the plane is 3 units behind the kerb, `under` begins there. |
-| `under` | `site` | unfinished drain pipe, r 16, that ends in the open trench of the building site, rain water below it (deep enough for a splash, shallow enough to drive). You fly out of it. `site` says where and which way, `under` ends in a straight piece of at least 60. |
+| `under` | `site` | round pipe, r 16, in the creek's east bank at (-1390, 420), looking west, 12 above shallow water. You fly out of it, and drive up a gravel bank into the building site. `under` ends in a straight piece of at least 60. |
 | `site` | `button` at night | the bus. No opening: a ride, `S.travel('button', { night: true })`, the ride lasts until the street is ready. |
 | `under` | `button` | later: gully on Lullaby Lane at (130, -107). Down with the candle, up on warm air with the umbrella. |
 | `park` | `under` | later: the pipe where the pond runs into the creek, r 14, with a grating the padlock key opens. |
