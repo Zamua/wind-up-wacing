@@ -1,5 +1,5 @@
 # The last bus, number 42. A solid thing with bones like those of beasts.py: the body, two axles and the two leaves of its door.
-# python3 last_bus.py writes public/data/button_bus42.bin and .json. src/open/site/bus.js drives it. Own frame: looks along +x, z is up, right is -y; the ground is at 0.
+# python3 last_bus.py writes public/data/site_bus42.bin and .json. src/open/site/bus.js drives it. Own frame: looks along +x, z is up, right is -y; the ground is at 0.
 import bpy, bmesh
 from beasts import *
 class Solid(Beast):
@@ -27,7 +27,7 @@ class Solid(Beast):
                     if q=='1': a=(u+i+.5)*step; z=c[2]+(3-j)*step; p={1:(c[0],c[1]+a,z),-1:(c[0],c[1]-a,z),'r':(c[0]+a,c[1],z)}[ax]; e=step*.74; s.box(p,(.5,e,e) if ax!='r' else (e,.5,e),col,'body',.5,3)
             u+=len(G[t][0])+1
 def bus():
-    bpy.ops.wm.read_factory_settings(use_empty=True); s=Solid('bus42'); RED,CREAM,DK,IRON,GREY='#b3261c','#ece2c8','#141518','#3a3d42','#8f959a'; L,W=286.,80.; x0,x1,hw=-L/2,L/2,W/2; FX,RX=92.,-84.; DA,DB=104.,132.
+    bpy.ops.wm.read_factory_settings(use_empty=True); s=Solid('site_bus42'); RED,CREAM,DK,IRON,GREY='#b3261c','#ece2c8','#141518','#3a3d42','#8f959a'; L,W=286.,80.; x0,x1,hw=-L/2,L/2,W/2; FX,RX=92.,-84.; DA,DB=104.,132.
     for n,p in(('body',(0,0,50)),('axF',(FX,0,17)),('axR',(RX,0,17)),('dA',(DA,-hw,48)),('dB',(DB,-hw,48))): s.bone(n,p)
     # the shell, in slices so that there is a real hole where the wheels and the door are
     s.box((0,0,98),(L-6,W-3,16),CREAM,rough=.4,bev=6,seg=4); s.box((0,0,88.5),(L,W,9),RED,rough=.3,kind=1,bev=1.2)

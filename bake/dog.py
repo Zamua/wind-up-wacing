@@ -1,10 +1,10 @@
 # The one who guards the building site: big, shaggy, and looking for somebody to play with. Made like everybody in beasts.py, standing, 37 at the shoulder.
-# python3 dog.py writes public/data/button_dog.bin and .json. src/open/site/dog.js moves it.
+# python3 dog.py writes public/data/site_dog.bin and .json. src/open/site/dog.js moves it.
 from beasts import *
 class Shaggy(Beast):
     def hair(s,*a,**k): super().hair(*a,**k); s.F[-1]=s.F[-1][:,::-1]      # the blades show their fronts
 def dog():
-    s=Shaggy('dog'); SAND,DARK,PALE,GREY='#b98a52','#4a3a30','#e6cfa4','#6f5a48'; mir=((-1,'R'),(1,'L'))
+    s=Shaggy('site_dog'); SAND,DARK,PALE,GREY='#b98a52','#4a3a30','#e6cfa4','#6f5a48'; mir=((-1,'R'),(1,'L'))
     for n,p in(('hip',(-16,0,31)),('chest',(8,0,31)),('neck',(13,0,36)),('head',(21,0,47)),('jaw',(24.5,0,43.6)),('eyes',(28.2,0,49.7)),('brow',(27.6,0,52.2)),('t0',(-23,0,35)),('t1',(-29.5,0,41)),('t2',(-33,0,49))): s.bone(n,p)
     for sg,n in mir: s.bone('ear'+n,(19.5,sg*5.6,53)); s.bone('arm'+n,(9.5,sg*6,29)); s.bone('fore'+n,(6,sg*6.6,18.5)); s.bone('paw'+n,(8.2,sg*6.4,4.2)); s.bone('thigh'+n,(-15,sg*5.4,29)); s.bone('shin'+n,(-11.5,sg*6.6,18)); s.bone('foot'+n,(-21,sg*6.4,10.8))
     P=[(ell((5,0,30.4),(14.5,8.8,11.4)),SAND,'chest'),(ell((5,0,35.4),(13,7.2,7.6)),DARK,'chest'),(ell((-6,0,30.8),(13,7.8,9.2)),SAND,None),(ell((-6,0,35.2),(13,6.8,6.2)),DARK,None),(ell((-16,0,31.2),(9.8,8.2,9.4)),SAND,'hip'),(ell((-16.5,0,35.2),(8.8,6.8,6.4)),DARK,'hip'),(ell((14.5,0,28.6),(5.6,6.6,8.4)),PALE,'chest')]
