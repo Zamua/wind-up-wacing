@@ -78,6 +78,8 @@ export class Under extends Place {
     if (k === 3) { const c = this.cast.croc, d = Math.min(flat(p, c.leak), flat(p, c.snout) + 6, flat(p, c.p)); if (F.lit && d < 30) can.push(['wax', 'candle', () => c.leak.setY(c.leak.y + 5), 1, () => this.scene(ACT.wax(this), 'wax')]); H_.bubble('w', !F.lit || d >= 30 ? 'leak' : null, () => c.leak.setY(c.leak.y + 5), { edge: true }); }
     if (k === 4) { if (this.wheel.lift >= 1) return this.scene(ACT.gate(this), 'gate'); if (this.wheel.hot) this.pushed = 1; H_.bubble('w', this.pushed ? null : 'wheel', () => W_(WHEEL, 7), { edge: true }); }
     if (k === 5) { if (!this.chase) { if (p.x < -330) return this.scene(ACT.glug(this), 'glug'); } else { const s = this.along(), f = this.flood, gap = s - f.s - 13; f.v = clamp(33 + (gap - 42) * .22, 25, 45); if (gap < 9) return this.scene(ACT.wash(this), 'wash'); if (s > this.end_s - 96) return this.scene(ACT.plug(this), 'plug'); this.wet_(dt, gap, s); this.ahead_(dt, s); } }
+    // the end, as long as there is nothing behind it: evening light, and the tracks go on off the paper
+    if (k > 5 && p.x < -950) { if (!this.done_ && !this.trip.gates(this.id).some(g => g[0].id === 'pipe')) { this.done_ = true; return this.big({ x: -900, z: 22, yaw: PI, way: [[-880, -22], [-1000, -22], [-1120, -14]] }); } } else if (p.x > -900) this.done_ = false;
     if (k > 2) this.folk_(dt, p); super.think(dt, can);
   }
   // the closer it comes, the more of it is there already

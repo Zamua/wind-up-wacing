@@ -5,6 +5,7 @@ import * as T from 'three'; import { Hud } from '../tale/hud.js'; import { Look 
 import { Map_ } from './map.js'; import { DOORS, gate } from './doors.js'; import { PLACES } from './places.js'; import { log, note, anew } from './log.js';
 const NEAR = 620, SEE = 900, HEAR = 170, WORK = 2.5, ALL = new T.Vector4(0, 0, 0, 1), v3 = p => new T.Vector3(p.x, p.y, p.z), sat = x => Math.min(1, Math.max(0, x)), far = (A, p) => Math.hypot(A[0] - p.x, A[2] - p.z);
 const SAME = ['steer', 'ground', 'air', 'wind', 'level', 'boost', 'boostK', 'drift', 'driftT', 'slipA', 'speed', 'surf', 'flip', 'limp', 'firm', 'firmly', 'slick', 'sticky', 'calm', 'runup', 'pace', 'tow', 'vyOld', 'ghost', 'over'];   // of a car (sim/car.js), besides where it is and how it moves
+const made = id => PLACES[id] && !!__ASSETS[`data/${PLACES[id].D.room}.json`];   // a place nobody has built yet: its door is shut, or one would wait in front of it for ever
 export class Trip {
   static DOORS = DOORS; static PLACES = PLACES; static gate = gate;   // for the tests
   constructor(app, core, kit, ui) { Object.assign(this, { app, core, kit, ui, W: 2, cur: null, side: null, bound: null, late: 0, t: 0 }); this.home = core.scene; this.hud = new Hud(null); this.gaze = new Look(core.r.domElement); this.map = new Map_(this.hud, () => this.cur.big()); }
@@ -13,7 +14,7 @@ export class Trip {
   // that is where you are now
   here(P, by) { const L = log(); L.at = P.id; if (by) L.by = by; this.t = 0; this.far = false; note(); }
   last(id) { const q = log().pos; return q && q[0] === id ? { x: q[1], y: q[2], z: q[3], yaw: q[4] } : null; }
-  gates(id) { const L = log(), G = []; for (const D of DOORS) { if (!D.open(L)) continue; if (D.from === id && PLACES[D.to]) G.push([D, 1, D.to, D.a]); if (D.to === id && PLACES[D.from]) G.push([D, -1, D.from, D.b]); } return G; }
+  gates(id) { const L = log(), G = []; for (const D of DOORS) { if (!D.open(L)) continue; if (D.from === id && made(D.to)) G.push([D, 1, D.to, D.a]); if (D.to === id && made(D.from)) G.push([D, -1, D.from, D.b]); } return G; }
   near(P, r) { const p = P.sess.me.v.mid; return this.gates(P.id).some(g => far(g[3], p) < r); }
   // ---- the place next door
   watch(P, dt) {
