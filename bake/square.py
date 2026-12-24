@@ -42,7 +42,8 @@ def kerbs(sg,x0,x1,holes):
     for a,b,k in [*holes,(x1,x1,0)]:
         if a>u: bx(u,a,*f(RY-.5,RY+4.5),-9 if sg>0 and u<950 else 0,KH+.24,'kerb','prop',.8); flat(u,a,*f(RY+4,PV),KH,'slabs','floor','tile',6)
         if k==1:
-            X,Y=np.meshgrid(np.linspace(a,b,7),np.linspace(sg*(RY-1),sg*(RY+24),10),indexing='ij'); t=(np.abs(Y)-RY+1)/25.; s.sheet(X,Y,.03+(KH-.03)*t*t*(3-2*t),'drive','tile','floor'); flat(a,b,*f(RY+24,PV),KH,'slabs','floor','tile',4)
+            X,Y=np.meshgrid(np.linspace(a,b,31),sg*np.r_[RY-1,RY+1.5,RY+4.2,RY+4.5,np.linspace(RY+7,RY+24,8)],indexing='ij'); t=(np.abs(Y)-RY+1)/25.; d=np.minimum(X-a,b-X); s.sheet(X,Y,np.maximum(.03+(KH-.03)*t*t*(3-2*t),np.where(np.abs(Y)>RY+4.3,np.minimum(KH,.2+KH*(1-d/13.)),0)),'drive','tile','floor');   # to both sides it rises to the stones, or a car coming down there is caught behind them
+            flat(a,b,*f(RY+24,PV),KH,'slabs','floor','tile',4)
             for e,x in((-1,a),(1,b)): s.box((x+e*1.4,sg*(RY+14.6),KH/2-.02),(3.6,21,KH+.2),'kerb','prop',.6); y0_,y1_=f(RY-.5,RY+4.5); x_=x-e*13; o=s.add(mesh('low',[(x,y0_,-1),(x_,y0_,-1),(x_,y1_,-1),(x,y1_,-1),(x,y0_,KH+.2),(x_,y0_,.25),(x_,y1_,.25),(x,y1_,KH+.2)],[g[::-e] for g in((0,1,5,4),(1,2,6,5),(2,3,7,6),(4,5,6,7))],None,False),'kerb','prop')
         u=b
 kerbs(1,884,X1,[(GX-17,GX+17,2),(*RAMP[0],1),(*RAMP[1],1)]); kerbs(-1,884,X1,[(*RAMP[0],1)])
