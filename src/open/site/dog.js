@@ -22,8 +22,8 @@ export class Dog extends Body {
   // its nose turns to a place
   look(p, k = 1) { if (!p) { this.a.set({ yaw: 0, pit: 0 }); return 0; } const h = this.at('head'), d = W.copy(p).sub(h), y = turn(Math.atan2(-d.z, d.x) - this.dir), e = Math.atan2(d.y, Math.hypot(d.x, d.z)); this.a.set({ yaw: clamp(y, -1.5, 1.5) * k, pit: clamp(e, -1.05, .95) * k }); return y; }
   get nose() { return this.at('head', V(18, .6, 0)); }
-  // between its teeth: a car lies there crosswise
-  mouth(q) { const p = this.at('head', V(12.4, -2.5, 0)); if (q) q.setFromAxisAngle(V(0, 1, 0), this.dir).multiply(this.b.head.q).multiply(Q.setFromAxisAngle(V(0, 1, 0), PI / 2)); return p; }
+  // between its front teeth: half of a car looks out
+  mouth(q) { const p = this.at('head', V(18.6, -3.5, 0)); if (q) q.setFromAxisAngle(V(0, 1, 0), this.dir).multiply(this.b.head.q).multiply(Q.setFromAxisAngle(Z, -.14)); return p; }
   steer(dt) {
     let g = this.todo[0], v = 0; if (g) { let dx = g.x - this.p.x, dz = g.z - this.p.z, d = Math.hypot(dx, dz); const last = this.todo.length === 1; while (g && d < (last ? 3 : 22)) { this.todo.shift(); g = this.todo[0]; if (!g) break; dx = g.x - this.p.x; dz = g.z - this.p.z; d = Math.hypot(dx, dz); } if (g) { this.want = Math.atan2(-dz, dx); this.turnV = 3 + 260 / (40 + this.v); const off = Math.abs(turn(this.want - this.dir)); v = this.max * (off > 1.1 ? .12 : off > .5 ? .55 : 1); if (last) v = Math.min(v, 9 + d * 2.1); } else { const f = this.then; this.then = null; f && f(this); } }
     this.v += clamp(v - this.v, -230 * dt, 130 * dt); if (this.want !== undefined) { const e = turn(this.want - this.dir), m = (this.turnV || 5) * dt, k = clamp(e * (1 - Math.exp(-dt * 9)), -m, m); this.dir += k; this.w = lerp(this.w, dt ? k / dt : 0, 1 - Math.exp(-dt * 9)); if (Math.abs(e) < .01) { if (!g) this.want = undefined; } } else this.w *= Math.exp(-dt * 9);

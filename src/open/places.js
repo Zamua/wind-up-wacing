@@ -1,3 +1,3 @@
 // Every place of the open story, by its id. One line for each
-import { Street } from './street/place.js'; import { Square } from './square/place.js'; import { Under } from './under/place.js';
-export const PLACES = Object.fromEntries([Street, Square, Under].map(P => [P.id, P]));
+import { Street } from './street/place.js'; import { Square } from './square/place.js'; import { Under } from './under/place.js'; import { Site } from './site/place.js';
+export const PLACES = Object.fromEntries([Street, Square, Under, Site].map(P => [P.id, P]));

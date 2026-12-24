@@ -74,6 +74,7 @@ User: "i like the backtracking stuff, locked up stuff throughout that needs to b
 - Never needed to get on with the story.
 - `this.lock({ id, at: {x,y,z}, item, toy, open: S => scene })` in `live_()`; `locks.js` does the bubble, the mark on the map, the saving, the poster. Until it exists: write the call.
 - Lost toys: `street`: a wind-up mouse behind the garden gate (key), a paper plane pilot on the porch roof (umbrella), one inside the pumpkin (candle). `under`: the teddy belongs to the story, its poster hangs in the street from day one. Everybody else names their own here, with the place where the poster hangs:
+  - `site`: a tin robot asleep in the tool chest by the gate (key, x -786, y 378), its poster hangs in the park, on the wall beside the gate to the square. A ladybird on wheels at the end of the lone concrete pipe (candle, mouth at x -754, y -53, stopped up at the far end), its poster hangs in the square, on the lamp post at the fountain. A kite with a face in the tree house across the creek (umbrella, off the plank at the east end of the uppermost boards, x -214, y 62, z 215, down to x 72, y -50, z 84), its poster hangs in the street, on the fence of the house with the gnomes. Room for posters of other places: inside of the site's fence left of the gate (x -600, y 402, z 40, looks south) and the back wall of the bus shelter (x -455, y 402, z 58).
   - (add yours)
 
 ## Pigeons, the fast travel

@@ -6,10 +6,10 @@ from farkit import strip
 from button_kit import tube_, box_ as bx1
 Room.tube=tube_; Room.box=bx1(Room.box)
 X0,X1,Y0,Y1=-1100,1100,-675,675; KH=6.; BED=-53.; WATER=-52.3
-s=Room('site',(X0,X1,Y0,Y1,420)); r=s.rng; A=s.ART; MOON=Vector((-.60,.62,.46)).normalized(); s.meta.update(base=BED-1,zs=[-49,-22,1.4,8,16,36,84,150,226],baseSurf='tile',probes=(104,62),far=2900)
-hour(s,MOON,'#141f42','#2c3c6a','#50689f',.52,.8,3); moon(s,0,tuple(-MOON),4.2,(.50,.68,1.))
+s=Room('site',(X0,X1,Y0,Y1,420)); r=s.rng; A=s.ART; MOON=Vector((-.60,.62,.46)).normalized(); s.meta.update(base=BED-1,zs=[-49,-22,1.4,8,16,36,84,150,226],baseSurf='tile',probes=(104,62),far=3700)
+hour(s,MOON,'#141f42','#2c3c6a','#50689f',.66,.8,3); moon(s,0,tuple(-MOON),5.6,(.50,.68,1.))
 # ---- materials: those of the other places where there is one
-M('asphalt','tarmac','#c9ccd4',.55,0,60,'#4b4e54',surf='tile'); M('slabs','slabs','#e6e2da',.6,0,74,'#a29c90',surf='tile'); M('kerb','concrete','#e6dfd0',.8,0,60,'#a8a295'); M('earth','soil','#ffe2c4',1,0,40,'#6a4c34',surf='rug'); M('gravel','soil','#f4efe2',1,0,16,'#7d776c',surf='rug'); M('lawn','lawn','#cfe29a',1,0,46,'#5c7a30',surf='grass'); M('wetroad','tarmac','#6c7078',.12,0,60,'#2c2e32'); M('puddle','plain','#4a5a70',.03,0,16,'#28323e')
+M('asphalt','tarmac','#c9ccd4',.55,0,60,'#4b4e54',surf='tile'); M('slabs','slabs','#e6e2da',.6,0,74,'#a29c90',surf='tile'); M('kerb','concrete','#e6dfd0',.8,0,60,'#a8a295'); M('earth','stone','#d2a279',1,0,46,'#7d5e44',surf='rug'); M('gravel','soil','#f4efe2',1,0,16,'#7d776c',surf='rug'); M('lawn','lawn','#cfe29a',1,0,46,'#5c7a30',surf='grass'); M('wetroad','tarmac','#6c7078',.12,0,60,'#2c2e32'); M('puddle','plain','#4a5a70',.03,0,16,'#28323e')
 M('block','concrete','#d9d2c4',.85,0,34,'#a39c90'); M('bkN','brick','#e0a08a',.9,0,30,'#8a4a34'); M('bkM','brick','#c99a86',.95,0,30,'#74483a'); M('mortar','concrete','#cfc8ba',.95,0,20,'#a8a094'); M('fresh','concrete','#9aa0a0',.16,0,60,'#6d7272',surf='cloth'); M('plank','wood','#d9b483',.75,0,34,'#a98a5c',surf='wood'); M('plankd','wood','#a88660',.8,0,34,'#80664a',surf='wood'); M('board','wood','#b98d5c',.85,0,40,'#8a6a46'); M('galv','plain','#a9b1b6',.4,.7,16); M('rust','paint','#8a4a2a',.85,.2,20)
 M('net','plastic','#ee6418',.5,0,30); M('digger','paint','#e8a92a',.35,0,30,'#c98f24'); M('cone','plastic','#ee6418',.4,0,30); M('hydr','plastic','#c4281e',.22,0,30); M('chutey','plastic','#e8b22e',.22,0,40,'#d9a42a',surf='plastic'); M('blueb','plastic','#2f6fae',.3,0,30); M('tarp','fabric','#3d6fa8',.6,0,18); M('hut','paint','#4a7a86',.5,0,34); M('hutw','paint','#e6e0cf',.5,0,34); M('trim','paint','#f6f1e4',.5,0,40); M('barkt','wood','#8a6d54',1,0,16,'#6d543e',ns=2.2); M('hedg','paint','#46622c',1,0,14,'#3c5a28'); M('hedg2','paint','#6b8a3a',.7,0,14)
 M('ly0','paint','#e8b030',.62,0,14); M('ly1','paint','#d98f26',.62,0,14); M('lg0','paint','#7f9f3a',.62,0,14); M('lg1','paint','#5f8a30',.62,0,14); M('aut0','paint','#d2561a',.62,0,14); M('aut1','paint','#e39230',.62,0,14); M('aut2','paint','#a8341c',.62,0,14); M('stones','stone','#cfc9bd',.85,0,20,'#8c867c'); M('stonew','stone','#8f8d88',.35,0,20,'#5c5a56'); M('foam_','plain','#cfe0e8',.4,0,16); M('reed','paint','#8a8a48',.8,0,14)
@@ -45,6 +45,8 @@ s.box((56,PY,4),(10,34,21),None,'prop',0,lm='phys'); flatp(s,51,112,PY-30,PY+30,
 n=30; an=np.linspace(-math.pi/2,1.5*math.pi,n,endpoint=False); P=np.array([[(x,PY+R*math.cos(t),PZ+R*math.sin(t)) for t in an] for x in np.linspace(49.6,150,11)]); v,f=grid(P,True); o=mesh('pipe',v,f,None,True); q=o.data.polygons[2]; q.normal.dot(Vector((q.center.x,PY,PZ))-q.center)<0 and o.data.flip_normals(); s.add(o,'wetc','tile','near')
 s.sheet(*np.meshgrid(np.linspace(49,150,14),np.linspace(-5,5,5)+PY,indexing='ij'),PZ-R+.12+np.broadcast_to(np.linspace(-5,5,5)**2/(2*R),(14,5)),'streamp',None,'near'); s.box((151,PY,PZ),(2,40,40),'black','prop',0)
 s.sheet(*(lambda U,V:(49.2-1.6*U-3.*U*U,PY+(V-.5)*(9+3*U),PZ-R+.2-12.2*U*U))(*np.meshgrid(np.linspace(0,1,9),np.linspace(0,1,7),indexing='ij')),'streamp',None,'near'); [s.tube([(49,PY+u,PZ-R-2-k),(48.8,PY+u*1.1,PZ-R-6-k),(49,PY+u*.9,BED+1)],.5,'hedg2',res=4) for u,k in((-20,3),(-24,8),(22,2),(27,9),(15,14))]
+# a lamp in a cage over the mouth
+s.box((47,PY,-1.5),(5,3,3),'iron',None,.4); s.cyl((44,PY,-3),2.6,1.2,'iron','Z',None,18,.2); ball(s,(44,PY,-5),1.7,'bulb',lm='none'); [s.tube([(44+2.3*math.cos(a),PY+2.3*math.sin(a),-3.4),(44+2.3*math.cos(a),PY+2.3*math.sin(a),-6.4),(44,PY,-7.6)],.22,'iron',res=4) for a in np.arange(0,6.2,1.0472)]; s.glow((43.6,PY,-5),WARM,3.4,.9); light('POINT',(39,PY,-9),26000,(1.,.70,.36),2)
 # stones in the water and along it, none in front of the pipe
 qs=np.random.RandomState(12)
 def stone(x,y,R_,z=None,m='stones',col='prop',sq=.62): z=float(gz(x,y)) if z is None else z; n=14; k=qs.uniform(0,6.28,3); L=[]
@@ -128,7 +130,7 @@ RA,RB=XW+48,XE-50      # where the ramps end
 z0=float(gz(-624,LA)); deck(-632,RB,LA,z0-.4,Z1); deck(RB-1,XE,(LA+LB)/2,Z1,Z1,LB-LA+DW_); deck(RB,RA,LB,Z1,Z2); deck(XW,RA+1,(LA+LB)/2,Z2,Z2,LB-LA+DW_); deck(RA,RB,LA,Z2,Z3); deck(RB-1,XE,(LA+LB)/2,Z3,Z3,LB-LA+DW_); deck(XW-2,RB,LB,Z3,Z3)
 yo,yi=LA-DW_/2,LB+DW_/2
 kick(-560,-470,yo,z0+.21*68,z0+.21*160); kick(-440,RB,yo,z0+.21*190,Z1); kick(RB,XE,yo,Z1,Z1); s.box((XE,(yo+yi)/2,Z1+2.5),(1.4,yi-yo,5),'plankd','prop',.2)
-kick(XW,RA,yo,Z2,Z2); s.box((XW,(yo+yi)/2,Z2+2.5),(1.4,yi-yo,5),'plankd','prop',.2); kick(RB,RA,LA+DW_/2+1.6,Z1+0,Z2); kick(RA,RA+120,yo,Z2,Z2+120*.27); kick(RA+150,RB,yo,Z2+150*.27,Z3); kick(RB,XE,yo,Z3,Z3); s.box((XE,(yo+yi)/2,Z3+2.5),(1.4,yi-yo,5),'plankd','prop',.2); kick(XW+4,RB,LB-DW_/2,Z3,Z3)
+kick(XW,RA,yo,Z2,Z2); s.box((XW,(yo+yi)/2,Z2+2.5),(1.4,yi-yo,5),'plankd','prop',.2); kick(RB,RA,LA+DW_/2+1.6,Z1+0,Z2); kick(RA,RA+120,yo,Z2,Z2+120*.27); kick(RA+150,RB,yo,Z2+150*.27,Z3); kick(RB,XE,yo,Z3,Z3); [s.box((XE,(a+b)/2,Z3+2.5),(1.4,b-a,5),'plankd','prop',.2) for a,b in((yo,55),(69,yi))]; kick(XW+4,RB,LB-DW_/2,Z3,Z3); deck(XE-14,XE+36,62,Z3+1.2,Z3+1.2,11.4)
 for z in(Z1,Z2,Z3): s.box(((XW+XE)/2,yi+.2,z+1),(XE-XW,2,3),'galv',None,.2)
 s.box(((XW+XE)/2,yi+3,120),(XE-XW,3,240),None,'prop',0,lm='phys') if False else None
 for x in np.linspace(XW,XE,7):
@@ -138,7 +140,7 @@ for z in(Z1-4,Z2-4,Z3-4,Z1+26,Z2+26,Z3+22,Z3+42):
     s.cyl(((XW+XE)/2,yo-2.6,z),1.2,XE-XW+10,'galv','X',None,10,0)
 for i,(a,b) in enumerate(((0,1),(2,3),(4,5))): xx=np.linspace(XW,XE,7); [s.tube([(xx[a],yo-4.4,z),(xx[b],yo-4.4,z+66)] if i%2 else [(xx[b],yo-4.4,z),(xx[a],yo-4.4,z+66)],1.1,'galv',res=6) for z in(KH+4,Z1+2,Z2+2)]
 # up there: a tub, a bucket, a trowel, half a sandwich
-s.lathe((-592,83,Z3),[(0,0),(8,0),(10.4,9),(10.8,10),(9.8,10),(7.6,1.6),(0,1.6)],'plastick','prop',26); s.lathe((-340,81,Z3),[(0,0),(4,0),(5.2,10),(4.8,10),(3.8,.8),(0,.8)],'blueb','prop',22); s.lathe((-268,82,Z3),[(0,0),(5,0),(6.4,12),(6,12),(4.6,1),(0,1)],'galv','prop',22); [s.box((-300+k*1.1,84,Z3+1.6+k*1.4),(9,7,1.5),('crust' if False else 'pine','lg0','pine')[k],None,.4) for k in range(3)]
+s.lathe((-476,82,Z3),[(0,0),(8,0),(10.4,9),(10.8,10),(9.8,10),(7.6,1.6),(0,1.6)],'plastick','prop',26); s.lathe((-340,81,Z3),[(0,0),(4,0),(5.2,10),(4.8,10),(3.8,.8),(0,.8)],'blueb','prop',22); s.lathe((-268,82,Z3),[(0,0),(5,0),(6.4,12),(6,12),(4.6,1),(0,1)],'galv','prop',22); [s.box((-300+k*1.1,84,Z3+1.6+k*1.4),(9,7,1.5),('crust' if False else 'pine','lg0','pine')[k],None,.4) for k in range(3)]
 # ---- down: the yellow chute for rubble, open at the top, and the sand it ends in
 def spl(P,step=6.):
     P=np.array(P,float); G=np.r_[[2*P[0]-P[1]],P,[2*P[-1]-P[-2]]]; o=[]
@@ -182,6 +184,10 @@ s.cyl((-834,290,KH+24.4),2.2,7,'xgreen','Z','prop',18,.4); s.cyl((-834,290,KH+28
 # the dog's place: half a tyre with a blanket and everything it ever brought home
 gx,gy=-905,232; s.lathe((gx,gy,KH),[(26,0),(34,2),(37,7),(35,13),(29,15),(25,12),(24,6),(25,2)],'rubber','prop',44); X,Y=np.meshgrid(np.linspace(0,1,9),np.linspace(0,2*np.pi,34),indexing='ij'); s.sheet(gx+27*X*np.cos(Y),gy+27*X*np.sin(Y),KH+1.6+5.5*X**3+.7*np.sin(Y*5)*X+.5*np.sin(X*9),'tarp','cloth','near'); s.meta['basket']=[gx,gy]
 s.lathe((gx+58,gy+36,KH),[(0,0),(9,0),(10,2),(8.4,7),(7.8,7),(8.6,2),(0,1.6)],'hydr','prop',28); s.cyl((gx+58,gy+36,KH+4.4),8,.6,'puddle','Z',None,24,0)
+bk=(-884,170); s.lathe((*bk,KH),[(0,0),(5.4,0),(5.6,2),(5.0,10),(5.6,19),(5.0,19),(4.4,10),(0,8)],'hydr','prop',26); ball(s,(bk[0]+7,bk[1]+1.4,KH+4),5.2,'hydr',(1.7,1,.8),None,22); s.box((bk[0]+4,bk[1]+.8,KH+.8),(23,10.4,1.6),'rubber','prop',.7,(0,0,.2))
+ball(s,(-916,176,KH+4.2),7.6,'stones',(1,.96,.56),None,26); s.lathe((-916,176,KH+7.4),[(3.6,0),(2.4,-.7),(0,-1.1)],'barkt',None,20)
+s.cyl((-806,175,KH+2.6),1.7,13,'trim','X','prop',16,.2,rot=(0,0,.5)); [ball(s,(-806+e*7*math.cos(.5)-f*2.1*math.sin(.5),175+e*7*math.sin(.5)+f*2.1*math.cos(.5),KH+2.7),2.7,'trim',(1,1,1),None,16) for e in(1,-1) for f in(1,-1)]
+s.box((-784,197,KH+1.1),(20,8.4,2.2),'tarp','prop',1.,(0,0,-.7)); ball(s,(-784+4.4*math.cos(.7),197-4.4*math.sin(.7),KH+3),4.6,'tarp',(1.25,1,.9),None,22); ball(s,(-784+5.4*math.cos(.7),197-5.4*math.sin(.7),KH+7.2),2.,'winf',(1,1,1),None,16)
 # ---- the big machines
 def track(x,y,rz,L=92,z=0):
     C,Sn=math.cos(rz),math.sin(rz); pr=[(math.cos(a)*13+(L/2-13)*(1 if math.cos(a)>0 else -1),13+13*math.sin(a)) for a in np.linspace(0,2*np.pi,28,endpoint=False)]
@@ -197,7 +203,7 @@ zb=lambda x,y:float(gz(x,y))-.6
 for u in(0,37,74): pipec(-1024+u,120,zb(-1000,120),math.pi/2)
 for u in(18.5,55.5): pipec(-1024+u,120,zb(-1000,120)+31.6,math.pi/2)
 [s.box((-1024+u,120+e*40,KH+3),(9,7,7),'plankd','prop',.6) for u in(-24,98) for e in(1,-1)]; pipec(-700,-20,zb(-700,-20)-1.2,.55,126)      # one lies by itself in the way
-s.box((-700+math.cos(.55)*62.4,-20+math.sin(.55)*62.4,zb(-700,-20)-1.2+18),(1.6,31,31),'tarp','prop',.2,(0,0,.55)) if False else None
+s.box((-700+math.cos(.55)*62.4,-20+math.sin(.55)*62.4,zb(-700,-20)-1.2+18),(1.6,31,31),'tarp','prop',.2,(0,0,.55))
 # mixer, barrow, sacks, ladder, planks, reels, the blue box nobody wants to go into
 mx,my=-612,168; mz=float(gz(mx,my)); [s.cyl((mx+e*13,my-14,mz+7),7,3,'rubber','X','prop',22,.4) for e in(1,-1)]; [s.tube([(mx+e*12,my-14,mz+7),(mx+e*9,my+4,mz+34)],1.4,'digger',res=6) for e in(1,-1)]; [s.tube([(mx+e*12,my+20,mz),(mx+e*9,my+2,mz+34)],1.4,'digger',res=6) for e in(1,-1)]; o=s.lathe((mx,my,mz+36),[(0,-15),(9,-14),(15,-5),(15.6,3),(13,9),(9,17),(8.2,17),(12,8),(14.4,3),(13.8,-4),(0,-12)],'net','prop',30); o.rotation_euler=(-.75,0,.3); s.box((mx-15,my+2,mz+30),(9,14,14),'iron','prop',1.)
 def barrow(x,y,rz): z=float(gz(x,y)); C,Sn=math.cos(rz),math.sin(rz); P=lambda a,b,c:(x+a*C-b*Sn,y+a*Sn+b*C,z+c); s.cyl(P(24,0,8),8,5,'rubber','Y','prop',24,.6,rot=(0,0,rz)); V_=[P(*q) for q in((-16,-9,16),(14,-7,14),(14,7,14),(-16,9,16),(-24,-15,30),(24,-12,28),(24,12,28),(-24,15,30))]; s.add(mesh('bw',V_,[(0,1,2,3),(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0),(3,2,1,0),(1,5,4,0),(2,6,5,1),(3,7,6,2),(0,4,7,3)],None,False),'galv','prop'); [s.tube([P(24,b*.4,8),P(-12,b,15),P(-46,b*1.1,22)],1.1,'hydr',False,None,6) for b in(-11,11)]; [s.tube([P(-14,b,15),P(-18,b,0)],1.,'galv',res=5) for b in(-10,10)]
@@ -241,8 +247,8 @@ BX=-455; s.box((BX,416,KH+92),(96,34,3),'glassd',None,.4); [s.box((BX+a*46,402+b
 for e in(1,-1): lost(s,(BX+46*e-e*2.2,430,KH+52),math.pi if e>0 else 0,13)
 # street lamps, tall, leaning over the road
 def tall(x,sg,lm='near',lit=True):    # sg 1: stands in the south
-    y=RS-14 if sg>0 else RN+14; s.lathe((x,y,KH),[(0,0),(6,0),(5.6,10),(3.6,13),(2.6,262)],'iron','prop' if lm=='near' else None,16 if lm=='near' else 8,lm); s.tube([(x,y,KH+260),(x,y+sg*6,KH+276),(x,y+sg*24,KH+286),(x,y+sg*50,KH+288)],2.0,'iron',res=8,lm=lm); s.box((x,y+sg*60,KH+287),(12,28,5),'iron',None,1.4,lm=lm); s.box((x,y+sg*60,KH+283.6),(8,22,1.8),'sodium',None,0,lm='none')
-    if lit: s.glow((x,y+sg*60,KH+281),SOD,8,.9); light('POINT',(x,y+sg*60,KH+274),330000,rgb(SOD)[:3],5)
+    y=RS-14 if sg>0 else RN+14; s.lathe((x,y,KH),[(0,0),(6,0),(5.6,10),(3.6,13),(2.6,262)],'iron','prop' if lm=='near' else None,16 if lm=='near' else 8,lm); s.tube([(x,y,KH+260),(x,y+sg*6,KH+276),(x,y+sg*24,KH+286),(x,y+sg*50,KH+288)],2.0,'iron',res=8,lm=lm); s.box((x,y+sg*60,KH+287),(12,28,5),'iron',None,1.4,lm=lm); s.box((x,y+sg*60,KH+283.6),(8,22,1.8),'sodium',None,0,lm='none'); s.glow((x,y+sg*60,KH+281),SOD,8,.9)
+    if lit: light('POINT',(x,y+sg*60,KH+274),330000,rgb(SOD)[:3],5)
 LAMPS=((-1010,1),(-820,-1),(-560,1),(-330,-1),(-130,1),(120,-1),(330,1),(560,-1),(770,1),(985,-1)); [tall(x,sg) for x,sg in LAMPS]; [tall(x,sg,'far',False) for x,sg in((1200,1),(1420,-1),(1650,1),(1880,-1),(2110,1),(-1240,-1),(-1470,1),(-1700,-1))]
 # lights for those who drive and those who walk
 for x,y,rz in((CRX-62,RS-8,0),(CRX+62,RN+8,math.pi)): s.cyl((x,y,KH+80),3.2,160,'iron','Z','prop',16,.4); s.box((x,y,KH+146),(12,15,40),'iron',None,1.)
@@ -285,7 +291,7 @@ s.box((620,672,KH+90),(960,6,170),None,'prop',0,lm='phys')
 for x,sg in((X0+6,1),(X1-6,-1)):
     s.box((x-sg*4,536,60),(4,270,160),None,'prop',0,lm='phys')
 k=int(round((664-407)/16)); h=(664-407)/k; [s.box((X0+10,407+(q+.5)*h,KH+z if not RS<407+(q+.5)*h<RN else z),(1.8,h+.02,9),'hydr' if (q+j)%2 else 'winf','prop' if j==0 else None,.2) for j,z in enumerate((14,34)) for q in range(k)]; [s.box((X0+12,y,20),(3,3.4,42),'iron','prop',.4) for y in np.linspace(415,656,6)]
-bigcar(s,'nickel',690,RN-26,0,math.pi,58,'#c3cad0',.36); bigcar(s,'biscuit',215,RN-26,0,math.pi,58,'#7fb8ae',.36); bigcar(s,'picnic',-700,RN-26,0,math.pi,58,'#8a4a3a',.36); bigcar(s,'midnight',960,RS+26,0,0,58,'#33478a',.36)
+bigcar(s,'nickel',690,RN-26,0,math.pi,58,'#c3cad0',.36); bigcar(s,'biscuit',215,RN-26,0,math.pi,58,'#7fb8ae',.36); bigcar(s,'picnic',-700,RN-26,0,math.pi,58,'#8a4a3a',.36); bigcar(s,'midnight',960,RN-26,0,math.pi,58,'#33478a',.36)
 def bin_(x,y,rz,m,k=1.35): C,Sn=math.cos(rz),math.sin(rz); s.lathe((x,y,KH+2),[(0,0),(9*k,0),(11.2*k,38*k),(0,38*k)],m,'prop',4); s.o[-1]['o'].rotation_euler=(0,0,rz+math.pi/4); s.box((x,y,KH+2+39.4*k),(18.5*k,19*k,2.6*k),m,'prop',.8,(0,.05,rz)); s.cyl((x-C*9*k,y-Sn*9*k,KH+3.4*k),3.4*k,19*k,'black','Y','prop',18,.3,rot=(0,0,rz))
 bin_(176,646,-1.6,'leafg'); bin_(208,648,-1.5,'busblue'); bin_(730,648,-1.6,'leafg'); bin_(-1040,430,1.5,'busblue')
 # ---- trees
@@ -299,9 +305,20 @@ def tree_(x,y,H,R_,cr,n,ms,seed,k=(6,10.5),col='prop',zb=None):
         for _ in range(n//len(ms)): d=q.normal(0,1,3); d/=np.linalg.norm(d); w=q.uniform(.35,1)**.45; c.append((x+d[0]*w*cr*1.25,y+d[1]*w*cr*1.25,zc+d[2]*w*cr*.8+3*math.sin(d[0]*7)))
         leaves(s,c,m,k,seed*7+j,'far')
 RED,YEL,GRN=('aut0','aut1','aut2'),('ly0','ly1','aut1'),('lg0','lg1','ly1')
-for x,y,H,cr,n,ms,sd in((100,330,150,92,2200,YEL,3),(98,-420,160,96,2200,RED,5),(-214,-405,140,84,1900,GRN,8),(96,-50,70,44,1300,RED,11),(-190,380,120,70,1500,YEL,14)): tree_(x,y,H,8.5,cr,n,ms,sd)
+for x,y,H,cr,n,ms,sd in((100,330,150,92,2200,YEL,3),(98,-420,160,96,2200,RED,5),(-214,-405,140,84,1900,GRN,8),(113,-50,122,46,1300,RED,11),(-190,380,120,70,1500,YEL,14)): tree_(x,y,H,8.5,cr,n,ms,sd)
 for x,y in((-1000,740),(-800,760),(-560,740),(-400,770)): tree_(x,y,160,9,100,1300,(RED,YEL,GRN)[int(abs(x))%3],int(abs(x)),(10,17),None,KH)
 for x,y in((402,352),(700,350),(1010,356)): tree_(x,y,120,7,72,1500,(RED,YEL,GRN)[int(x)%3],int(x));
+# ---- a tree house on the other side of the water, with nobody in it but its lights
+TX0,TX1,TY0,TY1,TZ=40,104,-82,-18,84; k=8
+for i in range(k): w=(TY1-TY0)/k; s.box(((TX0+TX1)/2-(i%3)*.8,TY0+(i+.5)*w,TZ-1.1),(TX1-TX0+(i%3)*1.6,w-.6,2.2),'plank' if i%3 else 'plankd',None,.3)
+s.box(((TX0+TX1)/2,(TY0+TY1)/2,TZ-1.2),(TX1-TX0,TY1-TY0,2.4),None,'wood',0,lm='phys'); [s.box((x,(TY0+TY1)/2,TZ-5),(5,TY1-TY0+6,5.4),'plankd',None,.4) for x in(TX0+8,TX1-8)]; [s.tube([(110,-50+e*4,34),(TX0+10,-50+e*24,TZ-6)],2.6,'plankd',res=6) for e in(1,-1)]
+for y in(TY0+1,TY1-1): [s.box((x,y,TZ+9),(2.6,2.6,18),'plankd',None,.3) for x in(TX0+2,TX0+22,TX0+42)]; [s.box((TX0+22,y,TZ+z),(44,1.8,4),'plank',None,.3,(0,.02*(1 if z>9 else -1),0)) for z in(7,16)]; s.box((TX0+30,y,TZ+20),(60,2.6,40),None,'prop',0,lm='phys')
+for y in(TY0+8,TY1-8): s.box((TX1-20,y,TZ+17),(38,2.4,34),'board','prop',.3)
+s.box((TX1-1.4,(TY0+TY1)/2,TZ+19),(2.4,TY1-TY0-14,38),'board','prop',.3); [s.box((TX1-21,(TY0+TY1)/2+e*14.6,TZ+40.5),(48,34,2.2),'net' if False else 'digger',None,.3,(-e*.42,0,0)) for e in(1,-1)]; s.box((TX1-39.6,(TY0+TY1)/2,TZ+33),(2,46,4),'plankd',None,.3)
+BU=[(TX1-46,TY0+4+u*56,TZ+33-7*math.sin(math.pi*u)) for u in np.linspace(0,1,15)]; s.tube([(TX1-46,TY0+4+u*56,TZ+34.4-7*math.sin(math.pi*u)) for u in np.linspace(0,1,17)],.3,'black',res=4); [(ball(s,p,1.25,('bulb','hydr','bulb','xgreen')[i%4] if i%4 in(0,2) else 'bulb',(1,1,1.2),None,10,'none'),i%2 or s.glow(p,WARM,2.4,.8)) for i,p in enumerate(BU)]; light('POINT',(TX1-22,-50,TZ+28),30000,(1.,.70,.36),3); light('POINT',(TX1-52,-50,TZ+24),14000,(1.,.70,.36),3)
+[s.tube([(66,TY1+1.5+e*0,TZ-2),(66,TY1+2.5,KH)],.6,'tapey',res=5) for e in(0,)]; [s.tube([(78,TY1+1.5,TZ-2),(78,TY1+2.5,KH)],.6,'tapey',res=5)]; [s.cyl((72,TY1+2,z),.9,13,'plankd','X',None,8,0) for z in np.arange(KH+8,TZ-4,9.5)]
+# whoever comes sailing down from up there stays over the building site or the water
+for p,q in(((-470,405,220),(1190,5,240)),((-470,-352,175),(1190,5,330)),((-1062,30,205),(5,770,270)),((119,-90,175),(5,1010,330))): s.box(p,q,None,'prop',0,lm='phys')
 # ---- the way home, from up there: roofs and windows on the other side of the water, the lamps of Lullaby Lane, and one house with its light on
 s.box((900,-140,KH-1),(1580,900,1),'lawn',None,0,lm='far'); s.box((900,-1050,KH-1),(2400,920,1),'lawn',None,0,lm='far'); s.box((-900,-1050,KH-1),(1500,920,1),'lawn',None,0,lm='far')
 for cx,m,rf,lit in((580,'wb','rfA',{1:'warmw'}),(1000,'wa','rfB',{3:'warmw',0:'warmw'}),(1420,'wc','rfC',{2:'warmw'}),(1800,'wd','rfA',{0:'warmw'})): home(cx,100,1,300,246,176,m,rf,lit,130,((-.32,90),(.32,90),(-.32,190),(.32,190)),side=((52,190,'glassd'),(124,190,'warmw'),(88,290,'warmw' if cx==1000 else 'glassd')))
