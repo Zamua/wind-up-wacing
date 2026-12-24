@@ -33,5 +33,6 @@ Cellar window (candle, octopus), cage (key, dachshund), canopy (umbrella, ape): 
 ## Tests (`node dev/play.mjs dev/s/<name>.mjs 951x585 /tmp/x_`)
 - `shops`: plays it all by itself, `AT=` and `TO_=` for a part, `FILM=glide,race,chase,lift` for pictures. It also says whether a shader was made on the way.
 - `shopstops`: starts at every step, stops, leaves and skips every scene (`PART=stops,scenes ONLY=tell,lock`).
+- `solid`: what one sees and doesn't feel, and the other way round (`ROOM=square Z=10,3 BOX=900,-108,2100,108`). `doors` with `ONLY=gully`: down into the drain and back.
 - `apart` with `ONLY=open`: buttons on phones. `node dev/ways.mjs square` drives the ways that must be free.
 - Light: `OUTD=/tmp/final/ SPP=36 python3 bake/square.py` (45 min on four cores), rough with `SPP=10 PSPP=12 Q=1` (70 s). The map: `python3 bake/hoodmap.py square`, and again with `Z=2`.

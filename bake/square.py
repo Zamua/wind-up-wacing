@@ -48,8 +48,9 @@ def kerbs(sg,x0,x1,holes):
 kerbs(1,884,X1,[(GX-17,GX+17,2),(*RAMP[0],1),(*RAMP[1],1)]); kerbs(-1,884,X1,[(*RAMP[0],1)])
 # the gully: the gutter dips down to a black mouth in the kerb. Behind the plane three units inside the storm drain begins
 bx(GX-19,GX+19,RY-1.5,RY+36,KH-.2,KH+4,'step','prop',1.2); flat(GX-17,GX+17,RY+36,PV,KH,'slabs','floor','tile',3); s.box((GX,RY+34,KH+1.7),(42,8,.6),None,'prop',0,(-.55,0,0),'phys')
+# what one drives on there is a smooth plate: a car that flew over the edge lands low and hard, and would trip over the bars of the grate
 for e in(1,-1): bx(*sorted((GX+e*13,GX+e*17.5)),RY-1.5,RY+41,DIP-1,KH,'step','prop',.7)
-bx(GX-13,GX+13,RY-1,RY+44,DIP-3,DIP-.02,'black','tile',0); bx(GX-13.2,GX+13.2,RY+2.8,RY+3.4,DIP,KH-.2,'black',None,0); bx(GX-13,GX+13,RY+42,RY+45,DIP,KH,None,'prop',0,'phys'); [s.box((GX+q*3.5,97.5,DIP+.10),(1.7,17,.5),'grate','tile',.1) for q in range(-3,4)]; [s.box((GX,97.5+e*8.6,DIP+.12),(26,1.6,.6),'grate','tile',.1) for e in(1,-1)]; pich('clean',(GX+34,RY+9,KH+52),19,S_,m='sq',back='steelw'); s.cyl((GX+34,RY+10.4,KH+36),1.1,72,'steel','Z','prop',14,.2)
+bx(GX-13,GX+13,RY-1,RY+44,DIP-3,DIP-.02,'black','tile',0); bx(GX-13.2,GX+13.2,RY+2.8,RY+3.4,DIP,KH-.2,'black',None,0); bx(GX-13,GX+13,RY+42,RY+45,DIP,KH,None,'prop',0,'phys'); [s.box((GX+q*3.5,97.5,DIP+.10),(1.7,17,.5),'grate',None,.1) for q in range(-3,4)]; [s.box((GX,97.5+e*8.6,DIP+.12),(26,1.6,.6),'grate',None,.1) for e in(1,-1)]; s.box((GX,97.5,DIP+.08),(26,17,.5),None,'tile',0,(0,0,0),'phys'); [s.box((GX,97.5+e*12.4,DIP-.09),(26,8,.5),None,'tile',0,(-e*.043,0,0),'phys') for e in(1,-1)]; pich('clean',(GX+34,RY+9,KH+52),19,S_,m='sq',back='steelw'); s.cyl((GX+34,RY+10.4,KH+36),1.1,72,'steel','Z','prop',14,.2)
 # the pavements beside Chestnut Road, the square with its big stones, and the piece in front of the clock mender's door that is being laid anew
 flat(884,960,PV,SY,KH,'slabs','floor','tile',8); WS=(1262,1340,636,684)
 for a,b,c,d in((960,X1,PV,WS[2]),(960,WS[0],WS[2],WS[3]),(WS[1],X1,WS[2],WS[3]),(960,X1,WS[3],SY+4)): flat(a,b,c,d,KH,'plaza','floor','tile',10)
