@@ -1,4 +1,4 @@
-// the round button: the drum, every present on it, tapping it (a real touch, or key E), dimmed when it can't do anything. GAS=1 for the thumb-gas layout
+// the round button: the drum, every present on it, tapping it (a real touch, or key E); one press always uses it up. GAS=1 for the thumb-gas layout
 import { boot } from './gifts.mjs';
 export default async ({ open, log, size }) => {
   const room = process.env.ROOM || 'living', touch = /\dt/.test(process.argv.join(' ')), p = await boot({ open, room, save: { seen: { start: 1, gas: 1, self: 1 }, ...(process.env.GAS ? { gas: 'thumb' } : {}) } }), ev = (f, a) => p.evaluate(f, a), tag = process.env.GAS ? 'thumb_' : '';
@@ -9,5 +9,5 @@ export default async ({ open, log, size }) => {
   for (let i = 0; i < 3; i++) { await fire(); await ev(() => film(20)); log('after push', i + 1, JSON.stringify(await state())); if (i < 2) await p.shot('btn_' + tag + 'push' + i); }
   for (const k of ['marbles', 'sock', 'vacuum', 'train', 'bubble', 'magnet', 'band', 'balloon']) { await ev(() => { me(120, 0, 34); }); await give(k); await ev(() => film(36)); if (['vacuum', 'bubble'].includes(k)) { await ev(() => film(1)); await p.waitForTimeout(450); await p.shot('btn_' + tag + k); } const a = await state(); await fire(); await ev(() => film(8)); const b = await state(); log(k.padEnd(8), a.cls.replace('tbtn tuse ', ''), '|', a.sub, '| used:', !b.gift, '|', b.sub); await ev(() => { const G = __sh.sess.gifts; __sh.sess.me.c.gift = null; for (const c of __sh.sess.w.cars) if (c.ride) G.leave(c); for (const o of G.things) o.dead = true; film(2); }); }
   // nobody for the vacuum when you are first
-  await ev(() => { me(460, 0, 30); film(2); }); await give('vacuum'); await ev(() => film(36)); await fire(); await ev(() => film(2)); await p.waitForTimeout(300); log('first with a vacuum', JSON.stringify(await state())); await p.shot('btn_' + tag + 'dim');
+  await ev(() => { me(460, 0, 30); film(2); }); await give('vacuum'); await ev(() => film(36)); const q = await state(); await fire(); await ev(() => film(2)); await p.waitForTimeout(300); log('first with a vacuum: bright', !/dim/.test(q.cls), 'and gone after one press', !(await state()).gift, JSON.stringify(await state())); await p.shot('btn_' + tag + 'first');
 };

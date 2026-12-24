@@ -4,13 +4,13 @@ import { V, add, sub, mul, dot, len, norm, basis, clamp, lerp, sat, rng } from '
 import SPOTS from '../spots.json' with { type: 'json' };
 export const ITEMS = {   // odds: out of a hundred, for 1st | 2nd and 3rd | 4th to 6th | 7th and 8th
   marbles: { name: 'Marbles', say: 'a dozen, right behind you', odds: [50, 25, 0, 0] }, bubble: { name: 'Soap bubble', say: 'blocks the next thing that hits you', odds: [50, 20, 0, 0] }, balloon: { name: 'Balloon', say: 'one big push', odds: [0, 25, 20, 0] },
-  magnet: { name: 'Magnet', say: 'drags you up to the car ahead', odds: [0, 15, 20, 0] }, band: { name: 'Rubber band', say: 'flings you past the car ahead', odds: [0, 15, 20, 0] }, sock: { name: 'Sock', say: 'over the windscreen of the car ahead', odds: [0, 0, 15, 15] },
+  magnet: { name: 'Magnet', say: 'drags you up to the car ahead', odds: [0, 15, 20, 0] }, band: { name: 'Rubber band', say: 'flings you past the car ahead', odds: [0, 15, 20, 0] }, sock: { name: 'Sock', say: 'over the windscreen of everyone ahead', odds: [0, 0, 15, 15] },
   balloon3: { name: 'Three balloons', say: 'three big pushes', n: 3, odds: [0, 0, 20, 35] }, vacuum: { name: 'Robot vacuum', say: 'hunts whoever is first', odds: [0, 0, 5, 20] }, train: { name: 'Express train', say: 'all aboard', odds: [0, 0, 0, 30] },
   pigeon: { name: 'Homing pigeon', say: 'knows the way to the others', odds: [0, 0, 0, 0] },   // only where there is no second lap, and only for somebody far behind: see draw
 };
 export const GIFTS = Object.keys(ITEMS);
 export const SHUT = [3.3, 4.4, 9.5], ROLL = .95, WIND = 4.6;                    // seconds from taken to out again (soon while most of the others have yet to come by, or only the leaders would ever get any), for the wrapping to come off, and of winding with a tune before it pops
-export const REACH = { band: 45, magnet: 90, sock: 160 }, VAC = 4.2, FLOAT = 10, BLIND = 4.2, RIDE_T = 5, LOST = 150;   // how far things reach; the vacuum's radius; seconds a bubble, a sock and a train last; how far behind the next car somebody has to be for the pigeon
+export const REACH = { band: 45, magnet: 90 }, DROP = 1.3, VAC = 4.2, FLOAT = 10, BLIND = 4.2, RIDE_T = 5, LOST = 150;   // how far things reach; seconds from throwing the socks to all of them landing; the vacuum's radius; seconds a bubble, a sock and a train last; how far behind the next car somebody has to be for the pigeon
 const SOLID = (1 << 16) | 4, LOOSE = (2 << 16) | 1, CARS = (2 << 16) | 0xffff, UP = .98;
 export function column(pos, n) { if (pos <= 1) return 0; const p = n >= 8 ? pos : 1 + (pos - 1) / (n - 1) * 7; return p < 3.5 ? 1 : p < 6.5 || n < 4 && pos < n ? 2 : 3; }   // which odds: the last one always counts as the last of eight
 export class Gifts {
@@ -51,7 +51,7 @@ export class Gifts {
   // ---- handing out
   place(c) { const i = this.rank.indexOf(c); return i < 0 ? this.rank.length : i + 1; }
   busy(k) { return this.w.cars.some(c => c.gift && c.gift.k === k || c.ride && c.ride.k === k) || this.things.some(o => o.k === k); }
-  draw(c) { const q = column(this.place(c), this.rank.length); let sum = 0; const L = GIFTS.map(k => { const v = ['vacuum', 'train', 'pigeon'].includes(k) && this.busy(k) ? 0 : k === 'pigeon' ? this.alone(c) > LOST ? 70 : 0 : ITEMS[k].odds[q]; sum += v; return v; }); let x = this.r() * sum; for (let i = 0; i < L.length; i++) if ((x -= L[i]) < 0) return GIFTS[i]; return 'balloon'; }
+  draw(c) { const q = column(this.place(c), this.rank.length); let sum = 0; const L = GIFTS.map(k => { const v = ['vacuum', 'train', 'pigeon', 'sock'].includes(k) && this.busy(k) ? 0 : k === 'pigeon' ? this.alone(c) > LOST ? 70 : 0 : ITEMS[k].odds[q]; sum += v; return v; }); let x = this.r() * sum; for (let i = 0; i < L.length; i++) if ((x -= L[i]) < 0) return GIFTS[i]; return 'balloon'; }
   // how far it is to the next car ahead, on the way without a second lap
   alone(c) { const T = this.w.track; if (!T.open) return 0; const i = this.rank.indexOf(c), j = i < 0 ? null : this.rank.slice(0, i).reverse().find(o => !o.done && !(o.ride && o.ride.k === 'pigeon')); return j ? j.prog - c.prog : 0; }
   give(b, c) { this.emit('give', b.i, b.round, c.id, this.draw(c), this.shut(b, c)); }
@@ -64,29 +64,27 @@ export class Gifts {
     if (c.gift || c.ride || c.done || c.asked > this.t || !c.p) return; for (const b of this.boxes) { if (!this.out(b)) continue; const d = sub(c.p, b.p); if (Math.abs(dot(d, b.a.t)) > 2.8 || Math.abs(dot(d, b.a.r)) > 1.85 || Math.abs(dot(d, b.a.u) - .8) > 2.4) continue;
       if (this.auth()) this.give(b, c); else { b.pend = this.t; c.asked = this.t + 1.5; this.send(['grab', b.i, b.round, c.id]); this.ev.push(['take', b.i, c.id]); } return; }
   }
-  // ---- using it
-  ready(c) { return c && c.gift && this.t >= c.gift.at && !c.ride && !c.done; }
+  // ---- using it. It always goes off, whenever somebody wants: at a bad moment it is wasted, but it is never kept back
+  ready(c) { return c && c.gift && this.t >= c.gift.at && !c.done && !(c.ride && !c.ride.by); }
   // the next car ahead in the race, if it is near enough
   ahead(c, reach) { for (let i = this.rank.indexOf(c) - 1; i >= 0; i--) { const o = this.rank[i], d = o.prog - c.prog; if (o.done || o.ride || !o.p) continue; return d > 0 && d < reach ? o : null; } return null; }
-  // whom it is for. Nobody ahead: a sock flies back at the next one behind
-  mark(c, k) { const o = this.ahead(c, REACH[k]); if (o || k !== 'sock') return o; const b = this.rank[this.rank.indexOf(c) + 1]; return b && b.p && !b.ride && !b.done && c.prog - b.prog < 70 ? b : null; }
-  // can it do anything now? The button is dimmed when it can not
-  good(c) { const k = c.gift && c.gift.k; return k === 'vacuum' ? this.place(c) > 1 : k === 'sock' ? !!this.mark(c, k) : k === 'pigeon' ? this.alone(c) > 0 : true; }
+  // everybody ahead who is still racing, however far away
+  over(c) { return this.rank.slice(0, Math.max(0, this.rank.indexOf(c))).filter(o => !o.done && o.p); }
   use(c) {
-    if (!this.ready(c) || c.limp > 0 || !this.good(c)) return false; const k = c.gift.k; if (k === 'marbles' && (this.w.track.St[c.idx] === 'loop' || c.u.y < .5)) return false;
-    let d = 0; if (REACH[k]) { const o = this.mark(c, k); d = o ? o.id : -1; } else if (k === 'marbles') d = [Math.round(c.s * 10) / 10, Math.round(c.lat * 10) / 10, Math.round(c.speed), Math.floor(this.r() * 999)]; else if (k === 'vacuum') d = [Math.round((c.prog + 8) * 10) / 10, c.id * 1000 + ++this.id]; this.emit('use', c.id, k, d); return true;
+    if (!this.ready(c) || c.limp > 0) return false; const k = c.gift.k, up = this.over(c);   // d below 0: wasted. -1: nobody there for it, -2: not while something carries the car
+    let d = 0; if (REACH[k]) { const o = this.ahead(c, REACH[k]); d = o ? o.id : -1; } else if (k === 'sock') d = up.length ? up.map(o => o.id) : -1; else if ((k === 'train' || k === 'pigeon') && c.ride) d = -2; else if (k === 'vacuum' && !up.length || k === 'pigeon' && !(this.alone(c) > 0)) d = -1; else if (k === 'marbles') d = [Math.round(c.s * 10) / 10, Math.round(c.lat * 10) / 10, Math.round(c.speed), Math.floor(this.r() * 999)]; else if (k === 'vacuum') d = [Math.round((c.prog + 8) * 10) / 10, c.id * 1000 + ++this.id]; this.emit('use', c.id, k, d); return true;
   }
   do_use([, i, k, d], far) {
     const c = this.car(i); if (!c) return; const mine = !c.remote; if (c.gift) { c.gift.n--; c.gift.at = this.t + .35; if (c.gift.n < 1) c.gift = null; }
     if (k === 'balloon' || k === 'balloon3') { c.puff = 1.5; c.puffs = (c.puffs || 0) + 1; if (mine) { c.boost = 1.5; c.boostK = 1.3; c.push(mul(c.f, 8)); c.helped = true; } }
     if (k === 'bubble') c.bubble = FLOAT; if (k === 'magnet' || k === 'band') { c.pull = { k, to: d, t: 0 }; if (mine && d >= 0) c.helped = true; if (k === 'magnet') { const o = this.car(d); if (o) o.held = 2.6; } }
-    if (k === 'sock') { const o = this.car(d), gap = o ? o.prog - c.prog : 40; this.things.push({ k, by: i, to: d, t: 0, T: clamp(Math.abs(gap) / 62, .45, 2.4), s: c.prog, lat: c.lat }); }
-    if (k === 'marbles') this.spill(c, d); if (k === 'vacuum') this.things.push({ k, id: d[1], by: i, prog: d[0], lat: c.lat, v: 40, ph: 'hunt', to: -1, t: 0, y: 0 });
-    if (k === 'train' || k === 'pigeon') { this.board(c, k); if (mine) c.helped = true; }
+    if (k === 'sock' && d !== -1) [].concat(d).forEach((to, n, L) => this.things.push({ k, by: i, to, t: 0, T: DROP, side: L.length > 1 ? n / (L.length - 1) * 2 - 1 : 0 }));
+    if (k === 'marbles') this.spill(c, d); if (k === 'vacuum') this.things.push({ k, id: d < 0 ? -1 - i : d[1], by: i, prog: d < 0 ? c.prog + 8 : d[0], lat: c.lat, v: 40, ph: d < 0 ? 'gone' : 'hunt', to: -1, t: 0, y: 0 });   // nobody to hunt: it runs off and is gone
+    if ((k === 'train' || k === 'pigeon') && !(d < 0)) { this.board(c, k); if (mine) c.helped = true; }
   }
   // ---- being hit
   do_hit([, i, what, by, saved]) {
-    const c = this.car(i); if (!c) return; if (saved === 1) c.bubble = 0; for (const o of this.things) if (o.k === what && (what === 'vacuum' ? o.id === by : what === 'sock' && o.to === i)) { if (what === 'sock') o.dead = true; else { o.to = i; o.ph = saved ? 'gone' : 'eat'; o.t = 0; } }
+    const c = this.car(i); if (!c) return; if (saved === 1) c.bubble = 0; for (const o of this.things) if (o.k === what && (what === 'vacuum' ? o.id === by : what === 'sock' && o.to === i && o.by === by)) { if (what === 'sock') o.dead = true; else { o.to = i; o.ph = saved ? 'gone' : 'eat'; o.t = 0; } }
     if (saved) return; if (what === 'sock') { c.sock = BLIND; c.sockT = 0; } if (what === 'vacuum') { this.board(c, 'vacuum'); c.ride.id = by; }
   }
   do_off([, i, what]) { const c = this.car(i); if (!c) return; if (what === 'sock') c.sock = 0; if (what === 'ride') this.leave(c); }
@@ -176,16 +174,21 @@ export class Gifts {
       if (c.ride && c.ride.k === 'train' && c.p) { const e = this.engine(c, c.ride.e || (c.ride.e = {})); c.ride.plow.setNextKinematicTranslation(e.p); c.ride.plow.setNextKinematicRotation(basis(e.t, e.u)); this.shove(c.prog, c.lat, 3, 22, 1.35, 'train', -1, .5, c.id); }
       if (c.remote) { if (c.sock > 0) c.sock = Math.max(.05, c.sock - dt); if (c.sock > 0 && (c.sockT += dt) > BLIND + 1) c.sock = 0; continue; }
       if (c.hurt > 0) c.hurt -= dt; c.pace = (c.held > 0 ? .86 : 1) * (c.pull && !c.pull.idle ? 1.35 : 1); if (c.held > 0 && c.speed > 14) c.push(mul(c.f, -5 * dt)); this.grab(c);
-      if (c.sock > 0) { const s = c.input.steer; c.sock -= dt; c.sockT += dt; if (c.ai) { c.input.steer = clamp(s + Math.sin(this.t * 5 + c.id * 2) * .42, -1, 1); if (c.speed > 30) c.input.gas = 0; c.sock -= dt * .3; } else if (c.sockT > .5) c.sock -= Math.abs(s - (c.wag ?? s)) * .33; c.wag = s; if (c.sock <= 0) { c.sock = 0; this.emit('off', c.id, 'sock'); } }
+      if (c.sock > 0) { const s = c.input.steer; c.sock -= dt; c.sockT += dt; if (c.ai) { this.grope(c); c.sock -= dt * .3; } else if (c.sockT > .5) c.sock -= Math.abs(s - (c.wag ?? s)) * .33; c.wag = s; if (c.sock <= 0) { c.sock = 0; this.emit('off', c.id, 'sock'); } }
       if (c.ai && c.gift) this.plan(c, dt);
     }
   }
-  sock(o) { const c = this.car(o.to); if (!c) { if (o.t > o.T + 1.2) o.dead = true; return; } if (o.t < o.T || o.land) { if (o.t > o.T + 1.5) o.dead = true; return; } o.land = true; if (!c.remote) this.emit('hit', c.id, 'sock', o.by, c.ride || c.done ? 2 : c.bubble > 0 ? 1 : 0); }
+  // a computer driver with a sock over its eyes: slower, and weaving, but it stays on the road. In bends, at the edge and before a jump it feels its way
+  grope(c) {
+    const T = this.w.track, s = c.s, near = k => T.idx(s + k); for (let k = -4; k < 48; k += 4) if (['air', 'loop', 'bowl'].includes(T.St[near(k)])) return; let bend = 0; for (let k = 0; k < 28; k += 4) bend = Math.max(bend, Math.abs(T.C[near(k)]));
+    const room = sat((T.W[c.idx] / 2 - 2.4 - Math.abs(c.lat)) / 1.5), k = room * (1 - sat((bend - .006) / .012)); c.input.steer = clamp(c.input.steer + Math.sin(this.t * 5 + c.id * 2) * .42 * k, -1, 1); if (c.speed > 26) c.input.gas = 0;
+  }
+  sock(o) { const c = this.car(o.to); if (!c || o.t > o.T + 1.5) { o.dead = true; return; } if (o.t < o.T || o.land) return; o.land = true; if (!c.remote) this.emit('hit', c.id, 'sock', o.by, c.ride || c.done ? 2 : c.bubble > 0 ? 1 : 0); }
   drop(o) { if (o.B) for (const b of o.B) this.w.w.removeRigidBody(b); if (o.plow) this.w.w.removeRigidBody(o.plow); }
   // ---- the other drivers
   plan(c, dt) {
-    const g = c.gift, T = this.w.track; if (!this.ready(c)) { g.w = undefined; return; } if (g.w === undefined) { g.w = .5 + this.r() * 3.5; g.age = 0; } g.age += dt; if ((g.w -= dt) > 0 && !(g.k === 'bubble' && this.things.some(o => o.to === c.id && (o.k === 'sock' || o.gap < 24)))) return; if (c.limp > 0 || c.ground < 3) return; let ok = true; const st = i => T.St[T.idx(c.s + i)];
-    if (g.k === 'balloon' || g.k === 'balloon3' || g.k === 'band') { const far = g.k === 'band' ? 45 : 75; for (let i = 0; i < far; i += 5) if (Math.abs(T.C[T.idx(c.s + i)]) > (i < 40 ? .022 : .034) || ['air', 'loop', 'bowl'].includes(st(i))) ok = false; if (g.age > 14) { ok = true; for (let i = 0; i < 40; i += 5) if (Math.abs(T.C[T.idx(c.s + i)]) > .03 || ['air', 'loop', 'bowl'].includes(st(i))) ok = false; } } if (REACH[g.k] && !this.ahead(c, REACH[g.k] * .8) && (g.k !== 'sock' || g.age < 16)) ok = false; if (g.k === 'bubble' && g.age < 9) ok = false;
+    const g = c.gift, T = this.w.track; if (!this.ready(c) || c.ride) { g.w = undefined; return; } if (g.w === undefined) { g.w = .5 + this.r() * 3.5; g.age = 0; } g.age += dt; if ((g.w -= dt) > 0 && !(g.k === 'bubble' && this.things.some(o => o.to === c.id && (o.k === 'sock' || o.gap < 24)))) return; if (c.limp > 0 || c.ground < 3) return; let ok = true; const st = i => T.St[T.idx(c.s + i)];
+    if (g.k === 'balloon' || g.k === 'balloon3' || g.k === 'band') { const far = g.k === 'band' ? 45 : 75; for (let i = 0; i < far; i += 5) if (Math.abs(T.C[T.idx(c.s + i)]) > (i < 40 ? .022 : .034) || ['air', 'loop', 'bowl'].includes(st(i))) ok = false; if (g.age > 14) { ok = true; for (let i = 0; i < 40; i += 5) if (Math.abs(T.C[T.idx(c.s + i)]) > .03 || ['air', 'loop', 'bowl'].includes(st(i))) ok = false; } } if (REACH[g.k] && !this.ahead(c, REACH[g.k] * .8)) ok = false; if (['sock', 'vacuum', 'pigeon'].includes(g.k)) { const n = this.over(c).length; if (g.k === 'sock' && n < 3 && g.age < 7 || !n && g.age < 12) ok = false; } if (g.k === 'bubble' && g.age < 9) ok = false;
     if (g.k === 'marbles') { const i = this.rank.indexOf(c), b = this.rank[i + 1]; ok = !!b && c.prog - b.prog < 32 && c.prog - b.prog > 6 || g.age > 18; if (st(0) === 'air' || st(0) === 'loop') ok = false; } if (g.k === 'train' && !this.easy(c.prog)) ok = false; if (g.k === 'pigeon' && g.age < 18 && this.alone(c) < 60) ok = false; if (ok && this.use(c)) g.w = g.k === 'balloon3' ? 1.6 + this.r() * 2 : 1; else g.w = .2;
   }
   // where a driver would like to be: at an open present, and not among the marbles. at: the place on the racing line, now: how far off it they want to be
