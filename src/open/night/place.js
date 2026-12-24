@@ -24,7 +24,7 @@ export class Night extends Place {
   behind() { const v = this.pal.a.v, p = rel({ x: v.x, y: KH, z: v.z, yaw: v.yaw }, -4.9, 0, 0); return { x: p.x, y: KH, z: p.z, yaw: v.yaw }; }
   roof_(o) { const v = o.v; return v.mid.clone().addScaledVector(v.u, .98).addScaledVector(v.f, .1); }
   // the lid of the pumpkin, worn as a hat
-  hat_(h) { const v = h.a.v, q = new T.Quaternion().setFromEuler(E.set(v.hr, h.at.yaw + v.hy, v.hp + .10, 'YZX')); return [h.head.add(V(-.25, 1.05, 0).applyQuaternion(q)), q]; }
+  hat_(h) { const v = h.a.v, q = new T.Quaternion().setFromEuler(E.set(v.hr, h.at.yaw + v.hy, v.hp * .45 + .36, 'YZX')); return [h.head.add(V(-.9, 1.0, 0).applyQuaternion(q)), q]; }
   // both at the foot of the steps, and somebody behind them
   set_(k = 3) {
     const h = this.clown, me = this.sess.me, g = this.pal; Object.assign(h.at, HOME); h.k.g.visible = true; h.up_('rest'); h.a.set({ fill: .3 }); h.live = null; h.on = null; this.pump.look(false, true).light(false, true); this.pump.free = false; this.pump.wear(() => this.hat_(h)); this.put(me, h.spot(5, 1.5)); this.sleep(me); me.a.set({ p0: 0, p1: 0, p2: 0, p3: 0 }); const q = h.spot(5, -1.5); g.eye = null; g.keyAt = undefined; nail(g, { x: q.x, y: q.y, z: q.z, yaw: q.yaw, gp: 0 }); this.gnomes.home(); this.bus.on = false; if (k < 4) { this.sleep(g); g.spr.on = g; g.spr.m.visible = true; g.spr.m.scale.setScalar(1); }
