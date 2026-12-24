@@ -44,7 +44,7 @@ export class CoopHud {
   }
   told(d, S) {
     const u = this.ui, E = input.touch ? 'The big button' : 'E', H = input.touch ? 'Your horn' : 'Your horn (H)'; const mine = o => o && o === S.me;
-    if (d.k === 'wave') { u.sub(['The clowns have what the party needs', 'More wishes, and somebody switched on the vacuum', 'The last things before sunrise'][d.n], 4.2); if (d.n) sfx('lap'); }
+    if (d.k === 'open') u.call('Shortcut!', 'stay'); if (d.k === 'wave') { u.sub(['The clowns have what the party needs', 'More wishes, and somebody switched on the vacuum', 'The last things before sunrise'][d.n], 4.2); if (d.n) sfx('lap'); }
     if (d.k === 'mine') { const first = this.tip('co_' + d.it.k, { cake: 'Cake. One hard knock and it is gone', cups: 'Cups. They sway, so mind the bends', gift: 'A heavy one. Take a run at the ramps', balloon: 'Balloons. You come down slowly now' }[d.it.k], 4); if (first && !save.seen.co_thr) { this.wait_ = 4.6; this.after = () => { if (S.party.has(S.me.c)) this.tip('co_thr', `${E} throws it to a friend, or onto the tray`, 4.5); }; } }
     if (d.k === 'cup') u.sub('Lost a cup', 1.6); if (d.k === 'drop') u.sub('Dropped it', 1.6); if (d.k === 'gulp') u.sub('The vacuum has it. Ram it, but not from the front', 3.4); if (d.k === 'hunted') this.tip('co_hunt', 'The vacuum is after what you carry', 4); if (d.k === 'wake') { this.wait_ = 5; this.after = () => this.tip('co_horn', `${H} makes the vacuum follow you`, 4.5); }
     if (d.k === 'catch' && (mine(d.c) || d.from === S.me?.c.id)) u.call('Caught!', 'stay md'); if (d.k === 'in' && mine(d.c)) u.call(['For the party!', 'In!', 'Lovely!'][d.it.id % 3], 'stay md'); if (d.k === 'phase' && d.p === 'end') u.call(S.party.done ? 'All here!' : 'Sunrise!', 'stay');

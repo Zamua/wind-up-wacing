@@ -5,10 +5,10 @@ const HELPERS = ['biscuit', 'picnic', 'sundae', 'zip', 'nickel', 'dozer', 'midni
 // who comes along: everybody in the lobby, and toys to make it three
 export function night(n, hum, seed) { const L = HELPERS.filter(k => !hum.some(h => h.kind === k)), ents = [...hum]; for (let i = 0; ents.length < 3; i++) { const k = L.splice((seed + i * 5) % L.length, 1)[0]; ents.push({ id: 'b-' + k, name: NAME[k], kind: k, bot: 1, skill: .62 }); } return { mode: 'surprise', n, room: 'kitchen', laps: 1, ents: ents.map((e, i) => ({ ...e, slot: i })), seed, pieces: [], pts: {}, deal: {}, box: false, last: true }; }
 export class Coop extends Session {
-  constructor(core, kit, room, assets, o) { super(core, kit, room, assets, { ...o, free: true, hasKey: true, ghost: null, pieces: [], record: false }); this.begin(); }
+  constructor(core, kit, room, assets, o) { super(core, kit, room, assets, { ...o, free: true, hasKey: true, ghost: null, pieces: [], record: false }); this.tex_ = assets.tex; this.begin(); }
   begin() {
     const o = this.o, P0 = PLACES[this.room], w = this.w; furnish(w, this.room); this.roam = new Roam(w, { from: P0.from.map(p => V(...p)), off: P0.off }); this.party = new Party(w, { room: this.room, seed: o.seed, team: this.cars.length, auth: o.auth ? o.auth() : true, send: q => o.wish && o.wish(q) }); this.roam.ticks.push(dt => this.party.tick(dt)); this.ways = new Ways(this.roam.ground); for (const k in P0.src) this.ways.to(P0.src[k].n); this.ways.to(this.party.goal); this.ways.all();
-    for (const c of this.cars) if (c.e.bot && !c.e.remote) this.helper(c); this.warm(); this.gv = new PartyView(this); this.aimT = 0;
+    for (const c of this.cars) if (c.e.bot && !c.e.remote) this.helper(c); this.warm(); this.gv = new PartyView(this, this.tex_); this.aimT = 0;
   }
   helper(o) { o.bot = o.c.mate = new Mate(o.c, this.party, this.ways, this.o.seed || 1, o.e.skill ?? .7); }
   enter(e, i) { const b = e.bot; e.bot = 0; const o = super.enter(e, i); e.bot = b; return o; }

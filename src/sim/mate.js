@@ -3,9 +3,11 @@ import { V, add, sub, dot, len, clamp, rng } from './math.js'; import { HOME, CA
 const hd = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 // the ways through the room, worked out a bite at a time and kept
 export class Ways {
-  constructor(G) { this.G = G; this.F = new Map(); this.q = []; }
-  to(node) { if (Array.isArray(node)) { node.key ??= 'g' + node.join(); } const key = node.key ?? node; let f = this.F.get(key); if (!f) { f = { D: null, g: this.G.fieldBit(node) }; this.F.set(key, f); this.q.push(f); if (this.F.size > 40) { for (const k of this.F.keys()) if (typeof k === 'number') { this.F.delete(k); break; } } } return f.D; }
-  tick() { const f = this.q[0]; if (!f) return; const r = f.g.next(); if (r.done) { f.D = r.value; f.g = null; this.q.shift(); } }
+  constructor(G) { this.G = G; this.ver = G.ver; this.F = new Map(); this.q = []; }
+  to(node) { if (Array.isArray(node)) { node.key ??= 'g' + node.join(); } const key = node.key ?? node; let f = this.F.get(key); if (!f) { f = { D: null, n: node, g: this.G.fieldBit(node) }; this.F.set(key, f); this.q.push(f); if (this.F.size > 40) { for (const k of this.F.keys()) if (typeof k === 'number') { this.F.delete(k); break; } } } return f.D; }
+  // the room has changed: every way is worked out anew, and the old one holds until then
+  renew() { this.ver = this.G.ver; this.q = []; for (const [, f] of this.F) { f.g = this.G.fieldBit(f.n); this.q.push(f); } }
+  tick() { if (this.G.ver !== this.ver) this.renew(); const f = this.q[0]; if (!f) return; const r = f.g.next(); if (r.done) { f.D = r.value; f.g = null; this.q.shift(); } }
   all() { while (this.q.length) this.tick(); }
 }
 export class Mate {
