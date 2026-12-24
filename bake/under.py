@@ -75,17 +75,17 @@ s.meta['shafts']=[[GX,-GY,PZ]]
 s.tube([(PX1-1.4,150,0),(PX1-1.4,150,PZ)],.8,'iron',res=8); s.tube([(PX0+16,PY1-1.2,0),(PX0+16,PY1-1.2,PZ)],1.6,'iron',res=8); [s.cyl((PX0+16,PY1-1.2,z),2.1,1.6,'iron','Z',None,16,.1) for z in(12,50,88)]
 for q in range(26): z=6+q*5; s.tube([(PX1-.2,96,z),(PX1-3,96,z),(PX1-3,105,z),(PX1-.2,105,z)],.38,'iron',res=6)     # rungs for people
 # ---- the brick tunnel
-it=I_('tun'); it=[it[0]-1]+it+[it[-1]+1]; hull(it,lambda w:arch_(TW,TS),'sewer'); s.sweep(it,lambda w:[(-TW-.2,0),(TW+.2,0)],'pool','tile',False,lm='floor')
-for sg in(1,-1): s.sweep(it,lambda w:[(sg*TW,1.6),(sg*(TW-1.7),1.5),(sg*(TW-1.9),1.1),(sg*(TW-1.9),-.2)][::sg],'concr','prop',False)      # a narrow ledge on either side
-for q in range(24,len(it)-14,34): s.sweep(it[q:q+4],lambda w:arch_(TW-.02,TS)[::-1]+arch_(TW-.75,TS),'sewerd',None,True)
+it=I_('tun'); it=[i for i in range(it[0]-8,it[-1]+9) if X1-.8<s.P[i][0]<PX0+.8]; hull(it,lambda w:arch_(TW,TS),'sewer'); s.sweep(it,lambda w:[(-TW-.2,0),(TW+.2,0)],'pool','tile',False,lm='floor')
+for sg in(1,-1): s.sweep(it,lambda w:[(sg*TW,1.6),(sg*(TW-1.7),1.5),(sg*(TW-1.9),1.1),(sg*(TW-1.9),-.2)][::-sg],'concr','prop',False)      # a narrow ledge on either side
+for q in range(24,len(it)-14,34): s.sweep(it[q:q+4],lambda w:arch_(TW-.02,TS)+arch_(TW-.75,TS)[::-1],'sewerd',None,True)
 at_=lambda f:(lambda i:(s.P[i],s.T[i],s.R[i]))(it[int(f*(len(it)-1))])
 def on(f,side_,z):      # a point on the tunnel's wall, and which way that wall looks
     p,t,q=at_(f); return (p[0]+q[0]*side_*(TW-.1),p[1]+q[1]*side_*(TW-.1),z),math.atan2(-q[1]*side_,-q[0]*side_)
 for k,f,sd,z,w in(('arrow',.075,1,8.4,11),('drops',.235,-1,7.6,13),('monster',.60,1,8.0,24),('arrow',.885,-1,8.4,11)): c,a=on(f,sd,z); chalk(k,c,None,w,a)
 p,t,q=at_(.035); tea(p[0]+q[0]*-7.5,p[1]+q[1]*-7.5,0,1.15,True,2200)
-p,t,q=at_(.42); boat_(p[0]+q[0]*7,p[1]+q[1]*7,.9,1.,e=2200)
-p,t,q=at_(.72); tea(p[0]+q[0]*9.2,p[1]+q[1]*9.2,1.55,.9)
-p,t,q=at_(.985); boat_(p[0]-q[0]*6.5,p[1]-q[1]*6.5,2.4,1.1)
+p,t,q=at_(.42); boat_(p[0]+q[0]*5,p[1]+q[1]*5,.9,1.,e=2200)
+p,t,q=at_(.72); tea(p[0]+q[0]*11.05,p[1]+q[1]*11.05,1.56,.85)
+p,t,q=at_(.985); boat_(p[0]-q[0]*4.8,p[1]-q[1]*4.8,2.4,1.1)
 # ---- the hall
 flatp(s,X0,X1,Y0,Y1,0,'pool','floor','tile',40)
 fx=lambda X:SP_+(ZT-SP_)*np.sqrt(np.clip(1-((((X-X0)%BX)-BX/2)/(BX/2))**2,0,1)); fy=lambda Y:SP_+(ZT-SP_)*np.sqrt(np.clip(1-((((Y-Y0)%BY)-BY/2)/(BY/2))**2,0,1))
@@ -132,12 +132,12 @@ chalk('cake',(X0+.1,CY+12,22),(1,0),24); chalk('home',(CX-14,Y1-.1,21),(0,-1),20
 s.box((CX+16,CY+34,CZ+1.4),(15,9,2.8),'steel','prop',.6); s.box((CX+16,CY+34,CZ+2.6),(13.6,7.8,1.2),'cushion',None,.5); s.box((CX+20.5,CY+34,CZ+3.4),(3.4,6.6,1.5),'cream',None,.6)
 for z_,q in((.4,3.),(4.6,3.)): s.cyl((CX-28,CY+18,CZ+z_),q,.8,'pine','Z','prop',26,.15)
 s.cyl((CX-28,CY+18,CZ+2.5),1.9,3.6,'xblue','Z','prop',22,.1); s.lathe((CX-28,CY+18,CZ+5),[(0,.1),(1.1,.1),(1.4,1.5),(1.3,1.5),(1.0,.3),(0,.3)],'cream',None,20)
-light('AREA',(0,0,52),30000,(.24,.36,.80),300,(0,0,0))      # hardly anything: what an eye makes out when every light is out
+light("AREA",(0,0,52),110000,(.24,.36,.80),300,(0,0,0))      # hardly anything: what an eye makes out when every light is out
 # ---- the wheel that opens the gate stands in the bay next to the pipe (the page has the wheel and the gate): a round floor of iron
 WX,WY=-200,-28; s.cyl((WX,WY,.5),25,1.0,'iron','Z','tile',48,.3); s.skirt((WX,WY),(50,50),.9,0,'tile') if False else None; s.lathe((WX,WY,0),[(27.5,.0),(25.2,1.0)],'concr','tile',48); s.cyl((WX,WY,2),4.2,3,'concr','Z','prop',28,.4); s.meta['wheel']=[WX,1.0,-WY]; tea(WX-34,WY+31,0,1.1,True,4600); tea(X0+7,-88,0,1.15,True,5200); tea(X0+8,-138,0,1.0,True,5200); tea(-168,-54,0,1.,False,4200)
 [s.box((X0+2.4,-112+q*19.4,24),(3.2,3.4,48),'iron','prop',.3) for q in(1,-1)]; s.box((X0+2.8,-112,49),(4.4,44,4),'iron',None,.3)     # what the gate runs in
 # ---- tea lights on the water, and what the rain has carried down here
-for x,y,rz,k in((196,-84,.4,1.),(118,-128,2.2,1.1),(66,-30,-.5,1.),(-22,28,.9,1.05),(-104,-60,1.7,1.),(30,128,-.2,1.),(196,100,2.6,1.),(-152,-84,.6,1.05),(128,44,1.9,1.),(-92,112,-1.1,1.),(-60,-140,2.0,1.)): boat_(x,y,rz,k,e=4600)
+for x,y,rz,k in((196,-84,.4,1.),(118,-128,2.2,1.1),(66,-30,-.5,1.),(-22,28,.9,1.05),(-104,-60,1.7,1.),(30,128,-.2,1.),(196,100,2.6,1.),(-152,-84,.6,1.05),(128,44,1.9,1.),(-92,112,-1.1,1.),(-60,-140,2.0,1.)): boat_(x,y,rz,k,e=15000)
 for x,y,rz,k in((214,-20,1.2,.9),(150,140,.2,.8),(-20,-100,.8,.8),(-116,150,.3,.85)): boat_(x,y,rz,k,e=0)
 for x,y,k in((210,-150,'can'),(-70,-60,'ball'),(40,60,'cork'),(86,-90,'ball'),(-108,20,'cork'),(154,20,'cork'),(20,-150,'can'),(-130,-150,'ball')): s.prop(k,x,y,0,r.uniform(0,6))
 lost(s,(PX[4]-5.1,PY[0]+.4,13),math.pi,8); lost(s,(PX[1]+.3,PY[2]-5.1,14),-math.pi/2,8)
@@ -160,8 +160,8 @@ VC=(WARMX,(SY0+SY1)/2+2); lampm(s,'hearth','#ff7a30',2.2,1.4); s.box((*VC,.86),(
 LZ=66; s.box((WARMX,SY1-6.5,LZ-1.4),(54,13,2.8),'concr','tile',.4); s.meta['shelf']=[WARMX,LZ,-(SY1-7)]; tea(WARMX-19,SY1-7,LZ,1.1,True,1700)
 [s.box((SX0+2+q*4.2,(SY0+SY1)/2,SZ+1),(1.6,54,2),'iron',None,0,lm='far') for q in range(13)]; light('AREA',(WARMX,(SY0+SY1)/2,SZ+12),36000,(.40,.46,.80),40,(WARMX,(SY0+SY1)/2,0))
 # ---- the long pipe out: rings of concrete, a dark line where the water runs, and the mouths of others that join
-ip=I_('pipe'); ip=[ip[0]]+ip; pipe(s,ip,16,'ringc',lm='far'); s.sweep(ip,lambda w:[(-3.4,.36),(3.4,.36)],'poolp',None,False,lm='far'); [s.sweep(ip,lambda w:[(q*3.4,.37),(q*5.2,.86)][::int(-q)],'slime',None,False,lm='far') for q in(1,-1)]; a=np.linspace(-math.pi/2,1.5*math.pi,30,endpoint=False)
-for q in range(30,len(ip)-3,60): s.sweep(ip[q:q+3],lambda w:[(15.96*math.cos(t),16+15.96*math.sin(t)-.12) for t in a[::-1]]+[(15.5*math.cos(t),16+15.5*math.sin(t)-.12) for t in a],'concr',None,True,lm='far')
+ip=I_('pipe'); ip=[i for i in range(ip[0]-12,ip[-1]+1) if s.P[i][0]<X0+.6]; pipe(s,ip,16,'ringc',lm='far'); s.sweep(ip,lambda w:[(-3.4,.36),(3.4,.36)],'poolp',None,False,lm='far'); [s.sweep(ip,lambda w:[(q*3.4,.37),(q*5.2,.86)][::int(q)],'slime',None,False,lm='far') for q in(1,-1)]; a=np.linspace(-math.pi/2,1.5*math.pi,30,endpoint=False)
+for q in range(30,len(ip)-3,60): s.sweep(ip[q:q+3],lambda w:[(15.84*math.cos(t),16+15.84*math.sin(t)-.12) for t in a[::-1]]+[(15.5*math.cos(t),16+15.5*math.sin(t)-.12) for t in a],'concr',None,True,lm='far')
 S0=s.L[ip[0]]; pl=lambda d:min(ip,key=lambda i:abs(s.L[i]-S0-d))
 for d in(150,330,520,700):      # a lamp in a cage here and there, long gone out but for these
     p=s.P[pl(d)]; q=s.R[pl(d)]; u=s.U[pl(d)]; sg=1 if int(d)%4 else -1; c=p+q*sg*12.4+u*24.6; lampm(s,'cage','#ffab4a',8,5); ball(s,tuple(c),1.2,'cage',n=12,lm='none'); s.glow(tuple(c),'#ffab4a',1.4,.8); light('POINT',tuple(p+q*sg*10+u*22),2600,(1.,.60,.24),1.)

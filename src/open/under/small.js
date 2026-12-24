@@ -1,5 +1,5 @@
 // Small things of the storm drain that are made by the page: the wax on the leak, the friend cut out of cardboard, and the little key on the teddy's ribbon.
-import * as T from 'three'; import { Thing } from '../../tale/props.js'; import { V } from '../../tale/stage.js';
+import * as T from 'three'; import { Thing } from '../../tale/props.js'; import { V, clamp } from '../../tale/stage.js'; import { brolly } from '../square/bits.js';
 const Cy = T.CylinderGeometry, Sp = T.SphereGeometry, WAX = '#f3e9d6', RED = '#c4281d';
 export class Wax {   // sits on the crocodile, more of it with every drop
   constructor(S, c) { this.c = c; this.k = 0; this.to = 0; this.t = new Thing(S.core, S.sess.rv, [[new Sp(1, 20, 12, 0, 6.2832, 0, 1.5708).scale(1.0, .42, .92), WAX, .32], [new Sp(.55, 16, 10, 0, 6.2832, 0, 1.5708).scale(1, .8, 1).translate(.34, .18, .30), RED, .32], [new Sp(.5, 16, 10, 0, 6.2832, 0, 1.5708).scale(1, .7, 1).translate(-.5, .12, -.42), WAX, .32], [new T.CapsuleGeometry(.16, .9, 4, 10).rotateX(1.1).translate(.1, -.16, 1.0), WAX, .32]], 0, -90, 0, 0, { lift: 1 }); this.d = new Thing(S.core, S.sess.rv, [[new Sp(.17, 12, 10).scale(1, 1.35, 1), WAX, .3]], 0, -90, 0, 0); this.d.m.visible = false; this.tick(0); }
@@ -17,4 +17,10 @@ export class Doll {
   on(fn) { this.fn = fn; this.t.m.visible = true; this.tick(); } off() { this.fn = null; this.t.m.visible = false; }
   tick() { if (!this.fn) return; const [p, q] = this.fn(), m = this.t.m; m.position.copy(p); m.quaternion.copy(q); this.t.light(); }
   dispose() { this.t.dispose(); }
+}
+// a paper umbrella over your roof. k: how far it is open, to: how far it should be
+export class Brolly {
+  constructor(S) { this.S = S; this.k = this.to = 0; this.t = [0, .5, 1].map(k => { const t = new Thing(S.core, S.sess.rv, brolly(k), 0, -60, 0, 0, { lift: 4 }); t.m.visible = false; return t; }); }
+  tick(dt) { this.k = clamp(this.k + Math.sign(this.to - this.k) * dt * 4.5, 0, 1); if (Math.abs(this.to - this.k) < dt * 4.5) this.k = this.to; const v = this.S.sess.me.v, n = this.k <= 0 ? -1 : this.k < .4 ? 0 : this.k < .8 ? 1 : 2; this.t.forEach((t, i) => { t.m.visible = i === n && v.obj.visible; }); if (n < 0) return; const m = this.t[n].m; m.position.copy(v.obj.position).addScaledVector(v.u, v.d.roof - .1).addScaledVector(v.f, -1.25); m.quaternion.copy(v.obj.quaternion); m.scale.setScalar(.92 + .08 * Math.sin(this.k * 9) * (1 - this.k)); this.t[n].light(); }
+  dispose() { for (const t of this.t) t.dispose(); }
 }
