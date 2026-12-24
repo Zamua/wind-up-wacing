@@ -11,6 +11,7 @@ Cars are characters: Captain, Biscuit, Midnight, Picnic, Dozer, Sundae, Zip, Nic
 ## Powerups
 Closed clown jack-in-the-boxes stand outside the track, wind up and spring open; the clown arcs out and holds a striped present over the middle of the road. Some boxes are twins. A present stays out until a car takes it, never on a timer; then the clown folds away and winds again. How long depends on who took it: 3 to 6 s when most of the field has yet to pass, about 10 s after the last ones, or only the leaders would find any (`SHUT`). Everything comes from clowns.
 One gift at a time: a car that holds one drives through and the present stays for the next. What is inside goes by place (`ITEMS` in `src/sim/gifts.js`): balloon, three balloons, rubber band, magnet, express train (the last places), marbles, sock, robot vacuum (goes for the leader), soap bubble.
+The rubber band needs a car within 45 units ahead. With nobody there it still gets used up, but gives no push at all (asked for by the user). Computer drivers wait for a car.
 - `src/sim/gifts.js` rules, `src/gfx/gifts.js` drawing, `src/giftsound.js` sounds, `src/gfx/toys.js` models, `public/img/gifts.webp` icons in the order of `GIFTS`. None in free run. A lap with a push is no record.
 - Places: `src/spots.json`, per room `[s, side]`, side 0 = twins. Keep 2 units free behind a box: it hops aside for a car that runs wide. Check with `SPOTS=1 node dev/spots.mjs`, then `node dev/fit.mjs`.
 - Whatever hurts a car sets `c.hurt`; whatever drives it instead of the player is `c.ride`, with `by` for who steps it.

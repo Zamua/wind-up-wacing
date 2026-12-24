@@ -99,6 +99,7 @@ export const ui = {
   told(d, S) {
     const k = d.k, who = o => o ? o.e.name : 'the next car';
     if (k === 'nope') { this.jolt('shake'); gsfx('nope'); this.sub(d.item === 'vacuum' ? 'You are first. It would come for you' : 'Nobody near enough', 1.8); }
+    if (k === 'missed') { this.jolt('shake'); this.sub('Nobody near enough. That one is wasted', 2); }
     if (k === 'sockto') this.sub(`A sock for ${who(d.who)}`, 1.8); if (k === 'vacgo') this.sub(`The vacuum is after ${who(S.rank.find(o => !o.done && o !== S.me))}`, 2.2); if (k === 'eaten') this.sub(`The vacuum got ${who(d.who)}`, 2.4);
     const big = { saved: 'Saved!', slip: 'Marbles!', sock: 'A sock!', hunted: 'Vacuum behind you!', gulp: 'Gulp!' }[k]; if (big) this.call(big, 'stay md'); if (k === 'sock' && !save.seen.shake) { save.seen.shake = 1; keep(); this.sub('Steer left and right to shake it off', 3.4); }
   },

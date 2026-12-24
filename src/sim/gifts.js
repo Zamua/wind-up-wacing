@@ -76,7 +76,7 @@ export class Gifts {
   do_use([, i, k, d], far) {
     const c = this.car(i); if (!c) return; const mine = !c.remote; if (c.gift) { c.gift.n--; c.gift.at = this.t + .35; if (c.gift.n < 1) c.gift = null; }
     if (k === 'balloon' || k === 'balloon3') { c.puff = 1.5; c.puffs = (c.puffs || 0) + 1; if (mine) { c.boost = 1.5; c.boostK = 1.3; c.push(mul(c.f, 8)); c.helped = true; } }
-    if (k === 'bubble') c.bubble = FLOAT; if (k === 'magnet' || k === 'band') { c.pull = { k, to: d, t: 0 }; if (mine) c.helped = true; if (k === 'magnet') { const o = this.car(d); if (o) o.held = 2.6; } }
+    if (k === 'bubble') c.bubble = FLOAT; if (k === 'magnet' || k === 'band') { c.pull = { k, to: d, t: 0 }; if (mine && (k === 'magnet' || d >= 0)) c.helped = true; if (k === 'magnet') { const o = this.car(d); if (o) o.held = 2.6; } }
     if (k === 'sock') { const o = this.car(d), gap = o ? o.prog - c.prog : 40; this.things.push({ k, by: i, to: d, t: 0, T: clamp(Math.abs(gap) / 62, .45, 2.4), s: c.prog, lat: c.lat }); }
     if (k === 'marbles') this.spill(c, d); if (k === 'vacuum') this.things.push({ k, id: d[1], by: i, prog: d[0], lat: c.lat, v: 40, ph: 'hunt', to: -1, t: 0, y: 0 });
     if (k === 'train') { this.board(c, 'train'); if (mine) c.helped = true; }
@@ -151,10 +151,10 @@ export class Gifts {
       if (ds < front * .55 && this.t - (c.shoved || -9) > 1.5) { c.shoved = this.t; const saved = c.bubble > 0 && spin ? 1 : 0; this.emit('hit', c.id, k === 'train' ? 'train' : 'push', by, saved); if (!saved) this.knock(c, g, spin, 13); }
     }
   }
-  // ---- magnet and rubber band
+  // ---- magnet and rubber band. A band with nobody to catch (or whose car got away) gives no push at all: it is wasted
   haul(c, dt) {
-    const o = c.pull; o.t += dt; const j = this.car(o.to), T = this.w.track, end = o.k === 'band' ? 1.25 : 2.8; o.gap = j && j.p ? j.prog - c.prog : 30; const near = j && !j.ride && !j.done; if (c.remote) { if (o.t > end + .1 || near && o.gap < (o.k === 'band' ? 3.4 : -1)) { c.pull = null; } return; }
-    let cv = .004; for (let k = 2; k < 30; k += 4) cv = Math.max(cv, Math.abs(T.C[T.idx(c.s + k)])); const most = Math.sqrt(66 / cv), t = T.T[c.idx], v = c.speed, i = Math.sign(c.lat - (near ? j.lat : 0)) || 1; if (o.k === 'band') { const k = sat((o.t - .22) / .7), fast = Math.min(most, near ? j.speed + 26 : 56); if (o.t > .22 && v < fast && c.ground) c.push(mul(t, (18 + 62 * k) * dt)); if (near && o.gap < 13 && Math.abs(c.lat - j.lat) < 2.3) c.push(mul(T.R[c.idx], i * 26 * dt)); if (o.t > end || near && o.gap < 3.4) { c.pull = null; c.boost = Math.max(c.boost, near ? 1.15 : .7); c.boostK = 1.25; c.push(mul(c.f, near ? 8 : 5)); this.ev.push(['twang', c.id]); c.events.push(['boost', 3]); } }
+    const o = c.pull; o.t += dt; const j = this.car(o.to), T = this.w.track, end = o.k === 'band' ? o.to < 0 ? .85 : 1.25 : 2.8; o.gap = j && j.p ? j.prog - c.prog : 30; const near = j && !j.ride && !j.done; if (o.idle = o.k === 'band' && !near) { if (o.t > end) { c.pull = null; this.ev.push(['slack', c.id]); } return; } if (c.remote) { if (o.t > end + .1 || near && o.gap < (o.k === 'band' ? 3.4 : -1)) { c.pull = null; } return; }
+    let cv = .004; for (let k = 2; k < 30; k += 4) cv = Math.max(cv, Math.abs(T.C[T.idx(c.s + k)])); const most = Math.sqrt(66 / cv), t = T.T[c.idx], v = c.speed, i = Math.sign(c.lat - (near ? j.lat : 0)) || 1; if (o.k === 'band') { const k = sat((o.t - .22) / .7), fast = Math.min(most, j.speed + 26); if (o.t > .22 && v < fast && c.ground) c.push(mul(t, (18 + 62 * k) * dt)); if (o.gap < 13 && Math.abs(c.lat - j.lat) < 2.3) c.push(mul(T.R[c.idx], i * 26 * dt)); if (o.t > end || o.gap < 3.4) { c.pull = null; c.boost = Math.max(c.boost, 1.15); c.boostK = 1.25; c.push(mul(c.f, 8)); this.ev.push(['twang', c.id]); c.events.push(['boost', 3]); } }
     else { if (near && o.gap > 5.2 && v < Math.min(most, j.speed + clamp(o.gap * .55, 7, 32)) && c.ground) c.push(mul(t, 44 * dt)); else if (!near && v < Math.min(most, 54) && c.ground) c.push(mul(t, 24 * dt)); if (o.t > end || near && o.gap < 1) c.pull = null; }
   }
   // ---- before every step of the world
@@ -166,7 +166,7 @@ export class Gifts {
       if (c.done && c.gift) c.gift = null; if (this.still && c.pull) c.pull = null; if (c.puff > 0) c.puff -= dt; if (c.bubble > 0 && (c.bubble -= dt) <= 0) { c.bubble = 0; this.ev.push(['pop', c.id]); } if (c.dusty > 0) c.dusty -= dt; if (c.held > 0) c.held -= dt; if (c.pull) this.haul(c, dt); if (c.ride && c.remote) { const o = c.ride; o.t += dt; o.lat = c.lat; o.prog = c.prog; if (o.t > RIDE_T + 7) this.leave(c); }
       if (c.ride && c.ride.k === 'train' && c.p) { const e = this.engine(c, c.ride.e || (c.ride.e = {})); c.ride.plow.setNextKinematicTranslation(e.p); c.ride.plow.setNextKinematicRotation(basis(e.t, e.u)); this.shove(c.prog, c.lat, 3, 22, 1.35, 'train', -1, .5, c.id); }
       if (c.remote) { if (c.sock > 0) c.sock = Math.max(.05, c.sock - dt); if (c.sock > 0 && (c.sockT += dt) > BLIND + 1) c.sock = 0; continue; }
-      if (c.hurt > 0) c.hurt -= dt; c.pace = (c.held > 0 ? .86 : 1) * (c.pull ? 1.35 : 1); if (c.held > 0 && c.speed > 14) c.push(mul(c.f, -5 * dt)); this.grab(c);
+      if (c.hurt > 0) c.hurt -= dt; c.pace = (c.held > 0 ? .86 : 1) * (c.pull && !c.pull.idle ? 1.35 : 1); if (c.held > 0 && c.speed > 14) c.push(mul(c.f, -5 * dt)); this.grab(c);
       if (c.sock > 0) { const s = c.input.steer; c.sock -= dt; c.sockT += dt; if (c.ai) { c.input.steer = clamp(s + Math.sin(this.t * 5 + c.id * 2) * .42, -1, 1); if (c.speed > 30) c.input.gas = 0; c.sock -= dt * .3; } else if (c.sockT > .5) c.sock -= Math.abs(s - (c.wag ?? s)) * .33; c.wag = s; if (c.sock <= 0) { c.sock = 0; this.emit('off', c.id, 'sock'); } }
       if (c.ai && c.gift) this.plan(c, dt);
     }
@@ -176,7 +176,7 @@ export class Gifts {
   // ---- the other drivers
   plan(c, dt) {
     const g = c.gift, T = this.w.track; if (!this.ready(c)) { g.w = undefined; return; } if (g.w === undefined) { g.w = .5 + this.r() * 3.5; g.age = 0; } g.age += dt; if ((g.w -= dt) > 0 && !(g.k === 'bubble' && this.things.some(o => o.to === c.id && (o.k === 'sock' || o.gap < 24)))) return; if (c.limp > 0 || c.ground < 3) return; let ok = true; const st = i => T.St[T.idx(c.s + i)];
-    if (g.k === 'balloon' || g.k === 'balloon3' || g.k === 'band') { const far = g.k === 'band' ? 45 : 75; for (let i = 0; i < far; i += 5) if (Math.abs(T.C[T.idx(c.s + i)]) > (i < 40 ? .022 : .034) || ['air', 'loop', 'bowl'].includes(st(i))) ok = false; if (g.age > 14) { ok = true; for (let i = 0; i < 40; i += 5) if (Math.abs(T.C[T.idx(c.s + i)]) > .03 || ['air', 'loop', 'bowl'].includes(st(i))) ok = false; } } if (REACH[g.k] && !this.ahead(c, REACH[g.k] * .8) && g.age < 16) ok = false; if (g.k === 'bubble' && g.age < 9) ok = false;
+    if (g.k === 'balloon' || g.k === 'balloon3' || g.k === 'band') { const far = g.k === 'band' ? 45 : 75; for (let i = 0; i < far; i += 5) if (Math.abs(T.C[T.idx(c.s + i)]) > (i < 40 ? .022 : .034) || ['air', 'loop', 'bowl'].includes(st(i))) ok = false; if (g.age > 14) { ok = true; for (let i = 0; i < 40; i += 5) if (Math.abs(T.C[T.idx(c.s + i)]) > .03 || ['air', 'loop', 'bowl'].includes(st(i))) ok = false; } } if (REACH[g.k] && !this.ahead(c, REACH[g.k] * .8) && (g.k === 'band' || g.age < 16)) ok = false; if (g.k === 'bubble' && g.age < 9) ok = false;
     if (g.k === 'marbles') { const i = this.rank.indexOf(c), b = this.rank[i + 1]; ok = !!b && c.prog - b.prog < 32 && c.prog - b.prog > 6 || g.age > 18; if (st(0) === 'air' || st(0) === 'loop') ok = false; } if (g.k === 'train' && !this.easy(c.prog)) ok = false; if (ok && this.use(c)) g.w = g.k === 'balloon3' ? 1.6 + this.r() * 2 : 1; else g.w = .2;
   }
   // where a driver would like to be: at an open present, and not among the marbles. at: the place on the racing line, now: how far off it they want to be
