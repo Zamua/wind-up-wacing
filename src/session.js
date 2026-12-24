@@ -88,7 +88,7 @@ export class Session {
   // ---- the hall light. Toys must not be seen moving.
   hallAt(t) { this.hallT = t; this.hallP = 0; }
   hallSim(dt) {
-    if (!this.hallT) { this.hall = this.still = 0; return; } const t = this.clock - this.hallT, S = [[0, 'step', .35], [.55, 'step', .5], [1.1, 'step', .7], [1.65, 'step', .9], [2.1, 'creak', .8], [2.5, 'switch', 1], [6.6, 'switch', 1], [7.2, 'step', .6], [7.8, 'step', .4], [8.4, 'step', .25]]; while (this.hallP < S.length && t > S[this.hallP][0]) { const [, n, v] = S[this.hallP++]; const d = this.J.meta.door; sfx(n, { v, pan: d ? this.near(new T.Vector3(...d)).pan : 0, wet: .5 }); if (this.hallP === 1) this.say('hush'); if (n === 'switch' && this.hallP > 6) this.say('dark'); }
+    if (!this.hallT) { this.hall = this.still = 0; return; } const t = this.clock + this.skew - this.hallT, S = [[0, 'step', .35], [.55, 'step', .5], [1.1, 'step', .7], [1.65, 'step', .9], [2.1, 'creak', .8], [2.5, 'switch', 1], [6.6, 'switch', 1], [7.2, 'step', .6], [7.8, 'step', .4], [8.4, 'step', .25]]; while (this.hallP < S.length && t > S[this.hallP][0]) { const [, n, v] = S[this.hallP++]; const d = this.J.meta.door; sfx(n, { v, pan: d ? this.near(new T.Vector3(...d)).pan : 0, wet: .5 }); if (this.hallP === 1) this.say('hush'); if (n === 'switch' && this.hallP > 6) this.say('dark'); }
     const on = t > 2.5 && t < 6.6; this.hall += ((on ? 1 : 0) - this.hall) * (1 - Math.exp(-dt * (on ? 16 : 22))); if (this.hall < .002) this.hall = 0; this.still = t < 6.6 ? on ? 2 : 1 : 0;
     this.hallSafe = t > 1.6 && t < 6.7 ? o => o.e.bot && o.lit && t > this.nerve(o) : null;
     if (on && this.me && this.me.lit && this.told !== this.hallT) { this.told = this.hallT; this.say('lit'); }
