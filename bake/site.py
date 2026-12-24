@@ -9,7 +9,7 @@ X0,X1,Y0,Y1=-1100,1100,-675,675; KH=6.; BED=-53.; WATER=-52.3
 s=Room('site',(X0,X1,Y0,Y1,420)); r=s.rng; A=s.ART; MOON=Vector((-.60,.62,.46)).normalized(); s.meta.update(base=BED-1,zs=[-49,-22,1.4,8,16,36,84,150,226],baseSurf='tile',probes=(104,62),far=3700)
 hour(s,MOON,'#141f42','#2c3c6a','#50689f',.66,.8,3); moon(s,0,tuple(-MOON),5.6,(.50,.68,1.))
 # ---- materials: those of the other places where there is one
-M('asphalt','tarmac','#c9ccd4',.55,0,60,'#4b4e54',surf='tile'); M('slabs','slabs','#e6e2da',.6,0,74,'#a29c90',surf='tile'); M('kerb','concrete','#e6dfd0',.8,0,60,'#a8a295'); M('earth','stone','#d2a279',1,0,46,'#7d5e44',surf='rug'); M('gravel','soil','#f4efe2',1,0,16,'#7d776c',surf='rug'); M('lawn','lawn','#cfe29a',1,0,46,'#5c7a30',surf='grass'); M('wetroad','tarmac','#6c7078',.12,0,60,'#2c2e32'); M('puddle','plain','#4a5a70',.03,0,16,'#28323e')
+M('asphalt','tarmac','#c9ccd4',.55,0,60,'#4b4e54',surf='tile'); M('slabs','slabs','#e6e2da',.6,0,74,'#a29c90',surf='tile'); M('kerb','concrete','#e6dfd0',.8,0,60,'#a8a295'); M('earth','stone','#d2a279',1,0,46,'#7d5e44',surf='rug'); M('sandp','concrete','#ffdfa4',1,0,14,'#c3a875',surf='rug'); M('gravel','soil','#f4efe2',1,0,16,'#7d776c',surf='rug'); M('lawn','lawn','#cfe29a',1,0,46,'#5c7a30',surf='grass'); M('wetroad','tarmac','#6c7078',.12,0,60,'#2c2e32'); M('puddle','plain','#4a5a70',.03,0,16,'#28323e')
 M('block','concrete','#d9d2c4',.85,0,34,'#a39c90'); M('bkN','brick','#e0a08a',.9,0,30,'#8a4a34'); M('bkM','brick','#c99a86',.95,0,30,'#74483a'); M('mortar','concrete','#cfc8ba',.95,0,20,'#a8a094'); M('fresh','concrete','#9aa0a0',.16,0,60,'#6d7272',surf='cloth'); M('plank','wood','#d9b483',.75,0,34,'#a98a5c',surf='wood'); M('plankd','wood','#a88660',.8,0,34,'#80664a',surf='wood'); M('board','wood','#b98d5c',.85,0,40,'#8a6a46'); M('galv','plain','#a9b1b6',.4,.7,16); M('rust','paint','#8a4a2a',.85,.2,20)
 M('net','plastic','#ee6418',.5,0,30); M('digger','paint','#e8a92a',.35,0,30,'#c98f24'); M('cone','plastic','#ee6418',.4,0,30); M('hydr','plastic','#c4281e',.22,0,30); M('chutey','plastic','#e8b22e',.22,0,40,'#d9a42a',surf='plastic'); M('blueb','plastic','#2f6fae',.3,0,30); M('tarp','fabric','#3d6fa8',.6,0,18); M('hut','paint','#4a7a86',.5,0,34); M('hutw','paint','#e6e0cf',.5,0,34); M('trim','paint','#f6f1e4',.5,0,40); M('barkt','wood','#8a6d54',1,0,16,'#6d543e',ns=2.2); M('hedg','paint','#46622c',1,0,14,'#3c5a28'); M('hedg2','paint','#6b8a3a',.7,0,14)
 M('ly0','paint','#e8b030',.62,0,14); M('ly1','paint','#d98f26',.62,0,14); M('lg0','paint','#7f9f3a',.62,0,14); M('lg1','paint','#5f8a30',.62,0,14); M('aut0','paint','#d2561a',.62,0,14); M('aut1','paint','#e39230',.62,0,14); M('aut2','paint','#a8341c',.62,0,14); M('stones','stone','#cfc9bd',.85,0,20,'#8c867c'); M('stonew','stone','#8f8d88',.35,0,20,'#5c5a56'); M('foam_','plain','#cfe0e8',.4,0,16); M('reed','paint','#8a8a48',.8,0,14)
@@ -31,7 +31,7 @@ def gz(x,y):
     x,y=np.asarray(x,float),np.asarray(y,float); c=XC(y); bed=BED+.35*np.sin(x*.21+y*.1)*np.sin(y*.17); wy=ss(-345,-285,y)*ss(-55,-115,y); foot=c-62; steep=ss(foot-40,foot,x); gentle=ss(-385,foot+18,x)**1.0; k=steep*(1-wy)+gentle*wy; k=np.where(x>c,1,k)
     fe=c+62+(52-(c+62))*ss(-330,-285,y)*ss(-70,-115,y); e=ss(fe,fe+34,x); top=np.where(x<c,yard(x,y),KH); return np.where(x>c,BED+(KH-BED)*e+(bed-BED)*(1-e),top+(bed-top)*k)
 def patch(X,Y,m,col,cut=None): return s.sheet(X,Y,gz(X,Y),m,col,'floor',0,cut)
-xs,ys=np.linspace(-1060,-380,69),np.linspace(-345,405,76); patch(*np.meshgrid(xs,ys,indexing='ij'),'earth','rug')
+xs,ys=np.linspace(-1060,-380,69),np.linspace(-345,405,76); patch(*np.meshgrid(xs,ys,indexing='ij'),'earth','rug',cut=lambda x,y:math.hypot(x-HEAPS[2][0],y-HEAPS[2][1])<HEAPS[2][2]*.82)   # the sand lies on nothing else
 D_=np.r_[np.linspace(0,1,14)]; yy=np.linspace(Y0,412,78); rows=[]
 for y in yy: c=float(XC(y)); fe=float(c+62+(52-(c+62))*ss(-330,-285,y)*ss(-70,-115,y)); rows.append(np.r_[np.linspace(-380,c-106,15),c-102,c-94,c-86,c-78,c-70,c-62])
 X=np.array(rows).T; Y=np.broadcast_to(yy,X.shape); patch(X,Y,'earth','rug')
@@ -61,7 +61,7 @@ for i in range(74):
     stone(x,y,R_,None,'stonew' if qs.rand()<.5 else 'stones')
 for i in range(12):
     y=qs.uniform(-60,390); stone(float(XC(y))+qs.uniform(-34,34),y,qs.uniform(4,9),None,'stonew')
-for x,y,R_ in((-160,-330,16),(-190,-352,12),(-150,-58,17),(-205,-40,12),(-250,-52,10)): stone(x,y,R_)
+for x,y,R_ in((-160,-330,16),(-190,-352,12),(-176,-70,15),(-205,-40,12),(-250,-52,10)): stone(x,y,R_)
 def tuft(x,y,n,h,m='reed',w=.7): V_=[];F=[]; z=float(gz(x,y)); [(lambda i,a,d,hh,l:(V_.extend([(x+d*math.cos(a)-w*math.sin(a),y+d*math.sin(a)+w*math.cos(a),z-.5),(x+d*math.cos(a)+w*math.sin(a),y+d*math.sin(a)-w*math.cos(a),z-.5),(x+(d+l)*math.cos(a),y+(d+l)*math.sin(a),z+hh)]),F.append((i,i+1,i+2)),F.append((i,i+2,i+1))))(len(V_),qs.uniform(0,6.28),qs.uniform(0,6),h*qs.uniform(.6,1.1),h*qs.uniform(.1,.5)) for _ in range(n)]; s.add(mesh('tf',V_,F,None,False),m,None,'far')
 for i in range(46):
     y=qs.uniform(Y0+10,400); e=qs.choice((-1,1)); x=float(XC(y))+e*qs.uniform(56,72)
@@ -159,11 +159,11 @@ shell_(sec,'chutey','plastic',False); out=[[p+(p-(np.mean(g,0)))/np.linalg.norm(
 for e in(0,-1): s.tube([tuple(g[e]) for g in sec],1.0,'net',res=6)
 for i in range(6,len(sec)-3,9): s.tube([tuple(p) for p in out[i]],1.3,'net',res=6)
 for i in range(9,len(sec)-6,9): p=Q[i]; z=float(gz(p[0],p[1])); [s.tube([(p[0]+e*20,p[1]+f_*14,z),(p[0]-e*4,p[1]-f_*3,p[2]-2)],1.3,'galv',False,None,6) for e,f_ in((1,1),(-1,1),(1,-1),(-1,-1))]
-hx,hy,hr,hh=HEAPS[2]; a,b=np.meshgrid(np.linspace(0,1,14),np.linspace(0,2*np.pi,40),indexing='ij'); s.sheet(hx+hr*1.02*a*np.cos(b),hy+hr*1.02*a*np.sin(b),gz(hx+hr*1.02*a*np.cos(b),hy+hr*1.02*a*np.sin(b))+.25,'sand','fluff','near')
+hx,hy,hr,hh=HEAPS[2]; a,b=np.meshgrid(np.linspace(0,1,14),np.linspace(0,2*np.pi,40),indexing='ij'); s.sheet(hx+hr*1.02*a*np.cos(b),hy+hr*1.02*a*np.sin(b),gz(hx+hr*1.02*a*np.cos(b),hy+hr*1.02*a*np.sin(b))+.5*ss(1,.9,a)-.4*ss(.94,1,a),'sandp','fluff','near')
 # ---- the new concrete. Your friend came over it when it was soft: src/open/site draws both tracks
 CX0,CX1,CY0,CY1=-560,-400,-110,0; s.box(((CX0+CX1)/2,(CY0+CY1)/2,KH-.6),(CX1-CX0,CY1-CY0,2),'fresh','sticky' if False else 'cloth',.1,lm='floor')
-for y in(CY0-1.4,CY1+1.4): s.box(((CX0+CX1)/2,y,KH+.2),(CX1-CX0+6,2.6,2.0),'plank',None,.3)
-for x in(CX0-1.4,CX1+1.4): s.box((x,(CY0+CY1)/2,KH+.2),(2.6,CY1-CY0,2.0),'plank',None,.3)
+for y in(CY0-1.4,CY1+1.4): s.box(((CX0+CX1)/2,y,KH-.45),(CX1-CX0+6,2.6,2.0),'plank',None,.2)
+for x in(CX0-1.4,CX1+1.4): s.box((x,(CY0+CY1)/2,KH-.45),(2.6,CY1-CY0,2.0),'plank',None,.3)
 [s.cyl((x,y,KH+7),.8,16,'rust','Z','prop',10,.1) for x in(CX0-5,CX1+5) for y in(CY0-5,CY1+5)]; [s.tube([a,b],.35,'hydr' if i%2 else 'winf',res=4) for i,(a,b) in enumerate([((CX0-5,CY0-5,KH+13),(CX1+5,CY0-5,KH+13)),((CX0-5,CY1+5,KH+13),(CX1+5,CY1+5,KH+13))])]
 # ---- the hut, its step, the fire in the barrel
 ux0,ux1,uy0,uy1=-1000,-812,326,396; uz=14; s.box(((ux0+ux1)/2,(uy0+uy1)/2,uz+48),(ux1-ux0,uy1-uy0,96),'hut','prop',1.2); [s.box((x,uy0-.8,uz+48),(2.2,1.6,92),'hut',None,.4) for x in np.arange(ux0+8,ux1,15)]; s.box(((ux0+ux1)/2,(uy0+uy1)/2,uz+98),(ux1-ux0+10,uy1-uy0+12,5),'hutw',None,1.); [s.box((x,y,7),(16,16,14),'block','prop',.6) for x in(ux0+10,ux1-10) for y in(uy0+10,uy1-10)]
@@ -210,7 +210,7 @@ def barrow(x,y,rz): z=float(gz(x,y)); C,Sn=math.cos(rz),math.sin(rz); P=lambda a
 barrow(-462,-150,2.5); [s.box((-486+(k%2)*9,-22+0*k+262-0,KH+4+k*7.4),(40,25,7),'page',None,2.6,(0,0,.1*(k%3-1))) for k in range(4)] if False else None
 for k in range(5): s.box((-640+(k%2)*3,96,float(gz(-640,96))+4+k*7),(38,25,7.2),'page','prop' if k==4 else None,2.6,(0,0,.08*(k%3-1)))
 s.box((-640,96,float(gz(-640,96))+17),(40,27,34),None,'prop',0,lm='phys')
-[s.box((-215+i*4,150+i*2,8+i*2.6),(9,190,2.2),'plank' if i%2 else 'plankd',None,.2,(0,0,.02*i)) for i in range(5)]
+[s.box((-215+i*4,150+i*2,8+i*2.6),(9,190,2.2),'plank' if i%2 else 'plankd','prop',.2,(0,0,.02*i)) for i in range(5)]
 def reel(x,y,rz,R_=24): z=float(gz(x,y)); [s.cyl((x+e*11*math.cos(rz),y+e*11*math.sin(rz),z+R_),R_,2.6,'plankd','X','prop',30,.3,rot=(0,0,rz)) for e in(1,-1)]; s.cyl((x,y,z+R_),R_*.55,20,'cone','X','prop',24,.2,rot=(0,0,rz))
 reel(-250,-10,.8); reel(-1020,-300,.3,20)
 lx,ly=-590,372; s.box((lx,ly,KH+50),(46,46,96),'blueb','prop',2.4); s.box((lx,ly-23.6,KH+48),(34,1.4,82),'blueb',None,.8); s.box((lx,ly-24.6,KH+74),(12,.8,3),'winf',None,.2); s.box((lx,ly,KH+101),(48,48,7),'winf',None,3.); s.cyl((lx+12,ly-25,KH+50),1.6,2,'hydr','Y',None,14,.2); s.meta['loo']=[lx,ly]
@@ -226,7 +226,7 @@ def cone(x,y,z): s.box((x,y,z+.8),(15,15,1.6),'cone','prop',.4); s.lathe((x,y,z+
 for x,y in((-335,-95),(-300,-318),(-590,-20),(-385,-128),(-620,398),(-782,398)): cone(x,y,float(gz(x,y)))
 # ---- Mill Road
 RS,RN=452,620; FAR=2300; NX=lambda a,b,y0,y1,z,m,lm='floor',col='tile',n=8:flatp(s,a,b,y0,y1,z,m,lm,col,n)
-NX(X0,X1,RS,RN,0,'asphalt',n=22); NX(X0,X1,407,RS-3,KH,'slabs',n=14); NX(X0,X1,RN+3,664,KH,'slabs',n=14)
+NX(X0,X1,RS,RN,0,'asphalt',n=22); NX(X0,X1,404.4,RS-3,KH+.06,'slabs',n=14); NX(X0,X1,RN+3,664,KH,'slabs',n=14)
 for y in(RS-1,RN+1): s.box((0,y,KH/2),(X1-X0,5,KH+.24),'kerb','prop',.8)
 for a,b in((X0-FAR,X0),(X1,X1+FAR)): NX(a,b,RS,RN,0,'asphalt','far',None); NX(a,b,360,RS-3,KH,'slabs','far',None); NX(a,b,RN+3,720,KH,'slabs','far',None); [s.box(((a+b)/2,y,KH/2),(FAR,5,KH+.2),'kerb',None,0,lm='far') for y in(RS-1,RN+1)]
 def line_(x,y,a,b,lm='share',m='winf'): s.box((x,y,.03),(a,b,.12),m,None,0,lm=lm)
@@ -333,7 +333,7 @@ def strew(n,x0,x1,y0,y1,seed,m=RED,k=(1.5,2.9),z=None,lm='share'):
     qz=np.random.RandomState(seed); L=[(x,y,(float(gz(x,y)) if z is None else z)+qz.uniform(.12,.6)) for x,y in zip(qz.uniform(x0,x1,n),qz.uniform(y0,y1,n))]; [leaves(s,L[i::len(m)],c,k,seed*3+i,lm,.22) for i,c in enumerate(m)]
 strew(420,-1090,1090,410,446,1,z=KH); strew(420,-1090,1090,626,662,2,YEL,z=KH); strew(520,-1090,1090,RS+2,RN-2,3,z=0); strew(260,-1090,1090,RS+2,RS+16,4,z=0); strew(260,-1090,1090,RN-16,RN-2,5,YEL,z=0); strew(220,-1000,-420,-300,390,6); strew(160,-380,-150,-330,-60,7,YEL); leavesheap(300,430,20,9,700,3); leavesheap(1050,640,22,10,700,4)
 def puddle(x,y,a,b,seed=1,z=None): z=float(gz(x,y)) if z is None else z; s.add(mesh('pud',[(x,y,z+.07)]+[(x+a*math.cos(t)*(1+.16*math.sin(3*t+seed)),y+b*math.sin(t)*(1+.2*math.sin(2*t+seed)),z+.07) for t in np.linspace(0,2*np.pi,40,endpoint=False)],[(0,1+i,1+(i+1)%40) for i in range(40)],None,False),'puddle',None,'share')
-for i,(x,y,a,b) in enumerate(((-700,340,34,15),(-560,520,44,16),(-250,560,38,13),(60,500,46,14),(300,590,34,12),(620,505,42,15),(860,570,36,12),(-900,560,40,14),(-690,470,30,10))): puddle(x,y,a,b,i,KH if y<450 else 0)
+for i,(x,y,a,b) in enumerate(((-700,354,34,14),(-560,520,44,16),(-250,560,38,13),(60,500,46,14),(300,590,34,12),(620,505,42,15),(860,570,36,12),(-900,560,40,14),(-690,470,30,10))): puddle(x,y,a,b,i,KH+.05 if y<450 else 0)
 # ---- a way round the site, for whoever needs a place to be put back to
 s.course([[(-700,360,KH+.05,18,'pave'),(-690,250,KH+.1,18,'pave'),(-670,60,KH+.1,18,'pave'),(-660,-90,KH+.1,18,'pave'),(-560,-160,KH+.1,18,'pave'),(-420,-190,KH+.1,18,'pave'),(-300,-180,-10,18,'pave'),(-200,-190,-38,18,'pave'),(-90,-200,BED+.1,18,'pave'),(-160,-240,-46,18,'pave'),(-300,-260,-12,18,'pave'),(-430,-270,KH+.1,18,'pave'),(-560,-300,KH+.1,18,'pave'),(-720,-290,KH+.1,18,'pave'),(-770,-120,KH+.1,18,'pave'),(-790,80,KH+.1,18,'pave'),(-800,220,KH+.1,18,'pave'),(-770,330,KH+.1,18,'pave')]])
 for i in range(len(s.P)): s.P[i,2]=float(gz(*s.P[i][:2]))+.05
