@@ -405,6 +405,16 @@ def finish(s,pano=(0,0,14),floorsize=2048,nearsize=2048,farsize=1024,spp=96):
         co.location=pp; bpy.ops.render.render(write_still=True); im=D.images.load(f'/tmp/{s.name}_p.exr'); im.colorspace_settings.name='Non-Color'; w_,h_=im.size; a=np.empty(w_*h_*4,np.float32); im.pixels.foreach_get(a); D.images.remove(im); savehdr(np.minimum(a.reshape(h_,w_,4)[...,:3],12),f'{OUT}{s.name}_env{pi if s.meta.get("panos") else ""}.webp',90)
     write(s,G,layers,pr,ph_,(nx,ny,nz,zs),pano); print('DONE',s.name,round(time.time()-t0),'s',flush=True)
 def yup(a): return a[...,[0,2,1]]*np.array([1,1,-1])
+FALLEN=('leaf','leafd','leafg','aut0','aut1','aut2','ly0','ly1','lg0','lg1')
+def besides(s,L):
+    """a fallen leaf has the light of the floor under it, which is black where a stone or a pot stands on it: such corners take the light from right beside"""
+    f=f'{OUT}{s.base or s.name}_floor.webp'
+    if not os.path.exists(f): return L
+    from PIL import Image
+    F=np.asarray(Image.open(f).convert('RGB')).max(2).astype(float); H,W=F.shape; x0,x1,y0,y1,_=s.B; at=lambda q:F[np.clip(((1-q[...,1])*H).astype(int),0,H-1),np.clip((q[...,0]*W).astype(int),0,W-1)]; T=L.reshape(-1,3,2).copy(); v=at(T); i=np.arange(len(T)); j=v.argmax(1); best=T[i,j]; b=v[i,j]
+    for r in range(3,31,3):
+        a=np.linspace(0,2*np.pi,16,endpoint=False); ring=T.mean(1)[:,None]+np.stack([np.cos(a)*r/(x1-x0),np.sin(a)*r/(y1-y0)],1)[None]; w=at(ring); k=w.argmax(1); m=(b<60)&(w[i,k]>=60); best[m]=ring[i,k][m]; b[m]=w[i,k][m]
+    m=v<.6*b[:,None]; T[m]=np.repeat(best[:,None],3,1)[m]; return T.reshape(-1,2)
 def write(s,G,layers,pr,ph_,gr,pano):
     blob=bytearray(); J=dict(name=s.name,bounds=s.B,lmr=LMR,lmp=round(1/LMP,4),meshes=[],cols=[],pano=list(map(float,yup(np.array(pano,float)))))
     def put(b): o=len(blob); blob.extend(b); blob.extend(b'\0'*(-len(blob)%4)); return o
@@ -417,7 +427,7 @@ def write(s,G,layers,pr,ph_,gr,pano):
         lm,name=k; Pq=yup(P); Nq=yup(Nn)
         if name in os.environ.get('DROP','-').split(','): continue
         if s.base and name not in s.own: continue      # a place in other light: its shapes are in the file of the place it is made from
-        if lm=='share': L=np.stack([(P[:,0]-x0)/(x1-x0),(P[:,1]-y0)/(y1-y0)],1); lmn='floor'
+        if lm=='share': L=np.stack([(P[:,0]-x0)/(x1-x0),(P[:,1]-y0)/(y1-y0)],1); lmn='floor'; L=besides(s,L) if name in FALLEN else L
         elif lm in layers: L=uvl[lm][k]; lmn=lm
         else: L=np.zeros((len(P),2)); lmn='none'
         us=max(1e-3,float(np.abs(U).max()))/32766; far_=np.abs(Pq).max(); sq=100 if far_<327 else 50 if far_<655 else 25 if far_<1310 else 10 if far_<3276 else 8; q=np.concatenate([np.round(Pq*sq),np.round(Nq*127),np.round(U/us),np.round(np.clip(L,0,1)*65535)],1).astype(np.int32); u,ix,inv=np.unique(q,axis=0,return_index=True,return_inverse=True); inv=inv.reshape(-1); T=inv.reshape(-1,3); T=T[(T[:,0]!=T[:,1])&(T[:,1]!=T[:,2])&(T[:,0]!=T[:,2])]; n=len(u)
