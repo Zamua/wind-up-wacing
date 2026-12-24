@@ -35,6 +35,7 @@ export class Bot {
     if (this.sl) { const out = ang * this.sl; steer = clamp(this.sl * .12 + (ang - c.slipA * .0) * 2.0, -1, 1); if (out < -.10 || tape && c.lat * this.sl > a.w / 2 - 1.4 || Math.abs(bend) < .014 && out < .10 || v < 11 || c.ground < 2 && c.air > .3) this.sl = 0; if (c.level > 0) brake = 0; gas = 1; }
     if (c.air > .2) steer = clamp(ang * 1.2, -.5, .5); inp.steer = lerp(inp.steer, steer, 1 - Math.exp(-dt * 16)); inp.gas = brake > .2 ? 0 : gas; inp.brake = brake; inp.drift = !!this.sl;
     if (hz && hz.slow && v > 9) { inp.gas = 0; inp.brake = Math.max(inp.brake, .7 * hz.slow); inp.drift = false; }
+    if (c.ghost > 1.4) this.mark = [0, c.prog];   // just put back: that is no standing still
     if ((this.mark[0] += dt) > 4.5) { if (c.prog - this.mark[1] < 7 && c.limp <= 0) this.w.rescue(c); this.mark = [0, c.prog]; }
     if (c.speed < 2.5 && c.ground) { this.stuck += dt; if (this.stuck > 1.1) { inp.gas = 0; inp.brake = 1; inp.steer = -Math.sign(ang || 1); inp.drift = false; if (this.stuck > 2.2) { this.stuck = .4; if (++this.jam > 2) { this.w.rescue(c); this.jam = 0; } } } } else { this.stuck = 0; if (c.speed > 12) this.jam = 0; }
   }
