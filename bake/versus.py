@@ -1,5 +1,5 @@
-# The rooms of the party games: rooms of the house again, without the track and laid out for a game. NOHALL=1 python3 bake/versus.py ptable|ptown|ppaint
-# Takes the text of the room's own script (kitchen.py, bedroom.py), leaves out what belongs to the course and adds what the game needs, so a change there shows here after the next bake.
+# The rooms of the party games: rooms of the house again, without the track and laid out for a game. NOHALL=1 python3 bake/versus.py ptable|ptown|ppaint|pbowl
+# Takes the text of the room's own script (kitchen.py, bedroom.py, bowling.py), leaves out what belongs to the course and adds what the game needs, so a change there shows here after the next bake.
 import sys, re; sys.path[:0]=['/home/user/race','/home/user/race/game/bake']
 from mapkit import *
 WHO=sys.argv[1]; HERE='/home/user/race/game/bake/'
@@ -173,3 +173,30 @@ if WHO=='ppaint':
     s.meta.update(title='Big sheet of paper',moonDir=[-.80,-.58,-.30],glowstars=1)
     if os.environ.get('LOOK'): [look(s,f'/tmp/lookpp{i}.png',*e) for i,e in enumerate(eval(os.environ['LOOK']))]
     else: finish(s,(CX+4,CY+2,14),nearsize=int(os.environ.get('NEAR',2048)))
+if WHO=='pbowl':
+    # Night Owl Lanes again, with eight narrow lanes instead of four, one for every car. Pins and balls move, so src/gfx/bowl.js draws them.
+    src=script('bowling',('s.course','s.build','for k,y in enumerate(LY)','GUT=','for a,b in GUT','s.box(((LX0+PIT-4)/2','for y in(-114.5','for y,m in((-58','for y,c in((-58','cx=(LX0','s.box((cx,','x0,x1=-150','for q in(1,-1)','for q,x in enumerate(range(170','for x in range(-144','s.box(((-150+LX0)/2','for a,b in((-120','neontube(s,[(-151.8','mk=A','for y in(-114,-58','s.box((187,','for y in LY','def rack(','[s.box((221.6','for y in(-58,58,-112','s.box((204','def wheel','for y,zz in','s.box((252','s.box((283','for q,y in enumerate(range(-100','for q,(x,y,a) in enumerate(((261','s.box((292','s.box((290','for x,y in((262','light(\'AREA\',(214,0','rackballs(-62','[s.decal((LX0','RY=','for k,y in enumerate(RY)','s.cyl((HATCH','s.meta[\'ball\']','for x,y,z,d in((64.6','for k,(x,y,c) in enumerate(((-140','line(','s.meta.update(title'),
+        (("s=Room('bowling',(-250,300","s=Room('pbowl',(-250,232"),('LX0,LX1,PIT=-55,196,224; LY=(-84,-32,32,84); LW=34','LX0,LX1,PIT=0,196,224; LY=tuple((k-3.5)*28 for k in range(8)); LW=22'),('np.linspace(196,300,14)','np.linspace(196,232,5)'),('wall((301.5,','wall((233.5,'),('(24,121.5,','(-9,121.5,'),('(24,-121.5,','(-9,-121.5,'),('(556,3,','(488,3,'),('(24,0,H+1),(556','(-9,0,H+1),(488')))
+    src=src.replace('def slab(',"s.course(ring(oval(-70,0,30,60),0,12)); r=s.rng\ndef slab(",1); exec(src); A=s.ART
+    X0,X1=LX0,LX1; PX=162.
+    s.box((-150.6,0,LOW/2),(1.6,240,12),'plum','prop',0,lm='near')
+    for k,y in enumerate(LY):
+        slab(X0,X1,y-LW/2,y+LW/2,0,'lane')
+        for q in range(7): u=(q-3)*3.0; x=46-abs(q-3)*5; o=mesh('ar',[(x-2.6,y+u-.8,.03),(x+2.6,y+u,.03),(x-2.6,y+u+.8,.03),(x-1.3,y+u,.03)],[(0,3,1),(3,2,1)],None,False); s.add(o,'pinr' if q!=3 else 'black',None,'share'); [s.cyl((x_,y+u,.03),.42,.03,'black','Z',None,14,0,lm='share') for x_ in(-16,-46)]
+        s.box((197,y,-6),(1.6,LW,11.8),'machine','prop',0)
+    # one gutter between two lanes, with a tube of light along its bottom, and a wall over it where the pins stand
+    NEON=('neonv','neonp','neonc'); RGB=((.5,.25,1.),(1.,.16,.5),(.1,.8,1.))
+    for k in range(9):
+        y=(k-4)*28; m=min(k,8-k)%3; u=np.linspace(0,math.pi,11); X,T_=np.meshgrid(np.linspace(X0,X1+1.6,44),u,indexing='ij'); s.sheet(X,y-np.cos(T_)*3,-np.sin(T_)*3.3-.04,'grease','plastic','near'); s.box((X0-.4,y,-2),(.8,6.6,3.9),'black',None,0)
+        glowbox(s,((X0+158)/2+2,y,-3.24),(156-X0,.34,.16),NEON[m])
+        for x in range(8,158,30): light('AREA',(x,y,-1.2),1250,RGB[m],6,(x,y,20))
+        s.box((195,y,17.6),(56,3.6,30),'navy','prop',.2); s.box((166.6,y,17.6),(.8,2.2,29.6),'satin',None,.1); s.box((212,y,-9),(22,2.6,6),'navy','prop',0)
+    for sg in(1,-1): s.box((98,sg*117.6,-1),(196,5.2,2),'navy','prop',.2); s.box((187,sg*117,17.6),(72,6,30),'navy','prop',0); s.box((211,sg*117,-6),(24,6,12),'navy','prop',0); glowbox(s,(74,sg*119.2,.5),(146,.4,.4),'neonv')
+    # over the pins: light, a place for the score of every lane (src/gfx/bowl.js), and the picture above
+    for y in LY: glowbox(s,(153.6,y,31.0),(1.0,LW-1,.8),'tubew'); light('AREA',(155,y,30.4),4600,(.82,.90,1.),20,(178,y,2)); light('AREA',(188,y,30),1300,(.9,.8,1.),18,(176,y,2)); s.box((221,y,10),(1.2,28,44),'rubber','cloth',.1); s.box((151.2,y,40),(1.0,26,14.6),'black',None,.3); light('AREA',(146,y,40),700,(.4,.6,1.),18,(120,y,6))
+    s.box((187,0,33),(72,238,.8),'navy',None,0); s.box((152.6,0,40.3),(2.0,240,16),'navy','prop',0); mk=A['mask']; s.artbox((151,0,64.5),(2.4,236,29),{'-x':mk},'navy','prop',(0,0,0),0,gloss='lit'); [s.box((151,0,z),(3.4,238,1.2),'chrome',None,.3) for z in(32.6,49.2,79.6)]; s.box((151,0,92),(2.4,240,25),'navy',None,0,lm='far'); light('AREA',(118,0,86),16000,(.8,.55,1.),60,(151,0,62))
+    # balls on their racks along the riser, out of everybody's way
+    rackballs(-143.5,-72,math.pi/2,5); rackballs(-143.5,72,math.pi/2,5); rackballs(-143.5,24,math.pi/2,4); light('AREA',(-128,0,60),9000,(1.,.8,.6),60,(-128,0,0))
+    s.meta.update(title='Eight lanes',moonDir=[0,-1,.12],zs=[-10.6,-5,1.4,6,14,26,44,70],probes=(30,24))
+    if os.environ.get('LOOK'): [look(s,f'/tmp/lookpw{i}.png',*e) for i,e in enumerate(eval(os.environ['LOOK']))]
+    else: finish(s,(-20,0,16),nearsize=int(os.environ.get('NEAR',2048)))

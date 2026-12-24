@@ -14,7 +14,7 @@
 import { menu, pics } from './versusui.js';
 export const MODES = [
   { id: 'story', name: 'Story', first: true, say: '', solo: app => app.story() },
-  { id: 'party', name: 'Party games', say: 'Three short games against each other, no laps. Win a round and a candle is lit; three candles win.', card: 'Three short games against each other, no laps.', pic: 'room_ptable', pics, solo: app => menu(app), online: true, place: false },
+  { id: 'party', name: 'Party games', say: 'Four short games against each other, no laps. Win a round and a candle is lit; three candles win.', card: 'Four short games against each other, no laps.', pic: 'room_ptable', pics, solo: app => menu(app), online: true, place: false },
   { id: 'surprise', name: 'Surprise party', say: 'All of you together: fetch what the birthday party needs before the sun comes up.', card: 'All of you together: get a party ready before sunrise.', pic: 'pick_surprise', pics: () => ['room_kitchen', 'pick_surprise'], tip: 'Drive through what a clown holds out, and bring it to the tray on the table.', solo: app => app.surprise(), online: true, place: false, cars: 3 },
 ];
 export const modeOf = set => set && set.mode && MODES.find(m => m.id === set.mode) || null;

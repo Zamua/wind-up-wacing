@@ -1,9 +1,10 @@
 // The computer drivers of the party games. They look around fifteen times a second, pick what they want, and steer there without hitting the furniture or driving off the edge.
-import { clamp, sat, lerp, rng } from './math.js';
+import { clamp, sat, lerp, rng } from './math.js'; import { think as bowl } from './bowl.js';
 const wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; }, H = [0, .16, -.16, .34, -.34, .56, -.56, .82, -.82, 1.15, -1.15, 1.55, -1.55, 2.1, -2.1, 2.8];
 export class VersusBot {
   constructor(c, P, skill = 1, seed = 1) { Object.assign(this, { c, P, skill, r: rng(seed * 131 + 17) }); this.next = this.r() * .07; this.want = null; this.st = 0; this.gas = 1; this.brk = 0; this.dr = false; this.mode = ''; this.back = 0; this.slow = 0; this.jit = this.r() * 6.28; this.boredom = this.r(); this.tt = 0; }
   think(dt, go) {
+    if (this.P.kind === 'bowl') return bowl(this, dt, go);
     const c = this.c, I = c.input, P = this.P; if (!go || !P.on || c.v_.out || !c.p) { I.gas = 0; I.brake = !c.v_.out && c.speed > 1.5 ? .6 : 0; I.steer = 0; I.drift = false; return; } this.tt += dt; if (this.back > 0) { this.back -= dt; I.gas = 0; I.brake = 1; I.drift = false; I.steer = this.bs; return; }
     this.slow = c.speed < 1.6 ? this.slow + dt : 0; if (this.slow > .55) { this.slow = 0; this.back = .55 + this.r() * .4; const a = Math.atan2(c.f.z, c.f.x), l = P.f.march(c.p.x, c.p.z, Math.cos(a - .9), Math.sin(a - .9), 14).t, r = P.f.march(c.p.x, c.p.z, Math.cos(a + .9), Math.sin(a + .9), 14).t; this.bs = l > r ? 1 : -1; const bk = P.f.march(c.p.x, c.p.z, -c.f.x, -c.f.z, 9); if (bk.k === 2 && bk.t < 7) this.back = .15; return; }
     if ((this.next -= dt) <= 0) { this.next = .066; const w = this[P.kind](); this.want = w; this.steer(w); } I.steer = lerp(I.steer, this.st, 1 - Math.exp(-dt * 16)); I.gas = this.gas; I.brake = this.brk; I.drift = this.dr;

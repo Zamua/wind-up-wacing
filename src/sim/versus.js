@@ -5,6 +5,7 @@ export const VS = {   // c: the middle of the field, h: half its size, pace: how
   sumo: { room: 'ptable', name: 'Last car on the table', say: 'Shove the others off the table. The last one up there wins.', c: [-31, 39.1, 18], h: [47, 28], pace: .60, hit: .62, time: 100, late: [32, 70, 2.6] },
   potato: { room: 'ptown', name: 'Hot potato', say: 'Whoever has the egg timer when it rings is out. Touch another car to pass it on.', c: [8, .1, 24], h: [68, 49.4], pace: .66, hit: .22, time: 1e9, fuse: [11, 18] },
   paint: { room: 'ppaint', name: 'Paint the paper', say: 'Your wheels are full of paint. Most of the paper in your color wins.', c: [8, .1, 24], h: [62, 44], pace: .70, hit: .5, time: 60 },
+  bowl: { room: 'pbowl', name: 'Car bowling', say: 'Push your ball, let it go, and race it down the lane. Most pins after three throws wins.', c: [0, 0, 0], h: [60, 60], pace: .97, hit: .2, time: 1e9, throws: 3 },   // its rules are in bowl.js
 };
 export const PAINTS = ['#d8281f', '#1f7fd0', '#f2b21c', '#1fa05a', '#8a4bd0', '#ee6a1f', '#e8559a', '#17a2a8'];
 const WHO = { captain: 0, midnight: 1, dozer: 2, picnic: 3, nickel: 4, zip: 5, sundae: 6, biscuit: 7 };
@@ -38,11 +39,12 @@ export class Field {
 const unit = (x, z) => { const l = Math.hypot(x, z) || 1; return { x: x / l, z: z / l }; };
 export class Versus {
   constructor(w, kind, cars, o = {}) {   // o: seed, auth: am I the one who decides, tell: say it to the others, idle: only computer drivers are left. cars in the order of their id, 0 to 7
-    this.w = w; this.kind = kind; this.g = { ...VS[kind], ...(o.g || {}) }; this.cars = cars; this.auth = o.auth || (() => true); this.tell = o.tell || (() => { }); this.idle = o.idle || (() => false); this.r = rng((o.seed || 1) * 7919 + 5); this.t = 0; this.on = false; this.over = null; this.ev = []; this.cool = new Map(); this.timers = []; this.stat = { bumps: 0, self: 0, pushed: 0, out: [], passes: 0, stuck: 0, flips: 0, leads: 0 }; this.f = new Field(w, this.g);
+    this.w = w; this.kind = kind; this.g = { ...VS[kind], ...(o.g || {}) }; this.cars = cars; this.auth = o.auth || (() => true); this.tell = o.tell || (() => { }); this.idle = o.idle || (() => false); this.r = rng((o.seed || 1) * 7919 + 5); this.t = 0; this.on = false; this.over = null; this.ev = []; this.cool = new Map(); this.timers = []; this.stat = { bumps: 0, self: 0, pushed: 0, out: [], passes: 0, stuck: 0, flips: 0, leads: 0 }; this.f = this.field();
     for (const c of cars) { c.v_ = { out: 0, by: null, byT: -9, score: 0, down: 0, stuck: 0, at: null, last: null, n: 0 }; c.pace = this.g.pace; c.lat = c.offK = c.s = c.idx = c.prog = 0; c.kick = V(); }
     if (kind === 'paint') { this.q = .5; this.nx = Math.round(this.g.h[0] * 2 / this.q); this.nz = Math.round(this.g.h[1] * 2 / this.q); this.cell = new Uint8Array(this.nx * this.nz); this.area = new Int32Array(9); this.strokes = []; this.pct = cars.map(() => 0); }
     this.home = this.starts(); w.versus = this; w.locate = (c, dt) => this.locate(c, dt); w.pairs = () => []; w.rescue = c => { if (c.v_.out || kind === 'sumo' && c.ground < 2 && c.flip < .5) return false; this.fix(c); return true; }; const step = w.step.bind(w); w.step = () => { this.before(); step(); this.after(); };
   }
+  field() { return new Field(this.w, this.g); }
   get alive() { return this.cars.filter(c => !c.v_.out); } car(i) { return this.cars[i]; }
   starts() { const [cx, , cz] = this.g.c, [hx, hz] = this.g.h, n = this.cars.length, off = this.r() * 6.28, H = new Map(); this.cars.forEach((c, i) => { const a = off + i / n * Math.PI * 2, p = this.f.near(cx + Math.cos(a) * hx * .73, cz + Math.sin(a) * hz * .73, 4); H.set(c, { ...p, a: this.open_(p, Math.atan2(cz - p.z, cx - p.x)) }); }); return H; }   // everybody in a ring, looking at the middle
   open_(p, a) { let b = a, bs = -1; for (let i = -6; i <= 6; i++) { const d = a + i * .22, s = Math.min(26, this.f.march(p.x, p.z, Math.cos(d), Math.sin(d), 26, 1.9).t) - Math.abs(i) * 1.6; if (s > bs) { bs = s; b = d; } } return b; }   // or a little past what stands in front of the nose
