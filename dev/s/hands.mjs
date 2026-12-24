@@ -1,0 +1,13 @@
+// both hands of the clowns from close up. W=film: the story's opening while it winds two keys; W=race: beside the road, holding a present and waving. The thumbs must point at each other
+import { boot } from './gifts.mjs';
+export default async ({ open, log }) => {
+  if (process.env.W === 'race') {
+    const p = await boot({ open, room: process.env.ROOM || 'living' }), ev = (f, a) => p.evaluate(f, a); await ev(() => go());
+    await ev(() => { const S = __sh.sess, G = S.gifts, b = G.boxes[0]; for (const q of G.boxes) { q.at = 1e9; q.took = -99; } b.at = G.t - 5; me(b.s - 26, b.zc, 0); seat([]); __sh.core.setQ && 0; document.getElementById('ui').style.display = 'none'; S.shot = (dt, C) => { const m = S.gv.clowns[0], a = b.a, H = m.gl[0].getWorldPosition(m.gl[0].position.clone()).add(m.gl[1].getWorldPosition(m.gl[1].position.clone())).multiplyScalar(.5), d = window.D_ || 7; C.position.set(H.x - a.t.x * d, H.y + (window.U_ ?? 1.6), H.z - a.t.z * d); C.lookAt(H.x, H.y + .2, H.z); C.fov = 44; C.updateProjectionMatrix(); C.updateMatrixWorld(); }; });
+    await ev(() => film(6)); await p.shot('0hold'); await ev(() => { window.U_ = 5; film(2); }); await p.shot('1above'); await ev(() => { window.U_ = 1; window.D_ = 9; const G = __sh.sess.gifts, b = G.boxes[0]; b.at = G.t + 4; b.took = G.t; film(14); }); await p.shot('2wave'); await ev(() => film(6)); await p.shot('3wave'); return;
+  }
+  const p = await open('Robin', { races: 2, seen: {} }); await p.scr('home'); await p.evaluate(() => __sh.freeze(true)); await p.evaluate(() => { __sh.app.story(); }); await p.till(() => __sh.app.match && !__sh.app.match.busy);
+  for (const [n, dt, h] of (process.env.AT || 'wind:.6:n;wind:.95:n;wind:1.2:n;wind:1.5:n;wind:6:f;wind:7.5:f;hello:.8:f;alone:3.2:n;alone:4.4:f;alone:5.9:f;alone:6.6:f;alone:7.4:f').split(';').map(q => q.split(':'))) {
+    log(n, dt, await p.evaluate(([n, dt, h]) => { const s = __sh.app.match.show, q = s.F.SHOTS.find(q => q.n === n); s.sound.at = () => null; s.t = q.t0 + dt; __sh.step(.001, 1); const C = s.core.cam, G = s.k.gl, H = G[0].getWorldPosition(G[0].position.clone()), L = G[1].getWorldPosition(G[1].position.clone()), M = H.clone().add(L).multiplyScalar(.5), was = s.look; s.look = t => { was.call(s, t); C.position.set(M.x + (h === 'n' ? .6 : 0), M.y + (h === 'n' ? 2.6 : .8), M.z - (h === 'n' ? 6.5 : 13)); C.lookAt(M.x, M.y + (h === 'n' ? 0 : .8), M.z); C.fov = 40; C.updateProjectionMatrix(); C.updateMatrixWorld(); }; s.draw(0); s.look(s.t); s.draw(0); s.look = was; return [H, L].map(v => v.toArray().map(x => +x.toFixed(1)).join(',')).join(' | '); }, [n, +dt, h])); await p.shot(n + dt);
+  }
+};
