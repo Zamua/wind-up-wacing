@@ -40,6 +40,9 @@ const VS = /* glsl */`
  attribute vec3 iTop, iSide; attribute vec4 iTint; varying vec3 vTop, vSide; varying vec4 vTint; varying vec3 vO, vOn;
 #endif
 varying vec3 vP, vN; varying vec2 vU; uniform vec4 uClip; varying float vClip;
+#ifdef WAVE
+ uniform float uT, uWind; uniform vec4 uLine;
+#endif
 void main(){ vec4 p=vec4(position,1.); vec3 n=normal; vU=uv;
 #ifdef STATIC
  vL=uvl;
@@ -50,10 +53,14 @@ void main(){ vec4 p=vec4(position,1.); vec3 n=normal; vU=uv;
 #ifdef INST
  vO=position; vOn=normal; vTop=iTop; vSide=iSide; vTint=iTint; p=instanceMatrix*p; n=mat3(instanceMatrix)*n;
 #endif
- p=modelMatrix*p; vP=p.xyz; vN=normalize(mat3(modelMatrix)*n); vClip=dot(p,uClip); gl_Position=projectionMatrix*viewMatrix*p; }`;
+ p=modelMatrix*p;
+#ifdef WAVE
+ { float d=clamp((uLine.x-(uLine.x-uLine.y)*(p.x*.003+.5)-uLine.w-p.y)/44.,0.,1.3), k=pow(d,1.4); p.z+=k*(uWind*24.+sin(uT*1.7+p.x*.09)*1.3+sin(uT*11.+p.x*.45+p.y*.16)*(.3+uWind*2.6)); p.y+=k*k*uWind*9.; }
+#endif
+ vP=p.xyz; vN=normalize(mat3(modelMatrix)*n); vClip=dot(p,uClip); gl_Position=projectionMatrix*viewMatrix*p; }`;
 const FS = /* glsl */`
 varying vec3 vP, vN; varying vec2 vU; varying float vClip; uniform vec4 uClip;
-uniform sampler2D tA, tN; uniform vec3 uTint; uniform vec3 uPbr; uniform float uNs, uEmit; uniform int uSelf;
+uniform sampler2D tA, tN; uniform vec3 uTint; uniform vec3 uPbr; uniform float uNs, uEmit; uniform vec4 uFog; uniform int uSelf;
 #ifdef STATIC
  varying vec2 vL; uniform sampler2D tL, tH;
 #else
@@ -135,9 +142,17 @@ void main(){
  float gs=1.-ro; vec3 c=alb*(1.-me)*(irr+dl)+ev*F*(.35+.65*gs)*mix(1.,occ,.5)+sl*mix(vec3(1.),alb,me);
  if(coat>0.){ float fc=.04+.96*pow(1.-nv,5.); fc*=coat; c=c*(1.-min(fc,.9))+envAt(vP,rd,.02)*fc*mix(.4,1.,spk)*1.3; }
  c+=em+alb*uEmit*(1.+uFlick*1.4);
+#ifdef GLOWR
+ { float q=fract(uT*.21-vU.x/11.), k=.62+1.05*exp(-q*7.); float cs=carShade(vP,normalize(vN),-1,0.); float g=0.; for(int i=0;i<NL;i++){ if(i>=uNL) break; vec3 d=vP-uCp[i]; g+=uCl[i].w*exp(-dot(d,d)/90.); } c+=alb*uEmit*(k-1.+min(g,1.2)*1.1)*1.; c*=mix(.30,1.,cs); }
+#endif
 #ifdef SKY
  c=skyAt(vP);
 #endif
+ if(uFog.w>0.){
+#ifndef SKY
+  c=mix(c,uFog.rgb,1.-exp(-max(dist-30.,0.)*uFog.w));
+#endif
+ }
  #ifdef CAR
  if(uFade<.99){ if(hash(gl_FragCoord.xy)>uFade) discard; }
  #endif

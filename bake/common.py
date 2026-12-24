@@ -51,8 +51,8 @@ def window(s,w,a0,a1,z0,z1,nx=3,nz=3,sill=5):
     for i in range(1,nx): u=a0+(a1-a0)*i/nx; b(u-.5,u+.5,z0,z1,1,1.6)
     for i in range(1,nz): v=z0+(z1-z0)*i/nz; b(a0,a1,v-.5,v+.5,1,1.6)
     P={'x':[(at_+sg*2.4,a0,z0),(at_+sg*2.4,a1,z0),(at_+sg*2.4,a1,z1),(at_+sg*2.4,a0,z1)],'y':[(a0,at_+sg*2.4,z0),(a1,at_+sg*2.4,z0),(a1,at_+sg*2.4,z1),(a0,at_+sg*2.4,z1)]}['x' if ax==0 else 'y']; m=emis('night','#3b5a92',.55); m['k']='nightsky'; MATS.setdefault('nightsky',dict(tex='plain',tint='#3b5a92',rough=1,metal=0,scale=60,avg='#3b5a92',emit=.5)); s.bm['nightsky']=m; o=mesh('sky',P,[(0,1,2,3)],None,False); o.visible_shadow=False; s.add(o,'nightsky',None,'none')
-def curtain(s,x,y,w,z0,z1,m,axis='y',seed=1):
-    u=np.linspace(0,1,70); v=np.linspace(0,1,10); U,V=np.meshgrid(u,v,indexing='ij'); d=np.sin(U*2*np.pi*6+seed)*(1.1+.7*V)+np.sin(U*17+seed)*.4; a=(U-.5)*w; X,Y=(x+d,y+a) if axis=='y' else (x+a,y+d); s.sheet(X,Y,z1+(z0-z1)*V,m,None,'near',.15)
+def curtain(s,x,y,w,z0,z1,m,axis='y',seed=1,n=70):
+    u=np.linspace(0,1,n); v=np.linspace(0,1,10); U,V=np.meshgrid(u,v,indexing='ij'); d=np.sin(U*2*np.pi*6+seed)*(1.1+.7*V)+np.sin(U*17+seed)*.4; a=(U-.5)*w; X,Y=(x+d,y+a) if axis=='y' else (x+a,y+d); s.sheet(X,Y,z1+(z0-z1)*V,m,None,'near',.15)
 def moon(s,look,dir_,e=3.4,col=(.52,.68,1.)): 
     o=light('SUN',(0,0,50),e,col,.010); o.rotation_mode='QUATERNION'; o.rotation_quaternion=Vector(dir_).normalized().to_track_quat('-Z','Y'); return o
 def bulb(s,p,col,e,size=.6,glow=1.,lamp=True): 

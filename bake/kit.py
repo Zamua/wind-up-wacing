@@ -43,7 +43,7 @@ class Room:
         o=gridmesh('g',X,Y,Z)
         if cut:
             b=bmesh.new(); b.from_mesh(o.data); bmesh.ops.delete(b,geom=[f for f in b.faces if cut(f.calc_center_median().x,f.calc_center_median().y)],context='FACES'); b.to_mesh(o.data); b.free()
-        if o.data.polygons[0].normal.z<0: o.data.flip_normals()
+        if o.data.polygons[(X.shape[0]//2)*(X.shape[1]-1)+X.shape[1]//2 if lm=='near' and len(o.data.polygons)==(X.shape[0]-1)*(X.shape[1]-1) and X.shape[0]>2 else 0].normal.z<0: o.data.flip_normals()
         cm=None
         if col:
             k=max(1,X.shape[0]//40); kk=max(1,X.shape[1]//40); ii=np.unique(np.r_[np.arange(0,X.shape[0],k),X.shape[0]-1]); jj=np.unique(np.r_[np.arange(0,X.shape[1],kk),X.shape[1]-1]); P=np.stack([X,Y,Z],-1)[np.ix_(ii,jj)]; v,f=grid(P); T=np.array([t for a,b,c,d in f for t in((a,b,c),(a,c,d))],np.int32); T=T if not cut else np.array([t for t in T if not cut(*np.asarray(v)[t].mean(0)[:2])],np.int32); cm=(v.astype(np.float32),T)
@@ -282,7 +282,7 @@ def fulltris(s):
         ks=[sl.material['k'] for sl in o.material_slots]; ext=co.max(0)-co.min(0); fl=pc.reshape(-1,3,3); fn=np.cross(fl[:,1]-fl[:,0],fl[:,2]-fl[:,0]); ax=np.abs(fn).argmax(1); off=r.rand(2)*8
         for k in np.unique(mi):
             sel=mi==k; name=ks[k]; md=MATS[name]; c3=np.repeat(sel,3); pp=pc[c3]; aa=np.repeat(ax[sel],3)
-            if uv is not None and (md['tex'].startswith('atlas') or name==q['m']): U=uv[c3]
+            if uv is not None and (md['tex'].startswith(('atlas','art3')) or name==q['m']): U=uv[c3]
             else:
                 U=np.zeros((len(pp),2),np.float32)
                 for a in range(3):
@@ -336,7 +336,7 @@ def finish(s,pano=(0,0,14),floorsize=2048,nearsize=2048,farsize=1024,spp=96):
     if os.environ.get('NEARONLY'):   # the course changed a little: NEARONLY=near or floor,near lights only that again (NEARONLY=no nothing) and keeps the rest
         J=json.load(open(f'{OUT}{s.name}.json')); g=J['grid']; b=open(f'{OUT}{s.name}.bin','rb').read(); k=g['nx']*g['ny']*len(g['zs'])*18; keep=(b[g['o']:g['o']+k],b[g['h']:g['h']+k] if g['h'] is not None else None); layers_=layers; layers={k:v for k,v in layers.items() if k in os.environ['NEARONLY'].split(',')}
     # little cubes that record the light arriving from six sides, for everything that moves
-    x0,x1,y0,y1,h=s.B; nx,ny=(30,24) if not QUICK else (16,12); zs=s.meta.get('zs') or [1.4,6,14,24,36,52]; zs=[z for z in zs if z<h-4]; nz=len(zs); C=np.array([[x0+(i+.5)*(x1-x0)/nx,y0+(j+.5)*(y1-y0)/ny,z] for z in zs for j in range(ny) for i in range(nx)]); DV=[(1,0,0),(-1,0,0),(0,0,1),(0,0,-1),(0,-1,0),(0,1,0)]; cols=nx*6; S2=2; pw,ph=cols*S2,ny*nz*S2; ps=max(pw,ph); V_=[];F=[];UV=[]
+    x0,x1,y0,y1,h=s.B; nx,ny=s.meta.get('probes',(30,24)) if not QUICK else (16,12); zs=s.meta.get('zs') or [1.4,6,14,24,36,52]; zs=[z for z in zs if z<h-4]; nz=len(zs); C=np.array([[x0+(i+.5)*(x1-x0)/nx,y0+(j+.5)*(y1-y0)/ny,z] for z in zs for j in range(ny) for i in range(nx)]); DV=[(1,0,0),(-1,0,0),(0,0,1),(0,0,-1),(0,-1,0),(0,1,0)]; cols=nx*6; S2=2; pw,ph=cols*S2,ny*nz*S2; ps=max(pw,ph); V_=[];F=[];UV=[]
     for n_,c in enumerate(C):
         i=n_%nx; j=n_//nx
         for d,dv in enumerate(DV):
@@ -368,7 +368,9 @@ def finish(s,pano=(0,0,14),floorsize=2048,nearsize=2048,farsize=1024,spp=96):
     for q in s.o:
         if q['lm'] in('floor','near','far'): q['o'].hide_render=False
     for lm,(o,*_) in layers.items(): o.hide_render=True
-    po.hide_render=True; sc=s.s; c=D.cameras.new('p'); co=D.objects.new('p',c); sc.collection.objects.link(co); sc.camera=co; c.type='PANO'; c.panorama_type='EQUIRECTANGULAR'; co.location=pano; co.rotation_euler=(math.pi/2,0,-math.pi/2); c.clip_end=2000; sc.render.resolution_x,sc.render.resolution_y=1024//f,512//f; sc.cycles.samples=int(os.environ.get('PSPP',96))//f; sc.cycles.use_denoising='PSPP' in os.environ; sc.render.image_settings.file_format='OPEN_EXR'; sc.render.filepath=f'/tmp/{s.name}_p.exr'; sc.view_settings.view_transform='Raw'; bpy.ops.render.render(write_still=True); im=D.images.load(f'/tmp/{s.name}_p.exr'); im.colorspace_settings.name='Non-Color'; w_,h_=im.size; a=np.empty(w_*h_*4,np.float32); im.pixels.foreach_get(a); savehdr(np.minimum(a.reshape(h_,w_,4)[...,:3],12),f'{OUT}{s.name}_env.webp',90)
+    po.hide_render=True; sc=s.s; c=D.cameras.new('p'); co=D.objects.new('p',c); sc.collection.objects.link(co); sc.camera=co; c.type='PANO'; c.panorama_type='EQUIRECTANGULAR'; co.rotation_euler=(math.pi/2,0,-math.pi/2); c.clip_end=4000; sc.render.resolution_x,sc.render.resolution_y=1024//f,512//f; sc.cycles.samples=int(os.environ.get('PSPP',96))//f; sc.cycles.use_denoising='PSPP' in os.environ; sc.render.image_settings.file_format='OPEN_EXR'; sc.render.filepath=f'/tmp/{s.name}_p.exr'; sc.view_settings.view_transform='Raw'
+    for pi,pp in enumerate(s.meta.get('panos') or [pano]):   # a map with several places to look into has a panorama of each
+        co.location=pp; bpy.ops.render.render(write_still=True); im=D.images.load(f'/tmp/{s.name}_p.exr'); im.colorspace_settings.name='Non-Color'; w_,h_=im.size; a=np.empty(w_*h_*4,np.float32); im.pixels.foreach_get(a); D.images.remove(im); savehdr(np.minimum(a.reshape(h_,w_,4)[...,:3],12),f'{OUT}{s.name}_env{pi if s.meta.get("panos") else ""}.webp',90)
     write(s,G,layers,pr,ph_,(nx,ny,nz,zs),pano); print('DONE',s.name,round(time.time()-t0),'s',flush=True)
 def yup(a): return a[...,[0,2,1]]*np.array([1,1,-1])
 def write(s,G,layers,pr,ph_,gr,pano):
@@ -384,8 +386,8 @@ def write(s,G,layers,pr,ph_,gr,pano):
         if lm=='share': L=np.stack([(P[:,0]-x0)/(x1-x0),(P[:,1]-y0)/(y1-y0)],1); lmn='floor'
         elif lm in layers: L=uvl[lm][k]; lmn=lm
         else: L=np.zeros((len(P),2)); lmn='none'
-        us=max(1e-3,float(np.abs(U).max()))/32766; q=np.concatenate([np.round(Pq*100),np.round(Nq*127),np.round(U/us),np.round(np.clip(L,0,1)*65535)],1).astype(np.int32); u,ix,inv=np.unique(q,axis=0,return_index=True,return_inverse=True); inv=inv.reshape(-1); T=inv.reshape(-1,3); T=T[(T[:,0]!=T[:,1])&(T[:,1]!=T[:,2])&(T[:,0]!=T[:,2])]; n=len(u)
-        T=T[np.argsort(T.min(1),kind='stable')]; r=dict(m=name,lm=lmn,v=n,i=T.size,us=us); z=np.zeros((n,1),np.int32); r['p']=put(np.concatenate([u[:,:3],z],1).astype('<i2').tobytes()); r['n']=put(np.concatenate([u[:,3:6],z],1).astype('i1').tobytes()); r['u']=put(u[:,6:8].astype('<i2').tobytes()); r['l']=put(u[:,8:10].astype('<u2').tobytes()); r['x']=put(T.astype('<u4' if n>65535 else '<u2').tobytes()); J['meshes'].append(r); tot+=len(T)
+        us=max(1e-3,float(np.abs(U).max()))/32766; sq=100 if np.abs(Pq).max()<327 else 25; q=np.concatenate([np.round(Pq*sq),np.round(Nq*127),np.round(U/us),np.round(np.clip(L,0,1)*65535)],1).astype(np.int32); u,ix,inv=np.unique(q,axis=0,return_index=True,return_inverse=True); inv=inv.reshape(-1); T=inv.reshape(-1,3); T=T[(T[:,0]!=T[:,1])&(T[:,1]!=T[:,2])&(T[:,0]!=T[:,2])]; n=len(u)
+        T=T[np.argsort(T.min(1),kind='stable')]; r=dict(m=name,lm=lmn,v=n,i=T.size,us=us,**({} if sq==100 else {'q':1/sq})); z=np.zeros((n,1),np.int32); r['p']=put(np.concatenate([u[:,:3],z],1).astype('<i2').tobytes()); r['n']=put(np.concatenate([u[:,3:6],z],1).astype('i1').tobytes()); r['u']=put(u[:,6:8].astype('<i2').tobytes()); r['l']=put(u[:,8:10].astype('<u2').tobytes()); r['x']=put(T.astype('<u4' if n>65535 else '<u2').tobytes()); J['meshes'].append(r); tot+=len(T)
     C={}
     for q in s.o:
         if q['col'] and q['cm']: A=np.array(q['o'].matrix_world); v,t=q['cm']; v=v@A[:3,:3].T+A[:3,3]; C.setdefault(q['col'],[]).append((v,t if np.linalg.det(A[:3,:3])>0 else t[:,::-1]))

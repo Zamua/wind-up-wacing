@@ -1,5 +1,5 @@
 // What lives in the new rooms besides the furniture: tall grass that bends for the cars, the sprinkler, the tyre on its rope, the bar that sweeps the pins.
-import * as T from 'three'; import { COMMON } from './shader.js'; import { vgeo, dyn, box, cyl } from './pieces.js'; import { ballTex, blobMat } from './fx.js'; import { SWEEP, SWING } from '../sim/machines.js';
+import * as T from 'three'; import { COMMON } from './shader.js'; import { vgeo, dyn, box, cyl } from './pieces.js'; import { ballTex, blobMat } from './fx.js'; import { SWEEP, SWING } from '../sim/machines.js'; import { StreetView } from './street.js';
 const CV = COMMON.replace(/gl_FragCoord/g, 'vec4(0.)');   // the same functions for a vertex shader
 const V = (x, y, z) => new T.Vector3(x, y, z), rnd = s => { let a = s >>> 0; return () => ((a = Math.imul(a ^ a >>> 15, 1 | a) + 0x6D2B79F5 | 0, a ^ a >>> 14) >>> 0) / 4294967296; };
 const GVS = `attribute vec4 aB; attribute vec3 aR; attribute vec4 iA, iB; uniform sampler2D tL; varying vec3 vP, vI; varying float vt, vk, vClip; uniform vec4 uClip;
@@ -83,6 +83,7 @@ export class Movers {
     const n = L.length, G = new T.SphereGeometry(1.5, 18, 13), m = this.core.mat({}, { INST: 1 }), am = Array.from({ length: 6 }, () => V(0, 0, 0)), M4 = new T.Matrix4(), col = ['#d5283c', '#1f86d0', '#f2c21c', '#2ea85a', '#e8772c', '#8a4bd0'].map(c => new T.Color(c)); m.uniforms.uPbr.value.set(.27, 0, 0); const im = new T.InstancedMesh(G, m, n), A = {}; for (const [a, s] of [['iTop', 3], ['iSide', 3], ['iTint', 4]]) G.setAttribute(a, A[a] = new T.InstancedBufferAttribute(new Float32Array(n * s), s));
     L.forEach(([x, y, z, c], i) => { im.setMatrixAt(i, M4.makeTranslation(x, y, z)); this.rv.light(V(x, y + 3, z), 0, am); let top = 0; for (const q of L) if (q[1] > y + 1 && Math.abs(q[0] - x) < 2.6 && Math.abs(q[2] - z) < 2.6) top++; const k = Math.max(.16, 1 - top * .17); A.iTop.setXYZ(i, am[2].x * k, am[2].y * k, am[2].z * k); const s = V(0, 0, 0); for (const j of [0, 1, 4, 5]) s.addScaledVector(am[j], .25 * k * .62); A.iSide.setXYZ(i, s.x, s.y, s.z); A.iTint.setXYZW(i, col[c].r, col[c].g, col[c].b, 1); });
     im.frustumCulled = false; this.g.add(im); this.mats.push(m); this.geos.push(G); }
+  street(K) { this.sv = new StreetView(this.core, this.rv, K); this.f.push((t, dt, hall, lead) => this.sv.tick(t, dt, hall, lead)); }
   tick(t, dt, hall, lead = 0) { for (const f of this.f) f(t, dt, hall, lead); }
-  dispose() { this.plain.forEach(m => m.dispose()); this.core.scene.remove(this.g); this.mats.forEach(m => m.dispose()); this.core.drop(this.mats); this.geos.forEach(g => g.dispose()); }
+  dispose() { if (this.sv) this.sv.dispose(); this.plain.forEach(m => m.dispose()); this.core.scene.remove(this.g); this.mats.forEach(m => m.dispose()); this.core.drop(this.mats); this.geos.forEach(g => g.dispose()); }
 }

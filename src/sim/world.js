@@ -1,6 +1,6 @@
 // The physical room: what you drive on, what you bump into, and the loose things that fly.
 import { V, add, sub, mul, dot, len, norm, basis, rot, qmul, qconj, clamp, lerp, sat } from './math.js';
-import { Track } from './track.js'; import { Car, G, SURF } from './car.js'; import { machines } from './machines.js'; import './far.js'; import './night.js';
+import { Track } from './track.js'; import { Car, G, SURF } from './car.js'; import { machines } from './machines.js'; import './far.js'; import './night.js'; import './street.js';
 export const DT = 1 / 120, LINE = .3;   // LINE: the middle of the car may stand this far outside the middle of the tape for nothing
 export const NUDGE = { side: 2.2, yaw: .22, rest: 1.2 };   // how much sideways speed and turning a bump may give a car at once, and the seconds until it may again, once they are apart
 export const PROPS = { // half sizes in units, mass, how it is drawn
@@ -9,9 +9,9 @@ export const PROPS = { // half sizes in units, mass, how it is drawn
 };
 export class World {
   constructor(R, J, buf, opt = {}) {
-    this.R = R; this.J = J; const w = this.w = new R.World(V(0, -G, 0)); w.timestep = DT; w.integrationParameters.numSolverIterations = 4; this.surf = new Map(); this.track = new Track(J, buf); this.cars = []; this.props = []; this.pieces = []; this.q = new R.EventQueue(true); this.t = 0; this.hits = [];
+    this.R = R; this.J = J; this.buf = buf; const w = this.w = new R.World(V(0, -G, 0)); w.timestep = DT; w.integrationParameters.numSolverIterations = 4; this.surf = new Map(); this.track = new Track(J, buf); this.cars = []; this.props = []; this.pieces = []; this.q = new R.EventQueue(true); this.t = 0; this.hits = [];
     for (const c of J.cols) { const v = new Float32Array(buf.slice(c.p, c.p + c.v * 12)), x = new Uint32Array(buf.slice(c.x, c.x + c.i * 4)); this.fixed(R.ColliderDesc.trimesh(v, x, R.TriMeshFlags ? R.TriMeshFlags.FIX_INTERNAL_EDGES | R.TriMeshFlags.DELETE_DEGENERATE_TRIANGLES | R.TriMeshFlags.DELETE_DUPLICATE_TRIANGLES : undefined), c.s); }
-    const b = J.bounds, h = b[4]; for (const [x, z, sx, sz] of [[b[0] - 6, 0, 5, 330], [b[1] + 6, 0, 5, 330], [0, -b[2] + 6, 330, 5], [0, -b[3] - 6, 330, 5]]) this.fixed(R.ColliderDesc.cuboid(sx, h * 2, sz).setTranslation(x, h, z), 'prop'); this.base = J.meta.base || 0; this.fixed(R.ColliderDesc.cuboid(330, 5, 330).setTranslation(0, this.base - 5.05 - (this.base ? 0 : 1.95), 0), J.meta.baseSurf || 'wood');   // base: the lowest floor of a room on two levels
+    const b = J.bounds, h = b[4]; const o = J.meta.open, side = o ? [[-o - 165, 165], [o + 165, 165]] : [[0, 330]]; for (const [x, z, sx, sz] of [[b[0] - 6, 0, 5, 330], [b[1] + 6, 0, 5, 330], ...side.flatMap(([x, l]) => [[x, -b[2] + 6, l, 5], [x, -b[3] - 6, l, 5]])]) this.fixed(R.ColliderDesc.cuboid(sx, h * 2, sz).setTranslation(x, h, z), 'prop'); this.base = J.meta.base || 0; this.fixed(R.ColliderDesc.cuboid(330, 5, 330).setTranslation(0, this.base - 5.05 - (this.base ? 0 : 1.95), 0), J.meta.baseSurf || 'wood');   // base: the lowest floor of a room on two levels
     if (!opt.bare) for (const p of J.props) this.prop(p); w.step();   // without a first step no ray hits anything
     this.surfOf = c => this.surf.get(c.handle) || 'prop'; this.mach = opt.bare ? null : machines(this);   // balls, sweepers, water and claws
   }
@@ -33,6 +33,7 @@ export class World {
   locate(c, dt) {
     if (this.roam) return this.roam.locate(c, dt);   // nobody races: see roam.js
     const T = this.track, f = T.find(c.p, c.idx), L = T.len; if (f.d < 26 && !(f.d > f.w / 2 + 9 && f.h < -5)) { let ds = f.s - c.s; if (ds > L / 2) ds -= L; if (ds < -L / 2) ds += L; if (Math.abs(ds) < 60) { c.prog += ds; c.s = f.s; c.idx = f.i; } } c.lat = f.lat; c.w_ = f.w;
+    if (dt > 0 && this.mach && this.mach.mindful && this.mach.mindful(c, f, dt)) return false;   // a road with nothing under it
     if (dt > 0 && c.idx >= 0) this.hold(c, f, dt);
     const st = T.St[c.idx], air = st === 'air', under = f.h < -1.7 && (st === 'card' || st === 'plastic' || st === 'soft' || st === 'bone') && Math.abs(f.lat) < f.w / 2, low = f.h < -4.5 || under, wide = Math.abs(f.lat) > f.w / 2 + (st === 'ice' ? 30 : 11), bad = c.ground >= 2 && (low || wide) || f.d > 32; c.lost = bad ? c.lost + dt : Math.max(0, c.lost - dt * 2); if (!bad && c.ground >= 3 && !air && Math.abs(f.lat) < f.w / 2 + (['tape', 'ttape'].includes(st) ? LINE : -.5) && c.u.y > .3) c.safe = c.prog; c.wrong = c.speed > 6 && dot(c.f, T.T[c.idx]) < -.3 ? (c.wrong || 0) + dt : 0;
     const look = this.hunt && Math.hypot(c.p.x - this.hunt.x, c.p.z - this.hunt.z) < 55; if (look && (bad || c.cut)) c.helped = true;   // a free run: time to look around, but no record
@@ -59,7 +60,7 @@ export class World {
   }
   // whoever has been trying for a while and is still in the same place gets a hand
   unstick(c, dt) { const I = c.input, a = c.at; if (this.held || c.limp > 0 || !a || (a.x - c.p.x) ** 2 + (a.y - c.p.y) ** 2 + (a.z - c.p.z) ** 2 > 25) { c.at = { x: c.p.x, y: c.p.y, z: c.p.z }; c.stuck = 0; return false; } if (I.gas > .3 || I.brake > .3) c.stuck += dt; return c.stuck > 2.8; }
-  rescue(c, why) { if (this.roam) return this.roam.rescue(c, why); let s = c.safe - 3; const T = this.track; for (let i = 0; i < 40 && ['air', 'loop'].includes(T.at(s).st); i++) s -= 3; let lat = null; for (const p of this.pieces) { let ds = (p.s - s) % T.len; if (ds < 0) ds += T.len; if (ds < 17 && p.rad > 0) { s -= 17 - ds; if (p.want) lat = p.lat; } } let v0 = 13; for (let q = 0; q < 34; q += 2) if (['air', 'loop'].includes(T.at(s + q).st)) { s += Math.min(0, q - 14); v0 = 33; break; }   // with a run-up, where there is something to jump or to loop. Whoever still holds the brake does not spoil it
+  rescue(c, why) { if (this.roam) return this.roam.rescue(c, why); let s = c.safe - 3; const T = this.track; for (let i = 0; i < 40 && ['air', 'loop'].includes(T.at(s).st); i++) s -= 3; let lat = null; for (const p of this.pieces) { let ds = (p.s - s) % T.len; if (ds < 0) ds += T.len; if (ds < 17 && p.rad > 0) { s -= 17 - ds; if (p.want) lat = p.lat; } } const [near, fast] = this.mach && this.mach.run || [14, 33]; let v0 = 13; for (let q = 0; q < Math.max(34, near); q += 2) if (['air', 'loop'].includes(T.at(s + q).st)) { s += Math.min(0, q - near); v0 = fast; break; }   // with a run-up, where there is something to jump or to loop. Whoever still holds the brake does not spoil it
     const a = T.at(s); c.place(add(a.p, a.r, lat ?? a.o * .5), a.t, a.u); c.body.setLinvel(mul(a.t, v0), true); c.prog = s; c.s = ((s % T.len) + T.len) % T.len; c.idx = a.i; c.lost = 0; c.out = c.offK = 0; c.cut = null; c.stuck = 0; c.at = null; c.hurt = 0; c.wantBack = null; c.safe = s; c.ghost = 1.6; c.runup = v0 > 13 ? .5 : 0; c.events.push(['rescue', why]); return true; }
   // A bump between cars is a nudge. The solver works out an honest crash, and that turned the car that was hit and threw it off the road (a car driven from another machine even hit like a wall, for it never gives way).
   // So of what a bump does to a car, most of the turning and tipping is taken back, and the push to the side is rationed; whoever drove into the other loses the speed instead.

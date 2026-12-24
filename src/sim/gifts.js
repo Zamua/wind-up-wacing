@@ -45,7 +45,7 @@ export class Gifts {
   apply(e, far) { this['do_' + e[0]](e, far); this.ev.push(e); if (this.ev.length > 60) this.ev.shift(); }
   car(i) { return this.w.cars.find(c => c.id === i); }
   // for somebody who comes late
-  snap() { return { t: this.t, b: this.boxes.map(b => [b.at, b.round, b.took]), g: this.w.cars.filter(c => c.gift).map(c => [c.id, c.gift.k, c.gift.n]), r: this.w.cars.filter(c => c.ride).map(c => [c.id, c.ride.k, c.ride.t, c.ride.id]), v: this.things.filter(o => o.k === 'vacuum').map(({ id, by, prog, lat, v, ph, to, t, y }) => ({ id, by, prog, lat, v, ph, to, t, y })) }; }
+  snap() { return { t: this.t, b: this.boxes.map(b => [b.at, b.round, b.took]), g: this.w.cars.filter(c => c.gift).map(c => [c.id, c.gift.k, c.gift.n]), r: this.w.cars.filter(c => c.ride && !c.ride.by).map(c => [c.id, c.ride.k, c.ride.t, c.ride.id]), v: this.things.filter(o => o.k === 'vacuum').map(({ id, by, prog, lat, v, ph, to, t, y }) => ({ id, by, prog, lat, v, ph, to, t, y })) }; }
   load(o) { if (!o || !o.b) return; const d = this.t - o.t; o.b.forEach(([at, round, took], i) => { const b = this.boxes[i]; if (b) Object.assign(b, { at: at + d, round, took: took + d }); }); for (const [i, k, n] of o.g || []) { const c = this.car(i); if (c && ITEMS[k]) c.gift = { k, n, at: 0 }; } for (const v of o.v || []) if (!this.things.some(x => x.id === v.id)) this.things.push({ ...v, k: 'vacuum' }); for (const [i, k, t, id] of o.r || []) { const c = this.car(i); if (c && !c.ride && c.p) { this.board(c, k); c.ride.t = t; c.ride.id = id; } } }
   // ---- handing out
   place(c) { const i = this.rank.indexOf(c); return i < 0 ? this.rank.length : i + 1; }
@@ -163,7 +163,7 @@ export class Gifts {
     this.aside(dt); for (const o of this.things) { o.t += dt; if (o.k === 'marbles') this.marbles(o, dt); else if (o.k === 'vacuum') this.vacuum(o, dt); else if (o.k === 'sock') this.sock(o, dt); }
     if (this.things.some(o => o.dead)) { for (const o of this.things) if (o.dead) this.drop(o); this.things = this.things.filter(o => !o.dead); }
     for (const c of w.cars) {
-      if (c.done && c.gift) c.gift = null; if (this.still && c.pull) c.pull = null; if (c.puff > 0) c.puff -= dt; if (c.bubble > 0 && (c.bubble -= dt) <= 0) { c.bubble = 0; this.ev.push(['pop', c.id]); } if (c.dusty > 0) c.dusty -= dt; if (c.held > 0) c.held -= dt; if (c.pull) this.haul(c, dt); if (c.ride && c.remote) { const o = c.ride; o.t += dt; o.lat = c.lat; o.prog = c.prog; if (o.t > RIDE_T + 7) this.leave(c); }
+      if (c.done && c.gift) c.gift = null; if (this.still && c.pull) c.pull = null; if (c.puff > 0) c.puff -= dt; if (c.bubble > 0 && (c.bubble -= dt) <= 0) { c.bubble = 0; this.ev.push(['pop', c.id]); } if (c.dusty > 0) c.dusty -= dt; if (c.held > 0) c.held -= dt; if (c.pull) this.haul(c, dt); if (c.ride && c.remote && !c.ride.by) { const o = c.ride; o.t += dt; o.lat = c.lat; o.prog = c.prog; if (o.t > RIDE_T + 7) this.leave(c); }
       if (c.ride && c.ride.k === 'train' && c.p) { const e = this.engine(c, c.ride.e || (c.ride.e = {})); c.ride.plow.setNextKinematicTranslation(e.p); c.ride.plow.setNextKinematicRotation(basis(e.t, e.u)); this.shove(c.prog, c.lat, 3, 22, 1.35, 'train', -1, .5, c.id); }
       if (c.remote) { if (c.sock > 0) c.sock = Math.max(.05, c.sock - dt); if (c.sock > 0 && (c.sockT += dt) > BLIND + 1) c.sock = 0; continue; }
       if (c.hurt > 0) c.hurt -= dt; c.pace = (c.held > 0 ? .86 : 1) * (c.pull && !c.pull.idle ? 1.35 : 1); if (c.held > 0 && c.speed > 14) c.push(mul(c.f, -5 * dt)); this.grab(c);
