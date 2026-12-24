@@ -21,7 +21,3 @@ node dev/play.mjs dev/s/race.mjs 951x585t /tmp/race_    # a race in the real pag
 ```
 
 More are in `dev/` and `dev/s/`. The page tests need Playwright with Chromium. Some scripts expect the work folder to be `/home/user/race/game`.
-
-## Versions
-
-`node build.mjs` prints a build number made from the files. Release commits carry that number, and checking one out builds the same number again.
