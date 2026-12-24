@@ -5,7 +5,7 @@ const LEGS = {
   7: [[1440, 806], [1350, 790], [1330, 806], [1322, 856], [1294, 868], [1240, 868], [1160, 868], [1090, 862], [1050, 838], [1058, 806], [1072, 784], [1098, 743], [1124, 703], [1250, 500], [1500, 300], [1760, 120], [1920, -10]], 8: [[1890, 20], [1862, 58], [1820, 84], [1640, 97], [1380, 98], [1130, 98], [1010, 96], [950, 95], [930, 100]],
 };
 export default async ({ open, log }) => {
-  const film = (process.env.FILM || '').split(','), to = +(process.env.TO_ || 9), p = await open('Robin', { races: 2, seen: {}, tale: 99, vol: 0 }); await p.scr('home'); await p.evaluate(() => __sh.freeze(true)); await p.evaluate(at => { __sh.app.open('square', at); }, +(process.env.AT || 0)); await p.till(() => __sh.app.match && !__sh.app.match.busy, 60); await p.st(1 / 60, 10);
+  const film = (process.env.FILM || '').split(','), to = +(process.env.TO_ || 9), p = await open('Robin', { races: 2, seen: {}, tale: 99, vol: 0 }, '', { before: async c => c.addInitScript(() => { const G = WebGL2RenderingContext.prototype, f = G.linkProgram; window.LATE = 0; G.linkProgram = function (...a) { window.LATE++; return f.apply(this, a); }; }) }); await p.scr('home'); await p.evaluate(() => __sh.freeze(true)); await p.evaluate(at => { __sh.app.open('square', at); }, +(process.env.AT || 0)); await p.till(() => __sh.app.match && !__sh.app.match.busy, 60); await p.st(1 / 60, 10); await p.evaluate(() => { LATE = 0; });
   let last = '', same = 0, k = 0, t = 0, pic = 0;
   for (let i = 0; i < 900; i++) {
     const r = await p.evaluate(([LEGS, lazy]) => {
@@ -22,6 +22,6 @@ export default async ({ open, log }) => {
     }, [LEGS, true]);
     t += .4; const what = r.m === 'race' ? 'race' : r.fly ? 'glide' : r.lift ? 'lift' : r.gap !== undefined ? 'chase' : r.m === 'scene' ? r.n : 'drive', key = `${r.k} ${r.m} ${r.n} ${what}`; const show = async n => { await p.evaluate(() => __sh.step(1 / 60, 1)); await p.shot(n); };
     if (key !== last) { log(t.toFixed(0) + 's', key, JSON.stringify(r)); last = key; same = 0; await show(String(k++).padStart(2, '0')); } else if (++same % 25 === 0) log('  still', JSON.stringify(r)); if (film.includes(what) && i % 3 === 0) await show(`f_${String(pic++).padStart(3, '0')}`);
-    if (r.k >= to && r.m === 'roam') { log('done', t.toFixed(0) + 's'); await show('zz'); return; } if (same > 220) { await show('stuck'); throw new Error('STUCK ' + JSON.stringify(r)); }
+    if (r.k >= to && r.m === 'roam') { log('done', t.toFixed(0) + 's', 'shaders made on the way:', await p.evaluate(() => LATE)); await show('zz'); return; } if (same > 220) { await show('stuck'); throw new Error('STUCK ' + JSON.stringify(r)); }
   }
 };
