@@ -40,7 +40,7 @@ class Beast:
         fn=np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]]); N=np.zeros_like(v); [np.add.at(N,t[:,i],fn) for i in range(3)]; N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-12
         C/=np.maximum(cw,1e-12)[:,None]; s.put(v,N,C,rough,W+1e-6,t); return v,t,N,C,W
     def put(s,v,N,C,rough,W,t,kind=0):
-        k=len(v); C=np.broadcast_to(C,(k,3)); W=np.array(W,float); o=np.argsort(-W,1)[:,:4]; w=np.take_along_axis(W,o,1); w=w**1.6; w/=w.sum(1,keepdims=True); s.V.append(v); s.N.append(N); s.C.append(C); s.M.append(np.tile([rough*255,0,kind,0],(k,1))); s.I.append(o); s.W.append(w); s.F.append(np.array(t)+s.n); s.n+=k
+        k=len(v); C=np.broadcast_to(C,(k,3)); W=np.array(W,float); W=np.pad(W,((0,0),(0,max(0,4-W.shape[1])))); o=np.argsort(-W,1)[:,:4]; w=np.take_along_axis(W,o,1); w=w**1.6; w/=w.sum(1,keepdims=True); s.V.append(v); s.N.append(N); s.C.append(C); s.M.append(np.tile([rough*255,0,kind,0],(k,1))); s.I.append(o); s.W.append(w); s.F.append(np.array(t)+s.n); s.n+=k
     def ball(s,c,r,col,bone,rough=.1,kind=0,sc=(1,1,1),nu=14,nv=10):
         U,Vv=np.meshgrid(np.linspace(0,2*np.pi,nu+1),np.linspace(0,np.pi,nv+1),indexing='ij'); n=np.stack([np.sin(Vv)*np.cos(U),np.sin(Vv)*np.sin(U),np.cos(Vv)],-1).reshape(-1,3); t=[]; q=nv+1
         for i in range(nu):

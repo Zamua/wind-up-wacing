@@ -17,7 +17,7 @@ export class Place extends Tale {
   lose(k) { const L = log(); if (this.have(k)) { L.have = L.have.filter(q => q !== k); note(); } this.map.carry(L.have.at(-1) || null); }
   // ---- into being
   // whatever makes, moves or takes away something that is drawn does so with the place's own scene in front, and with the camera it is seen by
-  in_(f, cam) { const c = this.core, was = [c.scene, c.cam, c.near, c.lm, c.cut]; c.scene = this.stage_; if (cam) c.cam = cam; try { return f(); } finally { [c.scene, c.cam, c.near, c.lm, c.cut] = was; } }
+  in_(f, cam) { const c = this.core, was = [c.scene, c.cam, c.near, c.lm, c.cut, c.dark]; c.scene = this.stage_; c.dark = !!this.constructor.D.candle; if (cam) c.cam = cam; try { return f(); } finally { [c.scene, c.cam, c.near, c.lm, c.cut, c.dark] = was; } }
   need() { return Promise.all(this.constructor.bodies.map(async n => { const k = n.split('_').pop(); this.shapes[k] ||= await beast(n); })); }
   // the first place, behind the loading picture. on: go on where you were
   async begin(k, on) {

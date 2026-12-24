@@ -28,8 +28,23 @@ float shadeOf(int i, vec3 d, vec3 q, float dd, vec3 n, float moonK){ float s=1.,
 // lamps of every car on this point: diffuse in rgb, and a highlight
 void lamps(vec3 p, vec3 n, vec3 v, float ro, int self, out vec3 dif, out vec3 spe){ dif=vec3(0.); spe=vec3(0.); CARS(lampOf(i,p,q,n,v,ro,dif,spe); if(dd<120.) glowOf(i,d,q,n,dif);) }
 float carShade(vec3 p, vec3 n, int self, float moonK){ float s=1.; CARS(if(dd<400.) s*=shadeOf(i,d,q,dd,n,moonK);) return s; }
+// The candle: one flame that moves, in places that ask for it (candle.js). g: the surface itself, n: with its bumps. What it stands on throws its own shadow, reckoned from its outline, everything else comes out of the six pictures around the flame
+#ifdef CANDLE
+uniform vec4 uCan; uniform vec3 uCanC, uCanP[6]; uniform sampler2D tCan; uniform float uMist;
+float canSh(vec3 p, vec3 g){ vec3 d=p-uCan.xyz, a=abs(d); int f=a.x>a.y&&a.x>a.z?(d.x>0.?0:1):a.y>a.z?(d.y>0.?2:3):(d.z>0.?4:5); d=p+g*(.10+.006*length(d))-uCanP[f]; float m; vec2 q; if(f==0){ m=d.x; q=vec2(d.z,d.y); } else if(f==1){ m=-d.x; q=vec2(-d.z,d.y); } else if(f==2){ m=d.y; q=vec2(d.x,d.z); } else if(f==3){ m=-d.y; q=vec2(-d.x,d.z); } else if(f==4){ m=d.z; q=vec2(-d.x,d.y); } else { m=-d.z; q=vec2(d.x,d.y); }
+  if(m<.3) return 1.; float n=float(textureSize(tCan,0).x)/3., z=m/130.*.992-.0012, s=0., an=hash(gl_FragCoord.xy)*6.28; q=q/m*.5+.5; vec2 c=vec2(cos(an),sin(an)), o=vec2(f==0||f==3?0.:f==1||f==4?1.:2.,f>2?1.:0.); for(int i=0;i<5;i++){ vec2 k=i==0?vec2(0.):i==1?c:i==2?vec2(-c.y,c.x):i==3?-c:vec2(c.y,-c.x); s+=step(z,texture2D(tCan,(o+clamp(q+k*1.4/n,vec2(.8/n),vec2(1.-.8/n)))/vec2(3.,2.)).r); } return s*.2; }
+float under1(vec3 q, vec3 f, float y, vec2 h){ if(q.y>y-.05) return 0.; float t=(f.y-y)/(f.y-q.y); vec2 e=abs(mix(f.xz,q.xz,t))-h; return smoothstep(.14,-.14,max(e.x,e.y)); }
+void candle(vec3 p, vec3 g, vec3 n, vec3 v, float ro, int self, inout vec3 dif, inout vec3 spe){ if(uCan.w<.003) return; vec3 d=uCan.xyz-p; float r2=dot(d,d); if(r2>16900.) return; float r=sqrt(r2); vec3 l=d/r; float a=uCan.w*(24./(r2+10.)+.46*exp(-r*.036))*smoothstep(130.,70.,r), nl=dot(n,l), s=0.; dif+=uCanC*a*.045*(.7+.3*nl);
+  if(nl>0.&&dot(g,l)>-.05){ s=1.; if(self!=0&&uNL>0){ vec3 h=uCh[0].xyz, o=p-uCp[0], e=uCan.xyz-uCp[0]; vec3 q=vec3(dot(o,uCf[0]),dot(o,uCu[0]),dot(o,uCr[0])), f=vec3(dot(e,uCf[0]),dot(e,uCu[0]),dot(e,uCr[0])); if(dot(q,q)<900.&&f.y>h.y&&dot(e,e)<60.) s=1.-.94*max(under1(q,f,h.y*.95,vec2(h.x*.42,h.z*.72)),under1(q,f,-h.y*.1,vec2(h.x*.98,h.z*.95))); } if(s>.02&&self!=0) s*=canSh(p,g); a*=s; dif+=uCanC*a*nl/(nl+.18)*1.15; vec3 h=normalize(l+v); spe+=uCanC*a*nl*min(D_(max(dot(n,h),0.),max(ro,.10)),14.)*.30; } }
+// the damp air around the flame. e: from the eye to the point
+vec3 mist(vec3 e){ float L=length(e); vec3 w=e/L, o=uCan.xyz-uEye; float b=dot(o,w), h=sqrt(max(dot(o,o)-b*b,0.)+1.2); return uCanC*uCan.w*uMist*(atan((L-b)/h)+atan(b/h))/h; }
+#endif
 // both at once, for what is seen most. g: the surface itself, n: with its bumps
-void carLight(vec3 p, vec3 g, vec3 n, vec3 v, float ro, int self, float moonK, out float s, out vec3 dif, out vec3 spe){ s=1.; dif=vec3(0.); spe=vec3(0.); CARS(lampOf(i,p,q,n,v,ro,dif,spe); if(dd<120.) glowOf(i,d,q,n,dif); if(dd<400.) s*=shadeOf(i,d,q,dd,g,moonK);) }
+void carLight(vec3 p, vec3 g, vec3 n, vec3 v, float ro, int self, float moonK, out float s, out vec3 dif, out vec3 spe){ s=1.; dif=vec3(0.); spe=vec3(0.); CARS(lampOf(i,p,q,n,v,ro,dif,spe); if(dd<120.) glowOf(i,d,q,n,dif); if(dd<400.) s*=shadeOf(i,d,q,dd,g,moonK);)
+#ifdef CANDLE
+ candle(p,g,n,v,ro,self,dif,spe);
+#endif
+}
 `;
 const VS = /* glsl */`
 #ifdef STATIC
@@ -118,7 +133,11 @@ void main(){
 #ifdef SKY
  gl_FragColor=vec4(skyAt(vP),1.); return;
 #endif
- vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n; vec3 v=normalize(uEye-vP); float dist=length(uEye-vP); vec3 alb; float ro=uPbr.x, me=uPbr.y, coat=0., occ=1.; vec3 em=vec3(0.); float al=1.;
+ vec3 n=normalize(vN);
+#if !defined(CANDLE) || !defined(SKIN)
+ if(!gl_FrontFacing) n=-n;   // blades of fur beside a flame shine from both sides
+#endif
+ vec3 v=normalize(uEye-vP); float dist=length(uEye-vP); vec3 alb; float ro=uPbr.x, me=uPbr.y, coat=0., occ=1.; vec3 em=vec3(0.); float al=1.;
 #ifdef CAR
  vec3 on=normalize(vOn); alb=vC; ro=vM.x; me=vM.y; float kd=vM.z*255.; em=vec3(0.);
  if(kd<.5){} else if(kd<1.5){ ro=.34; alb=paint(vO,on,ro,me); coat=1.;
@@ -139,6 +158,9 @@ void main(){
  if(tx.a<.42) discard; if(dist<6.) discard;
  #endif
  alb=tx.rgb*uTint; float rm; n=bump(n,vU,vE,rm); ro=clamp(ro*rm,.03,1.);
+ #ifdef WET
+ { vec2 q=vP.xz; float f=smoothstep(170.,20.,dist); vec2 w=vec2(sin(q.x*.61+uT*1.1+1.7*sin(q.y*.37-uT*.5)),sin(q.y*.67-uT*1.3+1.6*sin(q.x*.41+uT*.4)))*.030+vec2(sin(q.x*1.9-uT*2.1+2.*sin(q.y*1.1)),sin(q.y*2.1+uT*1.9+2.*sin(q.x*.9)))*.018*f; n=normalize(mix(n,normalize(vN),.72)+vec3(w.x,0.,w.y)); ro=uPbr.x; }   // a film of water over it that is never quite still
+ #endif
 #endif
 #ifdef DUST
  if(uDustY.x>0.&&abs(vP.y-uDustY.x)<.06&&vN.y>.9){ vec2 du=(vP.xz-uDustR.xy)/uDustR.zw; if(all(greaterThan(du,vec2(0.)))&&all(lessThan(du,vec2(1.)))){ vec2 e=vec2(1.)/vec2(textureSize(tDust,0)); float m=texture2D(tDust,du).r, mx=texture2D(tDust,du+vec2(e.x,0.)).r-texture2D(tDust,du-vec2(e.x,0.)).r, my=texture2D(tDust,du+vec2(0.,e.y)).r-texture2D(tDust,du-vec2(0.,e.y)).r; float gr=hash(floor(vP.xz*46.)), g2=hash(floor(vP.xz*17.)+3.); float edge=smoothstep(0.,.06,min(min(du.x,1.-du.x)*4.4,min(du.y,1.-du.y))); m*=edge*uDustY.y; float fl=m*(.80+.20*gr); vec3 dc=vec3(.60,.585,.555)*(.86+.2*g2); alb=mix(alb,dc,clamp(fl*.74,0.,1.)); ro=mix(ro,1.,m); n=normalize(n+vec3(-mx,0.,-my)*.75*edge+vec3(gr-.5,0.,g2-.5)*.10*m); } }
@@ -171,6 +193,9 @@ void main(){
  { float q=fract(uT*.21-vU.x/11.), k=.62+1.05*exp(-q*7.); cs=carShade(vP,normalize(vN),-1,0.); float g=0.; for(int i=0;i<NL;i++){ if(i>=uNL) break; vec3 d=vP-uCp[i]; g+=uCl[i].w*exp(-dot(d,d)/90.); } c+=alb*uEmit*(k-1.+min(g,1.2)*1.1)*1.; c*=mix(.30,1.,cs); }
 #endif
  if(uFog.w>0.) c=mix(c,uFog.rgb,1.-exp(-max(dist-30.,0.)*uFog.w));
+#ifdef CANDLE
+ if(uMist>0.) c+=mist(vP-uEye);
+#endif
  #ifdef CAR
  if(uFade<.99){ if(hash(gl_FragCoord.xy)>uFade) discard; }
  #endif

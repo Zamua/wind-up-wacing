@@ -287,7 +287,7 @@ def fulltris(s):
                 U=np.zeros((len(pp),2),np.float32)
                 for a in range(3):
                     b,c=[i for i in range(3) if i!=a]
-                    if ext[c]>ext[b]: b,c=c,b
+                    if ext[c]>ext[b] and not (c==2 and md.get('lay')): b,c=c,b      # lay: bricks lie, also in a wall that is higher than wide
                     w=aa==a; U[w,0]=pp[w,b]/md['scale']+(off[0] if md['tex']!='planks' and md['tex']!='rug' else 0); U[w,1]=pp[w,c]/md['scale']+(off[1] if md['tex']!='planks' and md['tex']!='rug' else 0)
             G.setdefault((q['lm'],name),[]).append((P[vi[c3]],Nw[c3],U))
         e.to_mesh_clear()
