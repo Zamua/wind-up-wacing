@@ -1,5 +1,6 @@
 # THE MOONLIGHT, a picture palace at night. x runs from the projection booth (-) down the rows to the stage and the screen (+); the ramp back up lies behind the -y wall.
 from nightkit import *
+M('brass','plain','#d9a63a',.34,.7)      # less of a mirror than elsewhere: in the dark a mirror is black
 s=Room('theater',(-318,248,-170,122,134)); A=s.ART; r=s.rng
 s.meta.update(zs=[2,9,20,34,50,62,76,100])
 BX=-200.; TZ=54.; RN=8; RI=TZ/RN; TR=27.5; E0=-146.; ST=7.; SX=146.; SCX=206.; SCW,SCH,SCZ=160.,68.,11.; BZ=66.; CY=-146.; PX,PY,PR,RHO=-262.,-123.5,32.,22.5; AY=-99.; PD=.6
