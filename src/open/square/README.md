@@ -27,6 +27,8 @@ Road at z 0 along y 0 (100 wide each way), pavement at z 6. South of it the park
 ## Locked spots
 Cellar window (candle, octopus), cage (key, dachshund), canopy (umbrella, ape): `lost_()` in `place.js`, their scenes `cellar`, `cage` and `sign` in `acts.js`. The ape waits beside the ramp and jumps onto your umbrella once you go over the edge (`along`): 3.4 more sink until you are down.
 
+The pigeon's perch: (1840, 420) in front of the cinema, `ROOST` and `LOOP` in `day.js`.
+
 ## Code
 `day.js` (places, tracks, lap), `place.js` (who is there, which scene comes next, `after_<name>`), `acts.js` (scenes), `crow.js`, `folk.js` (people: `Person`, with legs that step where they stand, two levels of detail), `traffic.js`, `cradle.js`, `glide.js`, `sweep.js`, `water.js` (the fountain), `bits.js` (small shapes), `lost.js`, `sound.js` (`qsfx`, and `qloop` for whatever lasts).
 

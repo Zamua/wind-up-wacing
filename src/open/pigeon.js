@@ -71,6 +71,6 @@ export class Pigeon extends Body {
       const f = V(x, y, z); if (fly > .01) { const away = V(-4.9, -1.55, s * 1.0).lerp(V(2.6, -4.5, s * 1.7), brk).applyQuaternion(B.q).add(B.p), k1 = sm(.1, .8, fly); f.lerp(away, k1); pit = lerp(pit, lerp(-2.7, .55, brk) + pitch * (1 - brk), k1); }
       const top = (this.L.t + this.L.s) * .998; if (lg.p.distanceTo(f) > top) f.sub(lg.p).setLength(top).add(lg.p); const kn = elbow(lg.p, f, this.L.t, this.L.s, W.set(-1, .1, s * .2)); aim(lg, lg.p, kn, this.S[k][0]); sh.p.copy(kn); aim(sh, kn, f, this.S[k][1]); ft.p.copy(f); rot(ft, s * -.05, pit); ft.s.set(1, 1, 1 - .45 * sm(.3, .9, fly) * (1 - brk));
     }
-    const wide = 1 + fly * 1.1; this.put(this.p.x, this.p.y, this.p.z, this.dir + this.turned, [7.4 + low * .8, 4.2 * wide + low * .6, -1.2, 0], 0);
+    const wide = 1 + fly * 1.1; this.put(this.p.x, this.p.y, this.p.z, this.dir + this.turned, [7.4 + low * .8, 4.2 * wide + low * .6, -1.2, 0], this.ground ? Math.max(0, this.p.y - this.ground(this.p.x, this.p.z)) : 0);
   }
 }

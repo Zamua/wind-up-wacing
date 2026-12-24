@@ -10,7 +10,7 @@ export class Birds {
   add(o) {
     const S = this.S, b = new Pigeon(S.core, S.sess.rv, S.shapes.pigeon, { ...o.at, yaw: o.yaw }), B = { ...o, b, home: V(o.at.x, o.at.y, o.at.z), nap: 1 + Math.random() * 2, to: null, m: 'idle', no: 0 };
     b.told = (w, k = 1) => { const n = S.near(b.p); if (n.v < .03) return; const v = n.v * k; if (w === 'coo') sfx('coo', { ...n, v: v * .8 }); else if (w === 'beat' || w === 'clap' || w === 'fright') sfx('flap', { ...n, v: v * (w === 'beat' ? .35 : .7) }); else if (w === 'land') tsfx('pat', { ...n, v: v * .6 }); else sfx('tick', { ...n, v: v * (w === 'peck' ? .3 : .08) }); };
-    this.L.push(B); return B;
+    b.ground = (x, z) => this.floor(B, x, z); this.L.push(B); return B;   // its shadow stays down there
   }
   over(B) { return B.b.at('head').setY(B.b.at('head').y + 4.4); }
   knows(B) { return known().some(q => q[0] === B.id); }

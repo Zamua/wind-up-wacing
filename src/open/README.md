@@ -87,7 +87,7 @@ User: "for fast travel, we should befriend or discover pigeons". One perch in ev
 - in `live_()`: `yield; this.perch({ id: 'square', at: { x, y, z }, yaw, loop });` y is the ground there (`this.ground(x, z)`). The id is what the save remembers, the first one of a place is called like the place.
 - `loop`: the first flight, `[[x, y, up], ...]`, nine to twelve points written as in the bake, 40 to 200 above the ground, clear of roofs and trees, starting ahead of the pigeon and coming home from behind it. Without one it flies a plain circle of 210 around the perch, 130 up.
 - where: `AT=square BOX=x0,x1,y0,y1 STEP=20 node dev/play.mjs dev/s/perches.mjs 951x585t /tmp/x_` lists spots where the car, the cameras and the bird have room (solid things only: look at the pictures for leaves). The cameras stand ahead of it and to its left, so what is on its right is the background. `SPOT=x,y,yaw` tests one.
-- look at it: `FROM=square TO=park node dev/play.mjs dev/s/birdfly.mjs 951x585t /tmp/x_` flies there, the other way round shows the arrival. Perches so far: `button` (340, 220), `park` (1266, -596).
+- look at it: `FROM=square TO=park node dev/play.mjs dev/s/birdfly.mjs 951x585t /tmp/x_` flies there, the other way round shows the arrival. Perches so far: `button` (340, 220), `park` (1266, -596), `square` (1840, 420).
 - nothing walks through the spot, and it is not where a scene of yours plays.
 
 ## The drawn map
