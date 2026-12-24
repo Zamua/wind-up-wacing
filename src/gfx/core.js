@@ -1,6 +1,6 @@
 // Renderer, shared light uniforms, the reflection in the floor, the lamp shadow and the picture finish.
 import * as T from 'three'; import { COMMON, VS, FS, NL } from './shader.js';
-export const Q = { low: { px: 1, msaa: 0, sh: 512, refl: 0, bloom: 4, nl: 4 }, mid: { px: 2, msaa: 2, sh: 1024, refl: 0, bloom: 5, nl: 6 }, high: { px: 1.75, msaa: 4, sh: 2048, refl: .5, bloom: 6, nl: 8 } };
+export const Q = { low: { px: 1, msaa: 0, sh: 512, refl: 0, bloom: 4, nl: 4 }, mid: { px: 1.5, msaa: 2, sh: 1024, refl: 0, bloom: 5, nl: 6 }, high: { px: 1.75, msaa: 4, sh: 2048, refl: .5, bloom: 6, nl: 8 } };
 const V3 = () => new T.Vector3(), arr = f => Array.from({ length: NL }, f);
 export class Core {
   constructor(canvas, q = 'high') {

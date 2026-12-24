@@ -33,10 +33,9 @@ Object.assign(net.h, { beat: () => { const M = app.match; if (M && M.phase === '
 // ---- every picture
 // something that runs by its own rules: the story
 function own(dt) { const M = app.match, S = M.sess, me = S && S.me; input.v = me ? me.c.speed : 0; input.count = !!S && S.phase === 'count'; input.auto = autoGas() && !M.byHand; input.feel = save.feel; poll(dt); for (const k of input.press) press(k, M); input.press.clear(); if (app.match === M) M.step(dt, input); }
-// Too slow: fewer pixels, then simpler light. But a step that did not help is taken back, for then it is not the picture that takes the time (a phone that saves power shows 30 pictures a second whatever they cost)
-let slow = 0, fast = 0, avg = 16, prev = null, rest = 0; function frame(now) {
+let slow = 0, fast = 0, avg = 16; function frame(now) {
   requestAnimationFrame(frame); if (frozen) return; const dt = Math.min(.1, (now - last) / 1000 || .016); last = now; step(dt);
-  if (!document.hidden && now > 4000) { avg += (dt * 1000 - avg) * .06; const auto = !save.q; if (avg > 21) { slow += dt; fast = 0; } else if (avg < 14.5) { fast += dt; slow = 0; } else slow = fast = Math.max(0, slow - dt); if (slow > 1.6 && auto && now > rest) { slow = 0; if (prev && avg > prev[0] * .94) { if (core.qn !== prev[1]) core.quality(prev[1]); core.resize(view.w, view.h, prev[2]); prev = null; rest = now + 12e4; avg = 16; return; } prev = [avg, core.qn, core.scale]; if (core.scale > .62) core.resize(view.w, view.h, core.scale - .13); else if (core.qn !== 'low') { core.quality(core.qn === 'high' ? 'mid' : 'low'); core.resize(view.w, view.h, 1); } avg = 16; } if (fast > 9 && core.scale < .99) { fast = 0; prev = null; core.resize(view.w, view.h, Math.min(1, core.scale + .13)); avg = 16; } }
+  if (!document.hidden && now > 4000) { avg += (dt * 1000 - avg) * .06; const auto = !save.q; if (avg > 21) { slow += dt; fast = 0; } else if (avg < 14.5) { fast += dt; slow = 0; } else slow = fast = Math.max(0, slow - dt); if (slow > 1.6 && auto) { slow = 0; if (core.scale > .62) core.resize(view.w, view.h, core.scale - .13); else if (core.qn !== 'low') { core.quality(core.qn === 'high' ? 'mid' : 'low'); core.resize(view.w, view.h, 1); } avg = 16; } if (fast > 9 && core.scale < .99) { fast = 0; core.resize(view.w, view.h, Math.min(1, core.scale + .13)); avg = 16; } }
 }
 function step(dt) {
   if (app.match && app.match.own) return own(dt);
