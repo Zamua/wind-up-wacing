@@ -1,4 +1,4 @@
 #!/bin/sh
-# sh pack.sh : dist/ -> xfer/ as text parts for the transfer page
-set -e; X=/mnt/project-files/racing-game/xfer; mkdir -p $X/build; rm -f $X/build/part_*.txt
-(cd dist && find . -type f | sort | xargs sha256sum) > $X/sums.txt; cp $X/sums.txt $X/build/sums.txt; tar czf /tmp/site.tgz -C dist .; base64 -w0 /tmp/site.tgz | split -b 9000000 -d --additional-suffix=.txt - $X/build/part_; sha256sum /tmp/site.tgz; ls -la $X/build
+# sh pack.sh : dist/ -> xfer/ as text parts for the transfer page. Only what the last release didn't have is packed (its list: xfer/live_sums.txt); `sh pack.sh all` packs everything. After a release: cp xfer/sums.txt xfer/live_sums.txt
+set -e; X=/mnt/project-files/racing-game/xfer; mkdir -p $X/build; rm -f $X/build/part_*.txt; [ "$1" = all ] && L=/dev/null || L=$X/live_sums.txt
+(cd dist && find . -type f | sort | xargs sha256sum) > $X/sums.txt; cp $X/sums.txt $X/build/sums.txt; grep -vxFf $L $X/sums.txt | sed 's/^[0-9a-f]*  //' > /tmp/new.txt || true; tar czf /tmp/site.tgz -C dist -T /tmp/new.txt; base64 -w0 /tmp/site.tgz | split -b 9000000 -d --additional-suffix=.txt - $X/build/part_; echo "$(wc -l < /tmp/new.txt) new files of $(wc -l < $X/sums.txt)"; sha256sum /tmp/site.tgz; ls -la $X/build
