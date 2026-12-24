@@ -4,6 +4,7 @@ export const COMMON = /* glsl */`
 precision highp float; precision highp int;
 #define NL ${NL}
 uniform int uNL; uniform vec3 uCp[NL], uCf[NL], uCu[NL], uCr[NL]; uniform vec4 uCh[NL]; uniform vec4 uCl[NL];   // place, axes, half size + lamp x, lamps/boost/brake/ghost
+uniform vec3 uCo[NL], uCw[NL], uCv[NL], uCx[NL];   // where the headlights are and where they look: ahead, up, right. In the story they turn, for there they are eyes
 uniform float uT, uHall, uFlick; uniform vec3 uFire, uMoon, uEye; uniform vec4 uHallBeam;
 uniform sampler2D tEnv; uniform vec3 uPano, uB0, uB1; uniform float uEnvK;
 uniform sampler2D tSh; uniform mat4 uShM; uniform float uShOn;
@@ -17,9 +18,9 @@ float shLamp(vec3 p){ if(uShOn<.5) return 1.; vec4 q=uShM*vec4(p,1.); if(q.w<.2)
   for(int i=0;i<5;i++){ vec2 o=i==0?vec2(0.):vec2(cos(float(i)*1.5708),sin(float(i)*1.5708)); o=vec2(o.x*ro.x-o.y*ro.y,o.x*ro.y+o.y*ro.x)*1.5*e; s+=step(z,texture2D(tSh,c.xy+o).r); } return s/5.; }
 // lamps of every car on this point: diffuse in rgb, and a highlight
 void lamps(vec3 p, vec3 n, vec3 v, float ro, int self, out vec3 dif, out vec3 spe){ dif=vec3(0.); spe=vec3(0.);
-  for(int i=0;i<NL;i++){ if(i>=uNL) break; if(i==self) continue; vec4 L=uCl[i]; vec3 d=p-uCp[i]; float x=dot(d,uCf[i])-uCh[i].w, y=dot(d,uCu[i])-.12, z=dot(d,uCr[i]);
+  for(int i=0;i<NL;i++){ if(i>=uNL) break; if(i==self) continue; vec4 L=uCl[i]; vec3 d=p-uCp[i], o=p-uCo[i]; float x=dot(o,uCw[i]), y=dot(o,uCv[i]), z=dot(o,uCx[i]);
     if(L.x>.001&&x>.05&&x<70.){ vec2 a=vec2(z,y)/(x+.25); float lob=exp(-pow((abs(a.x)-.14)/.26,2.))+.22*exp(-a.x*a.x*1.6); float ver=smoothstep(.17,-.03,a.y)*exp(-pow(max(0.,-a.y-.03)/.34,2.)); float I=L.x*lob*ver*30./(5.+x*x*.10)*smoothstep(70.,30.,x)*2.6;
-      if(I>.0005){ vec3 l=-normalize(d-uCf[i]*uCh[i].w-uCu[i]*.12); float nl=max(dot(n,l),0.); if(nl>0.){ if(i==0) I*=mix(shLamp(p),1.,smoothstep(44.,60.,x)); vec3 c=vec3(1.,.86,.62)*I; dif+=c*nl/(nl+.22)*1.1; vec3 h=normalize(l+v); spe+=c*nl*min(D_(max(dot(n,h),0.),max(ro,.12)),12.)*.25; } } }
+      if(I>.0005){ vec3 l=-normalize(o); float nl=max(dot(n,l),0.); if(nl>0.){ if(i==0) I*=mix(shLamp(p),1.,smoothstep(44.,60.,x)); vec3 c=vec3(1.,.86,.62)*I; dif+=c*nl/(nl+.22)*1.1; vec3 h=normalize(l+v); spe+=c*nl*min(D_(max(dot(n,h),0.),max(ro,.12)),12.)*.25; } } }
     float tx=dot(d,uCf[i])+uCh[i].x; float q=dot(d,d); if(q<120.){ vec3 e=d+uCf[i]*uCh[i].x; float r2=dot(e,e); vec3 l=-e/sqrt(r2+.01); float w=max(dot(n,l)*.6+.4,0.); dif+=vec3(1.,.05,.02)*(.05+.5*L.z)*w*smoothstep(.6,-.8,tx)/(.5+r2); dif+=mix(vec3(1.,.55,.18),vec3(.45,.7,1.),step(1.1,L.y))*L.y*5.*w/(1.+r2*.8); } } }
 // the dark each car puts on the floor, and the shadow it throws away from the moon
 float carShade(vec3 p, vec3 n, int self, float moonK){ float s=1.;
@@ -61,8 +62,11 @@ uniform sampler2D tA, tN; uniform vec3 uTint; uniform vec3 uPbr; uniform float u
 #ifdef REFL
  uniform sampler2D tR; uniform vec2 uRes; uniform float uReflOn;
 #endif
+#ifdef DUST
+ uniform sampler2D tDust; uniform vec4 uDustR; uniform vec2 uDustY;
+#endif
 #ifdef CAR
- varying vec3 vC; varying vec4 vM; varying vec3 vO, vOn; uniform vec3 uA, uBc, uCc; uniform int uSty; uniform float uFlash, uFade, uDirt; uniform sampler2D tNum; uniform vec4 uGlow;
+ varying vec3 vC; varying vec4 vM; varying vec3 vO, vOn; uniform vec3 uA, uBc, uCc; uniform int uSty; uniform float uFlash, uFade, uDirt; uniform sampler2D tNum; uniform vec4 uGlow; uniform vec3 uLid, uGaze; uniform vec4 uEye2, uPod;
 #endif
 #ifdef INST
  varying vec3 vTop, vSide; varying vec4 vTint; varying vec3 vO, vOn;
@@ -90,7 +94,10 @@ void main(){
 #ifdef CAR
  vec3 on=normalize(vOn); alb=vC; ro=vM.x; me=vM.y; float kd=vM.z*255.; em=vec3(0.);
  if(kd<.5){} else if(kd<1.5){ ro=.34; alb=paint(vO,on,ro,me); coat=1.; } else if(kd<2.5){ coat=1.2; alb=vec3(.012,.014,.018); ro=.08; }
- else if(kd<3.5){ em=vec3(1.,.86,.62)*uGlow.x*2.6; coat=1.; } else if(kd<4.5){ em=vec3(1.,.03,.01)*(uGlow.x*.35+uGlow.z*2.6); coat=1.; } else { alb=mix(vec3(.75,.72,.64),vec3(.05),step(.5,fract(vO.z*14.))*step(abs(vO.y-.70),.03)*step(abs(vO.z),.17)); }
+ else if(kd<3.5){ float L=uEye2.z>.5?0.:uGlow.x; if(uPod.x>=0.&&vO.y>.79&&vO.y<1.05&&vO.x>1.7){ float k=vO.z*-1.; L=k<-.26?uPod.x:k<0.?uPod.y:k<.26?uPod.z:uPod.w; if(uEye2.w>.5) L*=.62; } em=vec3(1.,.86,.62)*L*2.6; if(L<.02) alb=vec3(.23,.22,.20); coat=1.; } else if(kd<4.5){ em=vec3(1.,.03,.01)*(uGlow.x*.35+uGlow.z*2.6); coat=1.; } else if(kd>5.5&&kd<6.5){ alb=vC.x>.5?uLid:uLid*.72; ro=.30; coat=1.; }
+ else if(kd>6.5&&kd<7.5){ vec3 q=normalize(vO); float an=acos(clamp(dot(q,uGaze),-1.,1.)); vec3 a1=normalize(cross(uGaze,vec3(0.,1.,0.))), a2=cross(a1,uGaze); float ph=atan(dot(q,a2),dot(q,a1)); float w=fwidth(an)+.02; float core=smoothstep(uEye2.y+w,uEye2.y-w,an), rim=smoothstep(uEye2.y+.10+w,uEye2.y+.10-w,an)-core; float rib=.85+.15*cos(ph*28.)*smoothstep(uEye2.y+.1,1.1,an); float g=uEye2.x; vec3 wm=mix(vec3(1.,.55,.22),vec3(1.,.86,.62),clamp(g,0.,1.)); em=wm*g*(core*2.9+(1.-core)*(.30*rib*smoothstep(1.75,.7,an)+.05)-rim*.16); alb=mix(vec3(.20,.19,.17),vec3(.03),core); ro=.10; coat=1.; }
+ else if(kd>7.5){ em=vec3(0.); }
+ else { alb=mix(vec3(.75,.72,.64),vec3(.05),step(.5,fract(vO.z*14.))*step(abs(vO.y-.70),.03)*step(abs(vO.z),.17)); }
  em+=uFlash*vec3(1.,.8,.5); 
 #elif defined(INST)
  alb=texture2D(tA,vU).rgb*uTint*vTint.rgb; ro=uPbr.x;
@@ -100,6 +107,9 @@ void main(){
  if(tx.a<.42) discard; if(dist<6.) discard;
  #endif
  alb=tx.rgb*uTint; float rm; n=bump(n,vU,vP,rm); ro=clamp(ro*rm,.03,1.);
+#endif
+#ifdef DUST
+ if(uDustY.x>0.&&abs(vP.y-uDustY.x)<.06&&vN.y>.9){ vec2 du=(vP.xz-uDustR.xy)/uDustR.zw; if(all(greaterThan(du,vec2(0.)))&&all(lessThan(du,vec2(1.)))){ vec2 e=vec2(1.)/vec2(textureSize(tDust,0)); float m=texture2D(tDust,du).r, mx=texture2D(tDust,du+vec2(e.x,0.)).r-texture2D(tDust,du-vec2(e.x,0.)).r, my=texture2D(tDust,du+vec2(0.,e.y)).r-texture2D(tDust,du-vec2(0.,e.y)).r; float gr=hash(floor(vP.xz*46.)), g2=hash(floor(vP.xz*17.)+3.); float edge=smoothstep(0.,.06,min(min(du.x,1.-du.x)*4.4,min(du.y,1.-du.y))); m*=edge*uDustY.y; float fl=m*(.80+.20*gr); vec3 dc=vec3(.60,.585,.555)*(.86+.2*g2); alb=mix(alb,dc,clamp(fl*.74,0.,1.)); ro=mix(ro,1.,m); n=normalize(n+vec3(-mx,0.,-my)*.75*edge+vec3(gr-.5,0.,g2-.5)*.10*m); } }
 #endif
  vec3 irr; float spk=1.;
 #ifdef STATIC

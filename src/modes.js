@@ -10,6 +10,7 @@
 //   first   true if it belongs next to the tours, at the front of the title menu
 import { menu } from './versusui.js';
 export const MODES = [
+  { id: 'story', name: 'Story', first: true, say: '', solo: app => app.story() },
   { id: 'surprise', name: 'Surprise party', say: 'All of you together: fetch what the birthday party needs before the sun comes up. Up to eight, and toys help out if you are few.', tip: 'Drive through what a clown holds out, and bring it to the tray on the table.', solo: app => app.surprise(), online: true, place: false, cars: 3 },
   { id: 'party', name: 'Party games', say: 'Three short games against each other, no laps. Win a round and a candle is lit; three candles win.', solo: app => menu(app), online: true, place: false },
 ];

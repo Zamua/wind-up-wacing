@@ -1,0 +1,37 @@
+// The opening scene as numbers: who is where when, and what their eyes, springs and keys do. Everything is worked out once, then any picture can be drawn on its own.
+export const FPS = 60, Y0 = 57.3;
+const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), PI = Math.PI;
+const EASE = { l: k => k, io: k => k * k * (3 - 2 * k), i: k => k * k, o: k => 1 - (1 - k) * (1 - k), h: k => k >= 1 ? 1 : 0, io2: k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2, i3: k => k * k * k, o3: k => 1 - Math.pow(1 - k, 3) };
+export const track = L => { L = [...L].sort((a, b) => a[0] - b[0]); return t => { if (!L.length) return 0; if (t <= L[0][0]) return L[0][1]; let i = L.length - 1; while (i > 0 && L[i][0] > t) i--; if (i === L.length - 1) return L[i][1]; const [t0, a] = L[i], [t1, b, e] = L[i + 1]; return lerp(a, b, EASE[e || 'io']((t - t0) / (t1 - t0))); }; };
+// a smooth line through points [x, z], measured along its length
+export function line(P) { const Q = [], g = i => P[clamp(i, 0, P.length - 1)]; for (let i = 0; i < P.length - 1; i++) for (let k = 0; k < 40; k++) { const t = k / 40, [a, b, c, d] = [g(i - 1), g(i), g(i + 1), g(i + 2)], f = j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t); Q.push([f(0), f(1)]); } Q.push(P[P.length - 1]); const S = [0]; for (let i = 1; i < Q.length; i++) S.push(S[i - 1] + Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1])); const L = S[S.length - 1]; return { L, at(u) { const s = clamp(u, 0, 1) * L; let i = 1; while (i < S.length - 1 && S[i] < s) i++; const k = (s - S[i - 1]) / (S[i] - S[i - 1] || 1), a = Q[i - 1], b = Q[i]; return [lerp(a[0], b[0], k), lerp(a[1], b[1], k)]; } }; }
+const SPR = { up: [8, .75], low: [6, .8], brow: [5, .8], gx: [5.5, .85], gy: [5.5, .85], glow: [4, 1], core: [5, .8], bob: [3.4, .26], pitch: [2.9, .30], roll: [2.9, .26], sq: [4.2, .30], steer: [3.5, .9], ox: [4.5, .5], oz: [4.5, .5], oy: [0, 0], yawo: [3, .7], gp: [0, 0], gr: [0, 0], winkL: [8, .8], winkR: [8, .8], p0: [7, 1], p1: [7, 1], p2: [7, 1], p3: [0, 0], tail: [6, 1], vib: [6, 1], kv: [2.5, 1], ko: [0, 0], br: [2, 1] };
+export const NAMES = Object.keys(SPR);
+export class Part {   // one actor
+  constructor(name, base) { this.name = name; this.K = {}; this.base = { glow: 1, core: .5, ...base }; this.I = []; this.M = []; this.blinks = []; }
+  k(p, ...L) { (this.K[p] ||= []).push(...L); return this; }                 // keys: [time, value, ease]
+  set(t, o, e, d = 0) { for (const p in o) { const T = this.K[p] ||= []; if (d) { const now = track(T.length ? T : [[0, this.base[p] || 0]])(t); T.push([t, now]); T.push([t + d, o[p], e]); } else { if (T.length) { const now = track(T)(t); T.push([t - 1e-4, now]); } else T.push([0, this.base[p] || 0], [t - 1e-4, this.base[p] || 0]); T.push([t, o[p]]); } } return this; }
+  hit(t, o) { this.I.push([t, o]); return this; }                            // a knock: gives a spring a push
+  blink(...T) { this.blinks.push(...T); return this; }
+  drive(t0, t1, P, o = {}) { this.M.push({ t0, t1, ln: line(P), e: o.e || 'io', rev: !!o.rev, sp: o.sp ? track(o.sp) : null, keep: o.keep }); return this; }   // along points
+  turn(t0, t1, a, e = 'io') { this.M.push({ t0, t1, turn: a, e }); return this; }                                   // on the spot
+  round(t0, t1, c, r, a0, a1, e = 'io', sp) { this.M.push({ t0, t1, c, r, a0, a1, e, sp: sp ? track(sp) : null }); return this; }   // in a circle, a0..a1 radians
+  jump(t, x, z, yaw) { this.M.push({ t0: t, t1: t, put: [x, z, yaw] }); return this; }                       // cut to another place
+  at(t, s) {   // place and heading without springs
+    let r = s || { x: this.base.x, z: this.base.z, yaw: this.base.yaw, d: 0 }; for (const m of this.M) { if (t < m.t0) break; const k = m.t1 > m.t0 ? clamp((t - m.t0) / (m.t1 - m.t0), 0, 1) : 1, u = m.put ? 0 : m.sp ? m.sp(clamp(t, m.t0, m.t1)) : EASE[m.e](k); if (m.put) r = { x: m.put[0], z: m.put[1], yaw: m.put[2], d: r.d }; else if (m.turn !== undefined) r = { ...r, yaw: r.yaw + (m.turn) * u }; else { const f = q => m.c ? [m.c[0] + m.r * Math.cos(lerp(m.a0, m.a1, q)), m.c[1] + m.r * Math.sin(lerp(m.a0, m.a1, q))] : m.ln.at(q), a = f(Math.max(0, u - .004)), b = f(Math.min(1, u + .004)), p = f(u); let y = Math.atan2(-(b[1] - a[1]), b[0] - a[0]) + (m.rev ? PI : 0); while (y - r.yaw > PI) y -= 2 * PI; while (y - r.yaw < -PI) y += 2 * PI; const L = m.c ? Math.abs(m.a1 - m.a0) * m.r : m.ln.L; r = { x: p[0], z: p[1], yaw: y, d: r.d + (m.rev ? -1 : 1) * L * u }; } } return r;
+  }
+  bake(T, H = 240) {   // to a picture list
+    const F = {}, n = Math.round(T * H), out = [], st = {}, dt = 1 / H; for (const p of NAMES) { F[p] = typeof this.K[p] === 'function' ? this.K[p] : track(this.K[p] ? this.K[p] : [[0, this.base[p] || 0]]); st[p] = [F[p](0), 0]; } const I = [...this.I].sort((a, b) => a[0] - b[0]); let ii = 0, key = 0, py = this.at(0).yaw, pv = null, pp = null, yawA = this.at(0).yaw; const B = this.blinks; let last = this.at(0);
+    const marks = [], ys = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i * dt; while (ii < I.length && I[ii][0] <= t) { for (const p in I[ii][1]) st[p][1] += I[ii][1][p]; ii++; } const m = this.at(t); let dy = m.yaw - last.yaw; while (dy > PI) dy -= 2 * PI; while (dy < -PI) dy += 2 * PI; const cut = Math.hypot(m.x - last.x, m.z - last.z) > .6 || this.M.some(q => q.put && Math.abs(q.t0 - t) < dt); if (cut) { yawA = m.yaw; pv = null; } else yawA += dy;
+      // braking dips the nose, corners lean the shell
+      let af = 0, al = 0; const v = cut ? [0, 0] : [(m.x - last.x) / dt, (m.z - last.z) / dt]; ys.push(v); if (ys.length > 24) ys.shift(); const o = ys[0], a = [(v[0] - o[0]) / (ys.length * dt), (v[1] - o[1]) / (ys.length * dt)], f = [Math.cos(yawA), -Math.sin(yawA)], r = [Math.sin(yawA), Math.cos(yawA)]; af = clamp(a[0] * f[0] + a[1] * f[1], -60, 60); al = clamp(a[0] * r[0] + a[1] * r[1], -60, 60); const sp = v[0] * f[0] + v[1] * f[1], w = dy / dt;
+      const add = { pitch: clamp(af * .0030, -.07, .07), roll: clamp(al * .0030, -.10, .10), steer: Math.abs(sp) > .8 && !cut ? clamp(Math.atan(2.4 * w / sp), -.6, .6) : 0 };
+      for (const p of NAMES) { const [fr, z] = SPR[p]; let g = F[p](t) + (add[p] || 0); if (p === 'up') for (const b of B) if (t > b && t < b + .11) g = Math.max(g, 1); if (!fr) { st[p][0] = g; continue; } const q = 2 * PI * fr; st[p][1] += (q * q * (g - st[p][0]) - 2 * z * q * st[p][1]) * dt; st[p][0] += st[p][1] * dt; }
+      key += st.kv[0] * dt; last = m;
+      if (i % (H / FPS) === 0) { const s = p => st[p][0], c = Math.cos(yawA), sn = Math.sin(yawA); out.push({ x: m.x + s('ox'), z: m.z + s('oz'), y: Y0 + s('oy'), yaw: yawA + s('yawo'), gp: s('gp'), gr: s('gr'), pitch: s('pitch'), roll: s('roll'), bob: clamp(s('bob'), -.16, .3) + s('vib') * .010 * Math.sin(t * 151) , sq: s('sq') + s('br') * Math.sin(t * 2.3 + (this.ph || 0)), steer: s('steer'), dist: m.d, up: s('up'), low: s('low'), brow: s('brow'), gx: s('gx'), gy: s('gy'), glow: Math.max(0, s('glow')), core: s('core'), winkL: s('winkL'), winkR: s('winkR'), p0: s('p0'), p1: s('p1'), p2: s('p2'), p3: s('p3'), tail: s('tail'), key: this.kabs && this.kabs(t) !== null ? this.kabs(t) : key + s('ko'), sp, w }); }
+      if (i % 4 === 0) marks.push([t, m.x, m.z, yawA, F.oy(t)]);
+    } this.out = out; this.marks = marks; return this;
+  }
+}

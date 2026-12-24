@@ -15,7 +15,7 @@ export function thumbs(root) {
   const over = f => { const g = dist(gas, f.x, f.y) < 1.3, s = dist(sl, f.x, f.y) < 1.3; if (g || s) { f.s = s ? 1 : 0; f.g = g || f.b === gas ? 1 : 0; } };
   const move = (f, x, y) => { f.x = x; f.y = y; if (f.b !== pad) return over(f); const d = x - f.x0; if (Math.abs(d) > RANGE * 1.25) f.x0 = x - Math.sign(d) * RANGE * 1.25; };
   const tell = () => {
-    const p = on(pad), k = p ? Math.max(-1, Math.min(1, (p.x - p.x0) / RANGE)) : 0; T.steer = Math.sign(k) * Math.pow(Math.max(0, Math.abs(k) - .04) / .96, 1.1); ring.classList.toggle('on', !!p); nub.style.transform = p ? `translateX(${k * 46}px)` : '';
+    const p = on(pad), k = p ? Math.max(-1, Math.min(1, (p.x - p.x0) / RANGE)) : 0; T.steer = Math.sign(k) * Math.pow(Math.max(0, Math.abs(k) - .04) / .96, 1.1); ring.classList.toggle('on', !!p); T.pad = !!p; nub.style.transform = p ? `translateX(${k * 46}px)` : '';
     const a = on(gas), b = on(sl); T.gas = a && a.g || b && b.g ? 1 : 0; T.slide = a && a.s || b && b.s ? 1 : 0; gas.classList.toggle('on', !!T.gas); sl.classList.toggle('on', !!T.slide);
   };
   T.clear = () => { F.clear(); T.held = false; tell(); };   // a finger that is still there comes back with its next move
@@ -37,7 +37,7 @@ export function poll(dt, racing) {
   if (input.touch) {
     st = T.steer; g = T.gas; b = 0; d = false; back = false; if (!T.slide) T.held = false; else if (input.count) b = 1;   // on the start line it winds the spring
     else { if (!T.held && input.v > 11 && (T.gas || Math.abs(st) > .3)) T.held = true; if (T.held && input.v < 7 && !T.gas) T.held = false; if (T.held) d = true; else { b = 1; g = 0; } }   // the brake beats the gas, and backs up once the car stands
-    if (input.auto) g = b ? 0 : 1;
+    if (input.auto) g = b || input.roam && !T.pad ? 0 : 1;   // where there is no race, the car stands still when nobody holds the wheel
   }
   const p = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find(p => p && p.connected && p.axes.length > 1); input.pad = !!p; if (p) { const ax = p.axes[0], q = Math.abs(ax) < .10 ? 0 : (ax - Math.sign(ax) * .10) / .9, B = i => p.buttons[i] ? p.buttons[i].value : 0; if (Math.abs(q) > .01 || B(7) || B(6) || B(0) || B(5) || B(1) || B(4)) { input.touch = false; } if (Math.abs(q) > .01) st = Math.sign(q) * Math.pow(Math.abs(q), 1.1); if (B(7) > .05) g = Math.max(g, B(7)); if (B(6) > .05) b = Math.max(b, B(6)); if (B(5) || B(0) || B(1)) d = true; if (B(7) > .05 || B(5) || B(4) || B(0) || Math.abs(q) > .3) input.byPad = true; if (B(10) || p.axes[3] > .7) back = true; const E = (i, k) => { const v = B(i) > .5; if (v && !gp[i]) hit(k); gp[i] = v; }; E(3, 'cam'); E(8, 'reset'); E(9, 'pause'); E(2, 'horn'); E(4, 'use'); E(0, 'ok'); E(12, 'up'); E(13, 'down'); E(14, 'left'); E(15, 'right'); { const s = Math.abs(p.axes[0]) > .6 ? (p.axes[0] > 0 ? 'right' : 'left') : Math.abs(p.axes[1]) > .6 ? (p.axes[1] > 0 ? 'down' : 'up') : ''; if (s && s !== gp.st) hit(s); gp.st = s; } input.vib = p.vibrationActuator; } else input.vib = null;
   input.steer = st; input.gas = g; input.brake = b; input.drift = d; input.back = back; return input;

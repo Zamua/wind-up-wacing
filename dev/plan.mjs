@@ -1,0 +1,10 @@
+import R from '@dimforge/rapier3d-compat'; import fs from 'fs'; import { World } from '../src/sim/world.js';
+await R.init(); const room = process.argv[2], DD = process.argv[3] || 'public/data', J = JSON.parse(fs.readFileSync(`${DD}/${room}.json`)), f = fs.readFileSync(`${DD}/${room}.bin`), w = new World(R, J, f.buffer.slice(f.byteOffset, f.byteOffset + f.length)); const T = w.track, B = J.bounds;
+w.step?.call; w.w.step(); const X0 = Math.floor(B[0]), X1 = Math.ceil(B[1]), Z0 = Math.floor(-B[3] < B[2] ? Math.min(B[2], B[3]) : B[2]), Z1 = Math.ceil(Math.max(B[2], B[3])), z0 = Math.min(Z0, -Math.abs(B[2])), z1 = Math.max(Z1, Math.abs(B[3])), W = X1 - X0 + 1, H = z1 - z0 + 1, G = new Float32Array(W * H).fill(NaN), Q = [];
+const grp = (1 << 16) | 4, gnd = (x, y, z) => { const h = w.w.castRay(new R.Ray({ x, y: y + 1.5, z }, { x: 0, y: -1, z: 0 }), 4, true, undefined, grp); return h ? y + 1.5 - h.timeOfImpact : NaN; }, box = new R.Cuboid(.85, .5, .85), id = { x: 0, y: 0, z: 0, w: 1 };
+const clear = (x, y, z) => !w.w.intersectionWithShape({ x, y: y + .95, z }, id, box, undefined, grp);
+for (let s = 0; s < T.len; s += 4) { const a = T.at(s); if (a.st === 'air' || a.st === 'loop') continue; Q.push([Math.round(a.p.x), a.p.y, Math.round(a.p.z)]); }
+while (Q.length) { const [x, y, z] = Q.pop(); if (x < X0 || x > X1 || z < z0 || z > z1) continue; const i = (z - z0) * W + x - X0; if (!isNaN(G[i])) continue; const g = gnd(x, y, z); if (isNaN(g) || g > y + .7 || !clear(x, g, z)) continue; if (g < y - 3) continue; G[i] = g; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) Q.push([x + a, g, z + b]); }
+const P = []; for (let k = 0; k < 400; k++) { const a = T.at(k / 400 * T.len); P.push([a.p.x, a.p.y, a.p.z, a.w, a.st]); }
+fs.writeFileSync(`/tmp/plan/${room}.json`, JSON.stringify({ X0, z0, W, H, G: [...G].map(v => isNaN(v) ? null : +v.toFixed(2)), P, len: T.len, key: J.meta.key, door: J.meta.door }));
+console.log(room, W, H, 'reach', [...G].filter(v => !isNaN(v)).length, 'len', T.len.toFixed(0));

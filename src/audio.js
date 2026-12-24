@@ -1,6 +1,6 @@
 // Every sound is made here: little electric motors, a ratchet, tin and wood, and a music box that somebody left running.
 import { save } from './save.js'; import { FAR, FARHUM } from './farsound.js';
-let C, out, mus, fxb, rev, noise; const R = Math.random; export const A = { on: false };
+let C, out, mus, fxb, rev, noise; const R = Math.random; export const A = { on: false, mus: () => save.mus };
 const env = (g, t, a, d, v = 1) => { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); };
 export function start() {
   if (C) { if (C.state !== 'running') C.resume(); return; } const X = window.AudioContext || window.webkitAudioContext; if (!X) return; C = new X({ latencyHint: 'interactive' }); A.on = true; try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { }
@@ -12,7 +12,7 @@ document.addEventListener('visibilitychange', () => { if (!C) return; document.h
 function nz(t, dur, f, q, v, type = 'bandpass', dst, f2) { const s = C.createBufferSource(); s.buffer = noise; s.loop = true; const b = C.createBiquadFilter(); b.type = type; b.frequency.setValueAtTime(f, t); if (f2) b.frequency.exponentialRampToValueAtTime(f2, t + dur); b.Q.value = q; const g = C.createGain(); env(g, t, .002, dur, v); s.connect(b).connect(g).connect(dst); s.start(t, R()); s.stop(t + dur + .05); }
 function tone(t, f, dur, v, type = 'sine', dst, f2, a = .002) { const o = C.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur); const g = C.createGain(); env(g, t, a, dur, v); o.connect(g).connect(dst); o.start(t); o.stop(t + a + dur + .05); return o; }
 const bus = (pan = 0, v = 1, wet = .25) => { const g = C.createGain(); g.gain.value = v; const p = C.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p).connect(fxb); const w = C.createGain(); w.gain.value = wet; p.connect(w).connect(rev); return g; };
-export const tools = () => C && C.state === 'running' ? { C, bus, tone, nz, noise, fxb, rev } : null;   // for the sounds of the presents, in giftsound.js
+export const ctx = () => C, tools = () => C && C.state === 'running' ? { C, bus, tone, nz, noise, fxb, rev } : null;   // for the sounds of the presents, in giftsound.js
 export function sfx(n, o = {}) {
   if (!C || C.state !== 'running') return; const t = C.currentTime + .005, v = o.v ?? 1; if (v < .02) return; const b = bus(o.pan || 0, v, o.wet ?? .25), k = o.k || 1;
   switch (n) {
