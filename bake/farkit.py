@@ -70,7 +70,30 @@ def strip(s,pts,w,m,z=.03,lm='near',cyc=False):    # a painted line on something
     n=len(pts); P=[]
     for i,p in enumerate(pts): a=pts[(i-1)%n if cyc else max(0,i-1)]; b=pts[(i+1)%n if cyc else min(n-1,i+1)]; dx,dy=b[0]-a[0],b[1]-a[1]; l=math.hypot(dx,dy) or 1; h=(p[2] if len(p)>2 else 0)+z; P.append([(p[0]-dy/l*w/2,p[1]+dx/l*w/2,h),(p[0]+dy/l*w/2,p[1]-dx/l*w/2,h)])
     if cyc: P.append(P[0])
-    v,f=grid(np.array(P)); return s.add(mesh('stp',v,f,None,False),m,None,lm)
+    v,f=grid(np.array(P)); o=mesh('stp',v,f,None,False)
+    if sum(p.normal.z for p in o.data.polygons)<0: o.data.flip_normals()      # whichever way round it was drawn
+    return s.add(o,m,None,lm)
+def spot_(s,p,e,c,to,size=.9,blend=.6,r=2): l=light('SPOT',p,e,c,r,to); l.data.spot_size=size; l.data.spot_blend=blend; return l
+def smooth(P,n=6):
+    P=[np.array(p,float) for p in P]; Q=[2*P[0]-P[1]]+P+[2*P[-1]-P[-2]]; out=[]
+    for i in range(1,len(Q)-2):
+        for k in range(n): t=k/n; a,b,c,d=Q[i-1:i+3]; out.append(.5*((2*b)+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t**3))
+    return out+[P[-1]]
+def limb(s,pts,rad,m,n=10,sub=5,up=(0,0,1),lm='near',col=None,cap=True):
+    """something round that gets thicker and thinner along its way; rad: a number or (sideways, upwards) for each point"""
+    P=smooth(pts,sub); R_=smooth([r if isinstance(r,(tuple,list)) else (r,r) for r in rad],sub); k=len(P); V_=[]; F=[]; u0=np.array(up,float)
+    if cap:
+        t0=P[1]-P[0]; t0/=np.linalg.norm(t0); t1=P[-1]-P[-2]; t1/=np.linalg.norm(t1); r0,r1=min(R_[0]),min(R_[-1]); P=[P[0]-t0*r0*.62,P[0]-t0*r0*.36]+P+[P[-1]+t1*r1*.36,P[-1]+t1*r1*.62]; R_=[R_[0]*.42,R_[0]*.80]+R_+[R_[-1]*.80,R_[-1]*.42]; k=len(P)
+    for i,p in enumerate(P):
+        t=P[min(k-1,i+1)]-P[max(0,i-1)]; t/=np.linalg.norm(t); a=np.cross(t,u0); la=np.linalg.norm(a); a=a/la if la>1e-3 else np.array([1.,0,0]); b=np.cross(a,t); V_+=[tuple(p+a*R_[i][0]*math.cos(q)+b*R_[i][1]*math.sin(q)) for q in np.linspace(0,2*math.pi,n,endpoint=False)]
+    for i in range(k-1): F+=[(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j)[::-1] for j in range(n)]
+    F+=[tuple(range(n)),tuple(range((k-1)*n,k*n))[::-1]]; o=mesh('lb',V_,F,None,True); bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(o.data); bm.free(); return s.add(o,m,col,lm)
+def loft(s,secs,m,lm='near',col=None,smoothed=True,cyc=True):
+    """a skin over closed outlines with the same number of points"""
+    n=len(secs[0]); V_=[tuple(p) for q in secs for p in q]; F=[(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j) for i in range(len(secs)-1) for j in range(n)]+[tuple(range(n)),tuple(range((len(secs)-1)*n,len(secs)*n))[::-1]]
+    o=mesh('lf',V_,F,None,smoothed); bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(o.data); bm.free()
+    if smoothed and hasattr(o.data,'shade_smooth_by_angle'): o.data.shade_smooth_by_angle(angle=.7)
+    return s.add(o,m,col,lm)
 def main(s,pano,**k):
     if os.environ.get('LOOK'): [look(s,f'/tmp/look_{s.name}_{i}.png',*e) for i,e in enumerate(eval(os.environ['LOOK']))]
     else: finish(s,pano,**k)

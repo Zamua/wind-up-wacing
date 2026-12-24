@@ -136,7 +136,7 @@ s.box((27,8,F1+2),(12,9,3),'white','prop',.4); s.box((26,8,F1+3.6),(9.6,8.8,1.2)
 s.lathe((48,6,F1+.5),[(0,.3),(3,.3),(3.8,1.4),(4.2,3.6),(4.5,3.8),(4.4,4.1),(3.9,3.8)],'ceramic','prop',28,scale=(1.35,.8,1)); s.lathe((48,6,F1+.5),[(0,3.1),(3.8,3.1)],'water',None,24,scale=(1.35,.8,1)); s.lathe((54,-2,F1+.5),[(0,0),(1.3,0),(.7,1.6),(1.5,3),(1.4,3.2),(0,3)],'ceramic','prop',18); bulb(s,(48,-4,F1+11.4),'#ffe0b0',240,.4,.8); plush(s,48,6,F1+2.6,.42,'pl4','pl4',-1.2,'duck',n=12)
 s.box((hm,-15.5,CZ+.05),(HX1_-HX0_-4,7,.1),'felt',None,0)
 # the marching ground
-MC=(-22.,-4.); s.lathe((*MC,CZ+.0),[(0,.045),(.94,.045),(1.,.03)],'felt',None,64,scale=(16.5,25,1)); strip(s,[(MC[0]+11*math.cos(q),MC[1]+19*math.sin(q)) for q in np.linspace(0,2*np.pi,72,endpoint=False)],.5,'duck',CZ+.075,cyc=True)
+MC=(-22.,-4.); s.lathe((*MC,CZ+.0),[(1.,.03),(.94,.045),(0,.045)],'felt',None,64,scale=(16.5,25,1)); strip(s,[(MC[0]+11*math.cos(q),MC[1]+19*math.sin(q)) for q in np.linspace(0,2*np.pi,72,endpoint=False)],.5,'grease',CZ+.075,cyc=True)
 s.artbox((-22,24.6,CZ+5.4),(.8,19,7.3),{'+x':A['rob']},'pine','prop',(0,-.12,-math.pi/2),.1,gloss='pa'); s.box((-22,26,CZ+2),(12,.8,4),'pine',None,.1)
 # the bears' tea party behind the road
 tx,ty=-54.,17.; s.lathe((tx,ty,CZ),[(0,0),(2.4,0),(.6,.8),(.6,4.2),(5.2,4.5),(5.2,5.1),(0,5.1)],'white','prop',28); [plush(s,tx+8.4*math.cos(q),ty+7.4*math.sin(q),CZ,.72,*c_,q+math.pi,k_) for q,c_,k_ in((.35,('pl3','pl6'),'bear'),(2.5,('pl8','pl6'),'bear'),(4.35,('pl1','pl6'),'bunny'))]; s.lathe((tx,ty,CZ+5.1),[(0,0),(1.2,0),(1.6,1.1),(1.1,2),(.3,2.2),(0,2.6)],'petal','prop',18); [s.lathe((tx+3.4*math.cos(q),ty+3.4*math.sin(q),CZ+5.1),[(0,.1),(.9,.1),(.5,.2),(.75,1.0),(.65,1.0),(.4,.3)],'petal',None,14) for q in(.35,2.5,4.35)]
