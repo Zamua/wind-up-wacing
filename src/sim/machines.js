@@ -1,6 +1,6 @@
 // The moving parts of the rooms outside the house. Everything follows the race clock and nothing else, so every player sees the same ball in the same place; only the pins and what a hit does to a car is worked out where that car is driven.
 import { V, add, sub, mul, dot, len, norm, cross, clamp, sat, lerp, basis } from './math.js';
-const mod = (a, n) => ((a % n) + n) % n, ss = (a, b, x) => { const k = sat((x - a) / (b - a)); return k * k * (3 - 2 * k); }, ONLY = (4 << 16) | 1;   // ONLY: touches loose things, cars are dealt with below
+const mod = (a, n) => ((a % n) + n) % n, ss = (a, b, x) => { const k = sat((x - a) / (b - a)); return k * k * (3 - 2 * k); }, ONLY = (4 << 16) | 0x101, UNSEEN = (4 << 16) | 1;   // ONLY: touches loose things, cars are dealt with below. UNSEEN: the camera (256) does not shrink back from it either
 export const hash = (a, b = 0) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul((b | 0) + 1013, 668265263); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 // something heavy against a car: how deep, and off it goes. p, v: its middle and its speed, r: how big. Returns how hard it was
 export function knock(c, p, v, r, dt, o = {}) {
@@ -71,7 +71,7 @@ class Bowling extends Machine {
 const PR = 3.0;
 class Arcade extends Machine {
   constructor(w, M) {
-    super(w, M); const { R } = this, T = w.track; this.puck = this.body(R.ColliderDesc.cylinder(.55, PR), { r: .8 }); this.mal = [0, 1].map(() => this.body(R.ColliderDesc.cylinder(1.5, 3.6), { g: (4 << 16) | 3, r: .6 })); this.P = 2.05;
+    super(w, M); const { R } = this, T = w.track; this.puck = this.body(R.ColliderDesc.cylinder(.55, PR), { r: .8 }); this.mal = [0, 1].map(() => this.body(R.ColliderDesc.cylinder(1.5, 3.6), { g: (4 << 16) | 0x103, r: .6 })); this.P = 2.05;
     const K = M.claw; let a = null; for (let i = 0; i < T.n; i++) if (Math.hypot(T.P[i].x - K.mid[0], T.P[i].z - K.mid[1]) < 1.6 && Math.abs(T.P[i].y - K.y) < 2) { a = T.S[i]; break; } this.sm = a; this.out = T.at(a + K.out).p; this.cl = { p: V(K.home[0], K.hang, K.home[1]), v: V(), h: 0, g: 0, ph: 'idle', t: 0, c: null, lamp: 0 }; this.seen = new Map(); this.cool = 2;
   }
   // the ends of the shots: the near mallet stays clear of where the cars come in, the far one of where they go out
@@ -194,4 +194,4 @@ class Garage extends Machine {
   }
 }
 export const KINDS = { attic: Attic, garage: Garage, bowling: Bowling, arcade: Arcade, yard: Yard };
-export function machines(w) { const M = w.J.meta.mach, K = M && KINDS[M.k]; return K ? new K(w, M) : null; }
+export { UNSEEN }; export function machines(w) { const M = w.J.meta.mach, K = M && KINDS[M.k]; return K ? new K(w, M) : null; }

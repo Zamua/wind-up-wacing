@@ -9,6 +9,7 @@ export const ROOMS = {
   attic: { name: 'Attic', champs: ['midnight'], laps: 3 },
   garage: { name: 'Garage', champs: ['dozer'], laps: 3 },
   toystore: { name: 'Toy store', champs: ['nickel'], laps: 3 },
+  museum: { name: 'Museum at night', champs: ['midnight'], laps: 3 },
   airport: { name: 'Airport', champs: ['captain'], laps: 3 },
   street: { name: 'Over the Street', champs: ['nickel'], laps: 3 },
   longway: { name: 'The Long Way Home', champs: ['midnight'], laps: 1 } };

@@ -1,5 +1,5 @@
 // The moving parts of the three places far from home: the toy store, the museum and the airport. Like the others they follow the race clock and nothing else.
-import { V, add, sub, mul, dot, len, norm, cross, clamp, sat, lerp } from './math.js'; import { Machine, KINDS, knock, hash } from './machines.js';
+import { V, add, sub, mul, dot, len, norm, cross, clamp, sat, lerp } from './math.js'; import { Machine, KINDS, UNSEEN, knock, hash } from './machines.js';
 const G_ = 26, TAU = Math.PI * 2, mod = (a, n) => ((a % n) + n) % n, ss = (a, b, x) => { const k = sat((x - a) / (b - a)); return k * k * (3 - 2 * k); };
 const spot = (T, p, r = 4) => { let b = 0, bd = 1e9; for (let i = 0; i < T.n; i++) { const d = Math.hypot(T.P[i].x - p[0], T.P[i].z - p[2]) + Math.abs(T.P[i].y - p[1]) * 2; if (d < bd) { bd = d; b = i; } } return bd < r * 3 ? T.S[b] : null; };   // how far along the course a place is
 const ahead = (T, a, b) => { let d = (b - a) % T.len; if (d > T.len / 2) d -= T.len; if (d < -T.len / 2) d += T.len; return d; };
@@ -40,7 +40,7 @@ class Toystore extends Machine {
 KINDS.toystore = Toystore;
 // ---- the museum at night. Laser beams that blink in a wave or walk across the road, the guard's torch, and stones that slide out of the walls of the tomb. A beam or the light on you and the car plays dead for a moment
 class Museum extends Machine {
-  constructor(w, M) { super(w, M); const T = w.track, { R } = this; this.sg = M.gates.map(g => spot(T, [g[0], 0, g[1]])); this.sw = M.walk.map(g => spot(T, [g[0], 0, g[1]])); this.ss = M.stones.map(g => spot(T, [g[0] + g[3] * 11, 0, g[2]], 6)); this.bodies = M.stones.map(() => this.body(R.ColliderDesc.cuboid(4.4, 3, 3), { f: .2, r: .1 })); this.was = new Map(); this.alarm = 0; this.run = [14, 41]; this.trip = [0, 0, 0, 0, 0]; }
+  constructor(w, M) { super(w, M); const T = w.track, { R } = this; this.sg = M.gates.map(g => spot(T, [g[0], 0, g[1]])); this.sw = M.walk.map(g => spot(T, [g[0], 0, g[1]])); this.ss = M.stones.map(g => spot(T, [g[0] + g[3] * 11, 0, g[2]], 6)); this.bodies = M.stones.map(() => this.body(R.ColliderDesc.cuboid(4.4, 3, 3), { f: .2, r: .1, g: UNSEEN })); this.was = new Map(); this.alarm = 0; this.run = [14, 41]; this.trip = [0, 0, 0, 0, 0]; }
   on(k, t) { return mod(t - this.M.gates[k][5], this.M.per) < this.M.per * this.M.on; }                      // is gate k shining at t
   walker(k, t) { const g = this.M.walk[k], a = Math.sin(t * TAU / g[5] + g[6] * TAU) * g[4]; return V(g[0] + g[2] * a, 0, g[1] + g[3] * a); }
   torch(t) { const c = this.M.torch; return V(c.c[0] + c.a[0] * Math.sin(t * .53 + 2.1), 0, c.c[1] + c.a[1] * Math.sin(t * .97 + .6)); }   // where the light falls
