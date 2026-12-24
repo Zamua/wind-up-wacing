@@ -1,0 +1,24 @@
+// Small things that matter on the street, and the roof they travel on.
+import * as T from 'three'; import { Thing, under } from '../tale/props.js'; import { V, lerp } from '../tale/stage.js'; import { sweep } from '../gfx/toys.js';
+const PI = Math.PI, Cy = T.CylinderGeometry, lathe = (p, n = 36) => new T.LatheGeometry(p.map(a => new T.Vector2(...a)), n), star = (r, k, y) => { const s = new T.Shape(); for (let i = 0; i < 10; i++) { const a = i * PI / 5, q = i % 2 ? r * k : r; i ? s.lineTo(Math.sin(a) * q, Math.cos(a) * q) : s.moveTo(Math.sin(a) * q, Math.cos(a) * q); } return new T.ShapeGeometry(s).rotateX(-PI / 2).translate(0, y, 0); };
+export const SHAPE = {
+  cap: () => [[lathe([[0, .30], [.30, .30], [.42, .24], [.62, .22], [.74, .26], [.86, .16], [.90, 0], [.84, -.02], [.7, .06], [0, .1]], 44), '#d3d8dc', .16, 1], [new T.TorusGeometry(.58, .055, 10, 44).rotateX(PI / 2).translate(0, .235, 0), '#6db59a', .3], [star(.30, .45, .315), '#fff6dc', .3], ...[0, 1, 2, 3, 4, 5].map(i => [new Cy(.05, .05, .06, 10).translate(Math.cos(i * PI / 3) * .72, .27, Math.sin(i * PI / 3) * .72), '#8f979d', .2, 1])],
+  acorn: () => [[lathe([[0, 0], [.10, .05], [.30, .30], [.62, .80], [.80, 1.35], [.84, 1.8], [.80, 2.0], [0, 2.0]]), '#d9962f', .22], [lathe([[0, 1.9], [.92, 1.86], [1.0, 2.0], [.98, 2.25], [.78, 2.62], [.40, 2.86], [0, 2.92]]), '#6d4524', .85], ...Array.from({ length: 34 }, (_, i) => { const r = i / 34, a = i * 2.4, q = 1.0 - r * .72; return [new T.SphereGeometry(.13, 8, 6).scale(1, .6, 1).translate(Math.cos(a) * q, 2.12 + r * .66, Math.sin(a) * q), i % 3 ? '#805430' : '#5e3b1e', .85]; }), sweep((t, o) => o.set(.10 * t * t * 3, 2.85 + t * .75, 0), t => .13 - .03 * t, '#5e3b1e', { n: 8, m: 8, ro: .9 })],
+};
+// how a thing lies on a roof: ahead of its middle, how high, how big, turned
+const ON = { cap: { x: .52, y: .05, k: .92, r: [.0, 0, 0] }, acorn: { x: .30, y: .06, k: .70, r: [0, .4, 0] } }, Q = new T.Quaternion(), E = new T.Euler(), QA = new T.Quaternion();
+export class Item {
+  constructor(S, kind, at) { this.S = S; this.kind = kind; this.t = new Thing(S.core, S.sess.rv, SHAPE[kind](), at.x, at.y, at.z, 0, { lift: 1.2, shade: kind === 'acorn' ? [2.6, 2.6, .6] : [2.2, 2.2, .5] }); this.p = V(at.x, at.y, at.z); this.on = null; this.spin = 0; }
+  // on: a car, or a function that gives [place, turn]
+  to(on, d = 0) { this.from = { p: this.t.m.position.clone(), q: this.t.m.quaternion.clone(), t: 0, d }; this.on = on; return this; }
+  lie(x, y, z) { this.on = null; this.from = null; this.p.set(x, y, z); this.t.m.position.copy(this.p); this.t.m.scale.setScalar(1); this.t.m.rotation.set(0, 0, 0); this.t.light(); return this; }
+  toss(a, h = 5, d = .7, then) { this.on = null; this.from = null; this.air = { a: this.t.m.position.clone(), b: V(a.x, a.y, a.z), t: 0, d, h, then }; return this; }
+  tick(dt) {
+    const m = this.t.m, sh = this.t.sh; if (this.air) { const A = this.air; A.t += dt; const k = Math.min(1, A.t / A.d); m.position.lerpVectors(A.a, A.b, k); m.position.y += Math.sin(k * PI) * A.h; m.quaternion.setFromEuler(E.set(k * 9, k * 5, 0)); m.scale.setScalar(1); if (sh) sh.visible = false; this.t.light(); if (k >= 1) { this.air = null; this.lie(A.b.x, A.b.y, A.b.z); A.then && A.then(); } return; }
+    if (!this.on) { if (sh) sh.visible = true; if (this.spin) m.rotation.y += this.spin * dt; return; } if (sh) sh.visible = false;
+    let p, q, k = 1; if (typeof this.on === 'function') [p, q, k = 1] = this.on(); else { const v = this.on.v, w = ON[this.kind]; q = Q.copy(v.obj.quaternion).multiply(v.tilt.quaternion).multiply(QA.setFromEuler(E.set(...w.r))); p = v.obj.position.clone().addScaledVector(v.f, w.x).addScaledVector(v.u, v.d.roof + w.y + v.tilt.position.y); k = w.k; }
+    const F = this.from; if (F && F.d && F.t < F.d) { F.t += dt; const e = Math.min(1, F.t / F.d), s = e * e * (3 - 2 * e); m.position.lerpVectors(F.p, p, s); m.position.y += Math.sin(e * PI) * 1.6; m.quaternion.slerpQuaternions(F.q, q, s); m.scale.setScalar(lerp(m.scale.x, k, s)); } else { m.position.copy(p); m.quaternion.copy(q); m.scale.setScalar(k); } this.t.light();
+  }
+  dispose() { this.t.dispose(); }
+}
+export { under };

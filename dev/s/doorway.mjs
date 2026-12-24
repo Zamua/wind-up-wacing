@@ -1,0 +1,4 @@
+// the page of the story with the way into the open part, as a new player and as an old one: node dev/play.mjs dev/s/doorway.mjs 951x669t /tmp/d_
+export default async ({ open, log }) => {
+  for (const [n, s] of [['new', {}], ['old', { tale: 42, taleAt: 42 }], ['on', { tale: 99, taleAt: 71, hood: 3 }]]) { const p = await open(n, { races: 2, seen: {}, vol: 0, tale: 0, ...s }); await p.scr('home'); await p.evaluate(() => __sh.freeze(true)); await p.shot(n + '_home'); await p.evaluate(() => document.querySelector('[data-mode=story]').click()); await p.waitForTimeout(700); await p.shot(n); log(n, await p.evaluate(() => { const o = [...document.querySelectorAll('.scr.on button, .screen.on button, #ui button')].filter(b => b.offsetParent).map(b => (b.getAttribute('aria-label') || b.textContent) + ' ' + ['x', 'y', 'width', 'height'].map(k => Math.round(b.getBoundingClientRect()[k])).join(',')); return JSON.stringify({ m: !!__sh.app.match, o }); })); await p.close?.(); }
+};

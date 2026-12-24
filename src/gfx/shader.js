@@ -45,7 +45,13 @@ varying vec3 vP, vN, vE; varying vec2 vU; uniform vec4 uClip; uniform vec3 uEye;
 #ifdef WAVE
  uniform float uT, uWind; uniform vec4 uLine;
 #endif
+#ifdef SKIN
+ attribute vec4 bi, bw; uniform vec4 uBn[72];   // bones: three rows each (open/beast.js)
+#endif
 void main(){ vec4 p=vec4(position,1.); vec3 n=normal; vU=uv;
+#ifdef SKIN
+ { vec4 a=vec4(0.), b=a, c=a; for(int i=0;i<4;i++){ int k=int(bi[i]+.5)*3; a+=uBn[k]*bw[i]; b+=uBn[k+1]*bw[i]; c+=uBn[k+2]*bw[i]; } p=vec4(dot(a,p),dot(b,p),dot(c,p),1.); n=vec3(dot(a.xyz,n),dot(b.xyz,n),dot(c.xyz,n)); }
+#endif
 #ifdef STATIC
  vL=uvl;
 #endif
@@ -93,9 +99,10 @@ vec3 paint(vec3 o, vec3 n, inout float ro, inout float me){ vec3 c=uA; float az=
   else if(uSty==5){ float dr=.70+.09*sin(o.x*7.)+.05*sin(o.x*13.+1.)+(1.-sd)*.0; c=mix(uBc,c,1.-smoothstep(dr,dr+.012,o.y)); vec2 g=o.xz*vec2(7.,9.)+o.y*5.; vec2 id=floor(g); vec2 f=fract(g)-.5; float a=hash(id)*6.28; f=vec2(f.x*cos(a)-f.y*sin(a),f.x*sin(a)+f.y*cos(a)); float sp=step(abs(f.x),.28)*step(abs(f.y),.08)*step(dr+.04,o.y); vec3 h=hash(id+3.)<.33?uCc:hash(id+3.)<.66?vec3(.05,.32,.55):vec3(.75,.42,.04); c=mix(c,h,sp*.9); }         // icing and sprinkles
   else if(uSty==6){ float k=o.x*.55-o.y*1.2+.55; c=mix(c,uBc,smoothstep(0.,.015,k)*sd); c=mix(c,uCc,stripe(k,-.10,-.02)*sd); c=mix(c,uBc,(1.-sd)*smoothstep(0.,.012,(1.9-o.x)*.20-az+.02)*step(-.4,o.x)); }                  // an arrow
   else if(uSty==7){ vec2 g=vec2(o.x*6.,(o.y-.50)*12.); float k=mod(floor(g.x)+floor(g.y),2.); c=mix(c,mix(uBc,uCc,k),sd*stripe(o.y,.50,.6667)); c=mix(c,uCc,sd*(stripe(o.y,.485,.50)+stripe(o.y,.6667,.682))); }                 // chequers
+  else if(uSty==8){ c=mix(c,uBc,sd*stripe(o.y,.50,.518)); }                 // a car from the street: one thin line and no number
   // a number in a circle, on both doors and the bonnet
   vec2 q=vec2(9.); if(sd>.5&&o.x<.62&&o.x>-.62) q=vec2((o.x+.02)*sign(o.z),o.y-.60)/.25; else if(top>.5&&o.x>.72) q=vec2(o.z,(o.x-1.22))/.27; else if(top>.5&&o.x<.1&&o.x>-.9&&o.y>1.) q=vec2(o.z,(o.x+.36))/.30;
-  float d=length(q); if(d<1.05){ float w=fwidth(d); vec4 t=texture2D(tNum,vec2(q.x*.5+.5,q.y*.5+.5)); c=mix(c,vec3(.86,.83,.76),(1.-smoothstep(1.-w,1.,d))); c=mix(c,vec3(.03),t.r*step(d,.99)); }
+  float d=length(q); if(d<1.05&&uSty!=8){ float w=fwidth(d); vec4 t=texture2D(tNum,vec2(q.x*.5+.5,q.y*.5+.5)); c=mix(c,vec3(.86,.83,.76),(1.-smoothstep(1.-w,1.,d))); c=mix(c,vec3(.03),t.r*step(d,.99)); }
   return c; }
 #endif
 // CUT: a floor that mirrors shows nothing from below it, and an opening to another place nothing from this side of it. All other pictures do without the test

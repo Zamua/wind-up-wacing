@@ -1,0 +1,6 @@
+// plays the scenes of the open story one after the other and takes a picture every EV seconds: ONLY=door,snatch SIZE as usual
+export default async ({ open, log }) => {
+  const p = await open('Robin', { races: 2, seen: {}, tale: 99, vol: 0 }), at = +(process.env.AT ?? 0), ev = +(process.env.EV || 1), len = +(process.env.LEN || 40); await p.scr('home'); await p.evaluate(() => __sh.freeze(true)); await p.evaluate(at => { __sh.app.open(at); }, at); await p.till(() => __sh.app.match && !__sh.app.match.busy);
+  if (process.env.DO) await p.evaluate(process.env.DO);
+  let was = 0; for (let t = 0, k = 0; t < len; t += ev, k++) { const s = await p.evaluate(ev => { const M = __sh.app.match; if (!M || !M.sess) return null; const S = M.sess, f = S.draw, n = Math.round(ev * 30); S.draw = () => { }; for (let i = 0; i < n - 1; i++) { __sh.step(1 / 30, 1); if (__sh.app.match !== M) return null; } M.turf.tick(true); S.draw = f; __sh.step(1 / 30, 1); const c = S.me.c.p; return `${M.mode} ${M.name} k${M.k} ${M.nosy.m}/${M.nosy.st || ''} me ${c.x.toFixed(0)},${(-c.z).toFixed(0)},${c.y.toFixed(1)} sq ${M.sq.p.x.toFixed(0)},${(-M.sq.p.z).toFixed(0)},${M.sq.p.y.toFixed(1)}`; }, ev); if (!s) { log('over'); break; } log(t.toFixed(1), s); await p.shot(String(k).padStart(2, '0')); if (s.startsWith('scene')) was = 1; else if (was && process.env.UNTIL) break; }
+};

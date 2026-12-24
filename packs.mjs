@@ -3,7 +3,7 @@
 import fs from 'fs';
 const GROUPS = {
   every: 'plastic paint wood tape plaster knit card road fabric brick rubber',   // nearly every room
-  floors: 'planks stone', quilts: 'quilt marble', tiles: 'wtile check hex +data/kitchen_near +data/kitchen_near_h', rugs: 'rug', outside: 'atlas3 concrete', grass: 'lawn soil', streets: 'slabs tarmac', lanes: 'atlas2 acarpet lane', seats: 'atlasn vinyl', garage: 'atlas5', shelf: '+data/opening',
+  floors: 'planks stone', quilts: 'quilt marble', tiles: 'wtile check hex +data/kitchen_near +data/kitchen_near_h', rugs: 'rug', outside: 'atlas3 concrete', grass: 'lawn soil', streets: 'slabs tarmac shingle', lanes: 'atlas2 acarpet lane', seats: 'atlasn vinyl', garage: 'atlas5', shelf: '+data/opening',
 }, JOIN = { longway_drain: 'longway_market' };   // two places that follow each other on the same course
 const MIN = 1048576 + 4096;
 export function plan(loose) {

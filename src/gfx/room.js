@@ -22,7 +22,15 @@ vec3 skyAt(vec3 p){ vec3 d=normalize(p-uEye), sd=-uMoon; float az=atan(d.z,d.x),
  vec2 q=d.xz/(max(d.y,0.)+.16); float cl=smoothstep(.46,.74,fb(vec2(q.x*.55,q.y*1.5)+vec2(uT*.004,3.))); vec3 cc=mix(vec3(.24,.18,.36),vec3(1.5,.52,.30),pow(ss,2.2)*(.35+.65*exp(-e*2.2))); cc=mix(cc,cc*vec3(1.,1.18,1.2)+.08,k); c=mix(c,cc,cl*smoothstep(.02,.16,e)*.78);
  c+=vec3(1.5,.62,.20)*exp(-m*5.5)*.8+vec3(2.2,1.2,.5)*exp(-m*20.); c=mix(c,vec3(9.,5.4,2.5),smoothstep(.052,.046,m));
  vec3 hz=hor*1.02+vec3(.9,.36,.10)*exp(-m*4.)*.7; vec4 a=town(az,el,15.,.17,3.); c=mix(c,mix(hz,vec3(.20,.14,.26),.42)+a.y*vec3(.9,.55,.22)*.35,a.x); a=town(az,el,8.5,.115,11.); c=mix(c,mix(hz,vec3(.10,.08,.17),.70)+a.y*vec3(1.2,.72,.28)*.6,a.x); c=mix(c,hz,smoothstep(.012,-.03,el)); return c*1.05; }\n`;
-const SKIES = { yard: YARDSKY.replace('HZ', '.30+.17'), park: YARDSKY.replace('HZ', '.04+.11'), field: YARDSKY.replace('HZ', '-.05+.17'), dawn: DAWNSKY, street: STREETSKY };
+// A fine autumn morning: a low sun, small round clouds with a light side and a dark one, hills behind everything.
+const DAYSKY = `float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y); } float fb(vec2 p){ return vn(p)*.52+vn(p*2.03+7.)*.26+vn(p*4.1+3.)*.14+vn(p*8.3)*.08; }
+vec3 skyAt(vec3 p){ vec3 d=normalize(p-uEye), sd=-uMoon; float az=atan(d.z,d.x), el=asin(clamp(d.y,-1.,1.)), m=acos(clamp(dot(d,sd),-1.,1.)), e=max(el,0.), ss=.5+.5*dot(normalize(d.xz+1e-5),normalize(sd.xz)), s2=ss*ss*ss;
+ vec3 hor=mix(vec3(.62,.78,.92),vec3(1.35,1.02,.66),s2), c=mix(hor,mix(vec3(.30,.55,.92),vec3(.62,.72,.86),s2),smoothstep(0.,.30,e)); c=mix(c,vec3(.10,.27,.70),smoothstep(.18,1.25,e));
+ c+=vec3(1.2,.72,.32)*exp(-m*4.2)*.55+vec3(2.4,1.7,.9)*exp(-m*17.);
+ if(e>.015){ vec2 q=d.xz/(d.y+.20)*1.15+vec2(uT*.0035,1.7); float n=fb(q), k=smoothstep(.53,.66,n); if(k>0.){ float l=fb(q+normalize(sd.xz)*.10), lit=clamp(.62+(n-l)*5.2,0.,1.); vec3 cc=mix(vec3(.50,.58,.74),mix(vec3(1.16,1.12,1.06),vec3(1.7,1.30,.90),s2),lit)*(.86+.22*smoothstep(.0,.5,e)); c=mix(c,cc,k*smoothstep(.015,.10,e)*.92); } }
+ c=mix(c,vec3(14.,10.5,6.4),smoothstep(.040,.034,m));
+ float h1=.050+.030*vn(vec2(az*3.1,2.))+.010*vn(vec2(az*17.,5.)), h2=.026+.020*vn(vec2(az*6.3,8.))+.009*abs(fract(az*40.)-.5)*vn(vec2(az*40.,3.)); c=mix(c,mix(hor*.80,vec3(.38,.50,.58),.55),smoothstep(h1+.002,h1-.002,el)); c=mix(c,mix(hor*.62,vec3(.42,.38,.26),.62),smoothstep(h2+.002,h2-.002,el)); return c; }\n`;
+const SKIES = { yard: YARDSKY.replace('HZ', '.30+.17'), park: YARDSKY.replace('HZ', '.04+.11'), field: YARDSKY.replace('HZ', '-.05+.17'), dawn: DAWNSKY, street: STREETSKY, day: DAYSKY };
 // Everything of one material in a room is one mesh, and most of it is behind you or beside you. Big ones are drawn in pieces, so that only those in sight cost anything. The corners stay where they are, each piece has its own list of triangles. It stops now and then, for places whose shapes come while one drives (feed).
 const PIECE = 5000;
 function* cutUp(G) {
