@@ -25,7 +25,7 @@ async function calm(room) {   // the title picture: the others are already racin
 }
 function stopCalm() { calmGen++; show_(null); if (attract) { attract.dispose(); attract = null; } }
 // the garage's car: asked for before the room is there, it comes when the room does
-function show_(k, own) { want = k ? [k, own] : null; const old = stand && attract && stand.S === attract ? stand : null; if (stand) stand.dispose(); stand = k && attract ? new Stand(core, kit, attract, k, own, old) : null; ui.fitCar(); }
+function show_(k, own) { want = k ? [k, own] : null; if (stand && k && stand.S === attract) return stand.swap(k, own); if (stand) stand.dispose(); stand = k && attract ? new Stand(core, kit, attract, k, own) : null; ui.fitCar(); }
 // ---- wires to the match
 for (const k of ['race', 'box', 'put', 'count', 'g', 'hall', 'fin', 'soon', 'bot', 'man', 'horn', 'res', 'lobby', 'set', 'sync', 'cs', 'v']) net.h[k] = (p, m) => { const M = app.match; if (!M || !M.online || p.id !== net.hostId || net.host) return; if (k !== 'sync' && k !== 'lobby' && !M.synced && M.phase === 'lobby' && k !== 'race' && k !== 'set') return; M.on(m); };
 for (const k of ['rdy', 'again', 'pick', 'Fin', 's', 'gq', 'cq', 'hornq', 'vq']) net.h[k] = (p, m) => { const M = app.match; if (M && net.host) M.asked(p.id, m); };
