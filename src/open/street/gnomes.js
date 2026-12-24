@@ -36,7 +36,7 @@ export class Gnomes {
     const S = this.S, me = S.sess.me, p = me.v.mid, L = this.L, C = S.core.cam.position; for (const g of L) g.t.m.visible = Math.hypot(C.x - g.p.x, C.z - g.p.z) > 4.8;   // never a picture from the inside of a gnome
     const d0 = Math.hypot(p.x - SHRINE.x, p.z - SHRINE.z); for (const g of L) {
       if (this.mode === 'hunt' && S.mode === 'roam') { const n = Math.hypot(p.x - g.p.x, p.z - g.p.z) < 6.8; if (n && !g.n) S.shiver(g); g.n = n ? (g.n || 0) + dt : Math.max(0, (g.n || 0) - dt * 2); if (g.n > 1.5 + .6 * (this.tries || 0)) { g.n = 0; S.robbed(g); return; } }   // whoever stays beside one that long has nothing left on the roof
-      if (this.seen(g)) { g.cd = .25; continue; } if ((g.cd -= dt) > 0) continue; g.cd = .20; let q = null, far = 0; const dm = Math.hypot(p.x - g.p.x, p.z - g.p.z);
+      if (g.stay || this.seen(g)) { g.cd = .25; continue; } if ((g.cd -= dt) > 0) continue; g.cd = .20; let q = null, far = 0; const dm = Math.hypot(p.x - g.p.x, p.z - g.p.z);
       if (this.mode === 'calm') { q = g.h; far = .5; }   // back to its place, but now it looks at you
       else if (this.mode === 'hunt') { if (d0 < 175 && p.z < -186) { q = p; far = 5.8; } else { q = g.h; far = .5; } }
       else if (this.mode === 'follow') { const a = Math.atan2(-me.v.f.z, me.v.f.x), b = 26 + g.k * 9, s = (g.k % 2 ? 1 : -1) * 9; q = dm > 700 ? g.h : { x: p.x - Math.cos(a) * b + Math.sin(a) * s, z: p.z + Math.sin(a) * b + Math.cos(a) * s }; far = 10; if (Math.abs(q.z) < 118) q = null; }

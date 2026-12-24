@@ -1,6 +1,6 @@
 // Lullaby Lane: the street in front of your house, where the trip begins. Whoever lives on it goes about its own business.
 import { Place, flat } from '../place.js'; import { Host, V, facing } from '../../tale/stage.js'; import { SC } from '../../tale/scenes.js'; import { tsfx } from '../../tale/sound.js'; import { sfx } from '../../audio.js'; import * as T from 'three';
-import { DAY, P, HOLE, DEN, DRIP, FLEE, LEAD, PERCH, LOOP } from './day.js'; import { ACT } from './acts.js'; import { Squirrel, PAWS } from './squirrel.js'; import { Nosy } from './nosy.js'; import { Item } from '../things.js'; import { Gnomes, SHRINE } from './gnomes.js'; import { Corner, POST, X_IN, X_OUT } from './corner.js'; import { Postie, BOX, TOP } from './postie.js';
+import { DAY, P, HOLE, DEN, DRIP, FLEE, LEAD, PERCH, LOOP } from './day.js'; import { ACT } from './acts.js'; import { Squirrel, PAWS } from './squirrel.js'; import { Nosy } from './nosy.js'; import { Item } from '../things.js'; import { Gnomes, SHRINE } from './gnomes.js'; import { Corner, POST, X_IN, X_OUT } from './corner.js'; import { Postie, BOX, TOP } from './postie.js'; import { settle, morning, after_morning } from '../night/morning.js';
 const PI = Math.PI, H = PI / 2, YARD = P(112, 232), E = new T.Euler();
 // how far you are. 0: wind me up. 1: tracks lead away from the door. 2: the squirrel has your friend's hubcap. 3: it wants an acorn. 4: you have one. 5: the hubcap is yours, and the tracks go on. 6: across the road
 export class Street extends Place {
@@ -11,10 +11,12 @@ export class Street extends Place {
     const at = k < 2 ? YARD : k > 5 ? POST : DEN; this.sq = new Squirrel(this.core, S.rv, this.shapes.squirrel, w, { x: at.x, y: this.turf.y(at.x, at.z), z: at.z, yaw: -2 }); this.nosy = new Nosy(this, this.sq, YARD); this.yard = YARD; yield; this.gnomes = new Gnomes(this, k > 4 ? 'follow' : 'calm'); yield* this.gnomes.raise(); this.corner = new Corner(this); yield; this.cap = new Item(this, 'cap', { ...DRIP, y: 6.06 }); this.nut = new Item(this, 'acorn', { ...SHRINE, y: this.turf.y(SHRINE.x, SHRINE.z) }); this.post = new Postie(this, this.shapes.post);
     this.extra.push(this.sq, this.gnomes, this.corner, this.cap, this.nut, this.post); if (k < 5) for (const q of ['cap', 'acorn']) if (this.have(q)) this.lose(q); if (k === 3) this.cap.to(() => [this.sq.at('chest', V(2.6, -1.6, 0)), this.flat(this.sq.dir + H, 1.4), 1.35]); if (k > 4) { this.cap.to(me); if (!this.have('cap')) this.gain('cap'); this.nut.lie(DEN.x + 5, this.turf.y(DEN.x + 5, DEN.z - 5), DEN.z - 5); } this.nut.spin = k < 4 ? .8 : 0;
     yield; this.perch({ id: 'button', at: { ...PERCH, y: this.ground(PERCH.x, PERCH.z) }, yaw: PERCH.yaw, loop: LOOP });
-    this.nosy.mode(k < 2 ? 'nosy' : k === 5 ? 'lead' : 'sit', { route: LEAD });
+    this.nosy.mode(k < 2 ? 'nosy' : k === 5 ? 'lead' : 'sit', { route: LEAD }); if (this.flag('home')) settle(this);
   }
   spawn() { const k = this.k; return k < 2 ? P(0, 446, 26, -H) : k > 5 ? P(610, 150, 6, PI) : P(-392, -240, 6, PI + .4); }
   start() { if (this.k) return false; this.settle_(); this.scene(ACT.door(this), 'door'); return true; }
+  arrive(by) { if (by === 'dawn') this.scene(morning(this), 'morning'); }
+  after_morning() { after_morning.call(this); }
   outside(p) { return p.z > -396; }
   winders() { return [...super.winders(), this.mum]; }
   shy() { return this.k === 2 || !this.k; }
@@ -66,6 +68,6 @@ export class Street extends Place {
   // what is worth finding, as it is drawn on the map
   marks() { const L = [], a = (k, p) => L.push([k, p.x, p.z]), k = this.k; if (k === 1) a('friend', DRIP); if (k === 2 || k === 4) a('sq', this.sq.p); if (k === 3) a('acorn', SHRINE); if (k === 5) a('walk', POST); if (this.stage === 1) a('flag', this.lead.v.mid); return L; }
   live(dt) {
-    const roam = this.mode === 'roam'; if (roam) this.nosy.tick(dt); this.sq.act(dt); if (!this.paused) { this.post.tick(dt); this.post.act(dt); } this.cap.tick(dt); this.nut.tick(dt); if (roam) this.gnomes.tick(dt); this.corner.tick(dt);
+    const roam = this.mode === 'roam'; if (roam) this.nosy.tick(dt); this.sq.act(dt); if (!this.paused) { this.post.tick(dt); this.post.act(dt); } this.cap.tick(dt); this.nut.tick(dt); if (roam) this.gnomes.tick(dt); this.corner.tick(dt); if (this.pump) this.pump.tick(dt);
   }
 }

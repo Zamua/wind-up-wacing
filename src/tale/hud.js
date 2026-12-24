@@ -67,6 +67,7 @@ export class Hud {
   mode(m) { if (m !== 'roam') this.act(null); if (this.m === m) return; this.m = m; el.className = m + (this.far ? ' far' : ''); document.body.classList.toggle('roam_', m === 'roam'); document.body.classList.toggle('film_', m === 'film'); this.skip.classList.remove('on'); }
   peek() { this.skip.classList.add('on'); clearTimeout(this.pt); this.pt = setTimeout(() => this.skip.classList.remove('on'), 3500); } get peeking() { return this.skip.classList.contains('on'); }
   light(n) { this.lamps.forEach((e, i) => e.classList.toggle('on', i < n)); }
+  fourth() { if (this.lamps.length < 4) { const e = document.createElement('i'); e.className = 'on'; this.lamps[0].parentNode.append(e); this.lamps = [...this.lamps, e]; } }
   // the one button: only there when a honk would do something, and it shows what
   act(icon) { if (this.icon === icon) return; this.icon = icon; const t = this.toot; t.classList.toggle('on', !!icon); t.innerHTML = icon ? svg(icon) + `<span class="key">${KEY()}</span>` : ''; }
   // a bubble over somebody's head. at: () => where; call: it waits for you; edge: stays at the edge of the picture when that somebody is out of it

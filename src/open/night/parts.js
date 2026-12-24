@@ -24,11 +24,18 @@ export class Door {
   constructor(S) {
     const c = '#b83224', L = [box(56, 114, 4, 0, 57, 0, c, .35)]; for (const a of [-1, 1]) for (const [z, h] of [[30, 38], [84, 46]]) L.push(box(18, h, 1.4, a * 13, z, 2.4, c, .3), box(20.4, h + 2.4, .8, a * 13, z, 2.1, '#8f2219', .4)); L.push([new T.CylinderGeometry(2.4, 2.4, 4, 24).rotateX(PI / 2).translate(20, 54, 4), '#e0b04a', .22, 1], [new T.CylinderGeometry(3.4, 3.4, .6, 24).rotateX(PI / 2).translate(20, 54, 2.3), '#c8963a', .3, 1], box(26, 5, .8, 0, 60, 2.5, '#d6a640', .3, 1), box(22, 3, .9, 0, 60, 2.6, '#1a120c', .6));
     this.t = new Thing(S.core, S.sess.rv, L, 0, PORCH, -399.6, 0); this.col = S.sess.w.fixed(R.ColliderDesc.cuboid(28, 57, 2).setTranslation(0, PORCH + 57, -399.6), 'prop'); S.sess.rv.light(V(0, PORCH + 44, -372), 0, this.t.mat.uniforms.uAmb.value);
+    this.bell = new Bell(S); this.S = S;
+  }
+  ring() { this.bell.ring(); }
+  dispose() { this.t.dispose(); this.bell.dispose(); try { this.S.sess.w.w.removeCollider(this.col, false); } catch { } }
+}
+export class Bell {
+  constructor(S) {
     this.b = new Thing(S.core, S.sess.rv, [box(5, 10, .9, 0, 0, 0, '#d6a640', .28, 1), [new T.TorusGeometry(1.75, .3, 10, 30).translate(0, -.4, .5), '#f0d28a', .2, 1]], BELL.x, BELL.y, BELL.z, 0); S.sess.rv.light(V(BELL.x, BELL.y, BELL.z + 8), 0, this.b.mat.uniforms.uAmb.value); this.k = new T.Mesh(this.g = new T.SphereGeometry(1.45, 20, 12).scale(1, 1, .45), this.m = plain('#ffc070', 2.4)); this.k.position.set(BELL.x, BELL.y - .4, BELL.z + .6); this.k.userData.nosh = 1; S.core.scene.add(this.k); this.S = S;
   }
   // ding, dong
   ring() { this.k.position.z = BELL.z + .3; const n = { ...this.S.near(this.k.position), wet: .6 }; nsfx('bell', { ...n, v: Math.max(.6, n.v ?? 0) }); this.S.later(.2, () => { this.k.position.z = BELL.z + .6; }); }
-  dispose() { this.t.dispose(); this.b.dispose(); this.S.core.scene.remove(this.k); this.g.dispose(); this.m.dispose(); try { this.S.sess.w.w.removeCollider(this.col, false); } catch { } }
+  dispose() { this.b.dispose(); this.S.core.scene.remove(this.k); this.g.dispose(); this.m.dispose(); }
 }
 // ---- the big pumpkin. Its face looks along yaw. lit: the candle in it; eyes: somebody else is in it
 const RIB = 5, rib = t => 1 - .10 * Math.abs(Math.sin(RIB * t + .6)), skin = (R_, prof, out = 1) => { const n = 80, m = prof.length, p = [], x = []; for (const [r, y] of prof) for (let i = 0; i <= n; i++) { const t = i / n * 2 * PI; p.push(R_ * r * rib(t) * Math.cos(t), R_ * y, -R_ * r * rib(t) * Math.sin(t)); } for (let j = 0; j < m - 1; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1; out > 0 ? x.push(a, b, d, a, d, c) : x.push(a, d, b, a, c, d); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(p.length / 3 * 2), 2)); g.setIndex(x); g.computeVertexNormals(); return g; };

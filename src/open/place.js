@@ -69,7 +69,9 @@ export class Place extends Tale {
   flat(yaw, tilt = 0) { return new T.Quaternion().setFromEuler(E.set(0, yaw, tilt, 'YZX')); }
   over_(h) { const q = h.head; q.y += 2.4; return q; }
   // your spring. With something on the roof it stands still and you are as fast as ever: carrying costs nothing (asked for by the user). Without, you are told what is wrong the moment you get slow, for it is easy to blame it on something else
-  drain(dt) { const W = this.W; if (this.map.has) { if (W < .5) { this.W = .5; this.lamps_(); } dt = 0; } super.drain(dt); if (W >= .5 && this.W < .5 || W > 0 && !this.W) this.hud.bubble('me', 'key', () => this.above(this.sess.me), { t: 2.6 }); this.trip.W = this.W; }
+  // with the flag `spring` your winding lasts for good, and the fourth lamp burns
+  lamps_() { super.lamps_(); if (this.flag('spring')) { this.sess.me.a.set({ p3: 1 }); this.hud.fourth(); this.hud.light(Math.ceil(this.W) + 1); } }
+  drain(dt) { if (this.flag('spring')) { if (this.W < 3) { this.W = 3; this.lamps_(); } dt = 0; } const W = this.W; if (this.map.has) { if (W < .5) { this.W = .5; this.lamps_(); } dt = 0; } super.drain(dt); if (W >= .5 && this.W < .5 || W > 0 && !this.W) this.hud.bubble('me', 'key', () => this.above(this.sess.me), { t: 2.6 }); this.trip.W = this.W; }
   end_(snap) { const f = this['after_' + this.name]; if (f) { this.tws = []; f.call(this, snap); } else super.end_(snap); this.host = this.clown; }
   // ---- driving about. can: what the horn would do here, each [what, picture, over whom, how urgent, who or a function that does it]
   think(dt, can = []) {
@@ -90,7 +92,7 @@ export class Place extends Tale {
   // the whole sheet: the world waits while somebody looks at it. A tap anywhere, the button, M or Esc folds it up again. end: that was all there is so far, the tracks go on from there off the paper
   big(end) {
     if (this.mode !== 'roam' || this.paused || this.busy || this.ui.cur) return; this.paused = true; this.bigT = performance.now(); hush(); sfx('paper'); document.body.classList.add('bigMap'); document.querySelector('#thumbs').classList.remove('on'); const me = this.sess.me, r = this.map.e.getBoundingClientRect(), at = end || me.v.mid;
-    const el = this.ui.screen('hood', `<div class="hoodS"><canvas></canvas></div>${end ? '<div class="row"><h2>To be continued</h2><button class="btn sm" id="quit">Back to the menu</button><button class="btn red sm" id="shut">Keep exploring</button></div>' : '<button class="btn red sm" id="shut">Keep driving</button>'}`, 'dim mid'), s = el.firstElementChild;
+    const el = this.ui.screen('hood', `<div class="hoodS"><canvas></canvas></div>${end ? `<div class="row"><h2>${end.fin ? 'The end' : 'To be continued'}</h2><button class="btn sm" id="quit">Back to the menu</button><button class="btn red sm" id="shut">Keep exploring</button></div>` : '<button class="btn red sm" id="shut">Keep driving</button>'}`, 'dim mid'), s = el.firstElementChild;
     this.map.sheet(s, at, end ? end.yaw || 0 : Math.atan2(-me.v.f.z, me.v.f.x), end ? [] : this.marks_(), end); const q = s.getBoundingClientRect(); if (r.width) s.animate([{ transform: `translate(${r.x + r.width / 2 - q.x - q.width / 2}px,${r.y + r.height / 2 - q.y - q.height / 2}px) rotate(-1.6deg) scale(${r.width / q.width})`, opacity: .6 }, { transform: 'rotate(-.6deg)', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,.9,.3,1)' });
     el.addEventListener('click', e => { if (e.target.id === 'quit') return this.app.home(); if (e.target.id === 'shut' || !end && performance.now() - this.bigT > 350) this.resume(); });
   }
