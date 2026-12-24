@@ -130,7 +130,7 @@ RA,RB=XW+48,XE-50      # where the ramps end
 z0=float(gz(-624,LA)); deck(-632,RB,LA,z0-.4,Z1); deck(RB-1,XE,(LA+LB)/2,Z1,Z1,LB-LA+DW_); deck(RB,RA,LB,Z1,Z2); deck(XW,RA+1,(LA+LB)/2,Z2,Z2,LB-LA+DW_); deck(RA,RB,LA,Z2,Z3); deck(RB-1,XE,(LA+LB)/2,Z3,Z3,LB-LA+DW_); deck(XW-2,RB,LB,Z3,Z3)
 yo,yi=LA-DW_/2,LB+DW_/2
 kick(-560,-470,yo,z0+.21*68,z0+.21*160); kick(-440,RB,yo,z0+.21*190,Z1); kick(RB,XE,yo,Z1,Z1); s.box((XE,(yo+yi)/2,Z1+2.5),(1.4,yi-yo,5),'plankd','prop',.2)
-kick(XW,RA,yo,Z2,Z2); s.box((XW,(yo+yi)/2,Z2+2.5),(1.4,yi-yo,5),'plankd','prop',.2); kick(RB,RA,LA+DW_/2+1.6,Z1+0,Z2); kick(RA,RA+120,yo,Z2,Z2+120*.27); kick(RA+150,RB,yo,Z2+150*.27,Z3); kick(RB,XE,yo,Z3,Z3); [s.box((XE,(a+b)/2,Z3+2.5),(1.4,b-a,5),'plankd','prop',.2) for a,b in((yo,55),(69,yi))]; kick(XW+4,RB,LB-DW_/2,Z3,Z3); deck(XE-14,XE+36,62,Z3+1.2,Z3+1.2,11.4)
+kick(XW,RA,yo,Z2,Z2); s.box((XW,(yo+yi)/2,Z2+2.5),(1.4,yi-yo,5),'plankd','prop',.2); kick(RB,RA,LA+DW_/2+1.6,Z1+0,Z2); kick(RA,RA+120,yo,Z2,Z2+120*.27); kick(RA+150,RB,yo,Z2+150*.27,Z3); kick(RB,XE,yo,Z3,Z3); [s.box((XE,(a+b)/2,Z3+2.5),(1.4,b-a,5),'plankd','prop',.2) for a,b in((yo,55),(69,yi))]; kick(XW+4,RB,LB-DW_/2,Z3,Z3); deck(XE-26,XE+36,62,Z3+.12,Z3+2.,11.4)
 for z in(Z1,Z2,Z3): s.box(((XW+XE)/2,yi+.2,z+1),(XE-XW,2,3),'galv',None,.2)
 s.box(((XW+XE)/2,yi+3,120),(XE-XW,3,240),None,'prop',0,lm='phys') if False else None
 for x in np.linspace(XW,XE,7):
@@ -216,7 +216,8 @@ reel(-250,-10,.8); reel(-1020,-300,.3,20)
 lx,ly=-590,372; s.box((lx,ly,KH+50),(46,46,96),'blueb','prop',2.4); s.box((lx,ly-23.6,KH+48),(34,1.4,82),'blueb',None,.8); s.box((lx,ly-24.6,KH+74),(12,.8,3),'winf',None,.2); s.box((lx,ly,KH+101),(48,48,7),'winf',None,3.); s.cyl((lx+12,ly-25,KH+50),1.6,2,'hydr','Y',None,14,.2); s.meta['loo']=[lx,ly]
 s.tube([(-233,86,KH),(-252,86,Z1+28)],1.3,'plank',res=6); s.tube([(-233,64,KH),(-252,64,Z1+28)],1.3,'plank',res=6); [s.cyl((-233-19*t,75,KH+t*(Z1+22)),.9,22,'plank','Y',None,8,0) for t in np.arange(.06,1,.085)]
 # the box with the padlock (src/open/site puts the lock on it)
-tx,ty=-786,378; s.box((tx,ty,KH+13),(44,24,26),'digger','prop',1.4); s.box((tx,ty,KH+28),(46,26,5),'digger',None,2.); s.meta['chest']=[tx,ty]
+tx,ty=-786,378; s.box((tx,ty,KH+13),(44,24,26),None,'prop',0,lm='phys'); s.box((tx,ty,KH+1.5),(44,24,3),'digger',None,.6); s.meta['chest']=[tx,ty,KH+25.4]      # the lid is no part of the room, it opens
+[s.box((tx,ty+e*11.2,KH+14.2),(44,1.6,22.4),'digger',None,.5) for e in(1,-1)]; [s.box((tx+e*21.2,ty,KH+14.2),(1.6,20.8,22.4),'digger',None,.5) for e in(1,-1)]; s.box((tx-1,ty,KH+6.5),(38,18,7),'net',None,3.); s.tube([(tx+12,ty+7,KH+10.6),(tx+17,ty-6,KH+11.4)],.9,'galv',res=6); s.cyl((tx+17.4,ty-7,KH+11.4),2.4,1.4,'galv','Z',None,10,.2)
 # the light on its mast that somebody forgot to turn off
 fx,fy=-345,-215; fz=float(gz(fx,fy)); [s.tube([(fx+34*math.cos(a),fy+34*math.sin(a),float(gz(fx+34*math.cos(a),fy+34*math.sin(a)))),(fx,fy,fz+44)],1.6,'galv',False,'prop',6) for a in(.4,2.5,4.6)]; s.cyl((fx,fy,fz+96),1.7,192,'galv','Z','prop',12,.1); d=Vector((-470-fx,40-fy,-fz-70)).normalized()
 for e in(1,-1): c=Vector((fx,fy,fz+188))+Vector((-d.y,d.x,0)).normalized()*e*15; rz=math.atan2(d.y,d.x); s.box(tuple(c),(9,24,17),'iron',None,1.2,(0,.5,rz)); s.box(tuple(c+d*4.8),(1,21,14),'flood',None,0,(0,.5,rz),lm='none')
@@ -314,7 +315,7 @@ for i in range(k): w=(TY1-TY0)/k; s.box(((TX0+TX1)/2-(i%3)*.8,TY0+(i+.5)*w,TZ-1.
 s.box(((TX0+TX1)/2,(TY0+TY1)/2,TZ-1.2),(TX1-TX0,TY1-TY0,2.4),None,'wood',0,lm='phys'); [s.box((x,(TY0+TY1)/2,TZ-5),(5,TY1-TY0+6,5.4),'plankd',None,.4) for x in(TX0+8,TX1-8)]; [s.tube([(110,-50+e*4,34),(TX0+10,-50+e*24,TZ-6)],2.6,'plankd',res=6) for e in(1,-1)]
 for y in(TY0+1,TY1-1): [s.box((x,y,TZ+9),(2.6,2.6,18),'plankd',None,.3) for x in(TX0+2,TX0+22,TX0+42)]; [s.box((TX0+22,y,TZ+z),(44,1.8,4),'plank',None,.3,(0,.02*(1 if z>9 else -1),0)) for z in(7,16)]; s.box((TX0+30,y,TZ+20),(60,2.6,40),None,'prop',0,lm='phys')
 for y in(TY0+8,TY1-8): s.box((TX1-20,y,TZ+17),(38,2.4,34),'board','prop',.3)
-s.box((TX1-1.4,(TY0+TY1)/2,TZ+19),(2.4,TY1-TY0-14,38),'board','prop',.3); [s.box((TX1-21,(TY0+TY1)/2+e*14.6,TZ+40.5),(48,34,2.2),'net' if False else 'digger',None,.3,(-e*.42,0,0)) for e in(1,-1)]; s.box((TX1-39.6,(TY0+TY1)/2,TZ+33),(2,46,4),'plankd',None,.3)
+s.box((TX1-1.4,(TY0+TY1)/2,TZ+19),(2.4,TY1-TY0-14,38),'board','prop',.3); [s.box((TX1-21,(TY0+TY1)/2+e*14.6,TZ+40.5),(48,34,2.2),'digger','prop',.3,(-e*.42,0,0)) for e in(1,-1)]; s.box((TX1-39.6,(TY0+TY1)/2,TZ+33),(2,46,4),'plankd',None,.3)
 BU=[(TX1-46,TY0+4+u*56,TZ+33-7*math.sin(math.pi*u)) for u in np.linspace(0,1,15)]; s.tube([(TX1-46,TY0+4+u*56,TZ+34.4-7*math.sin(math.pi*u)) for u in np.linspace(0,1,17)],.3,'black',res=4); [(ball(s,p,1.25,('bulb','hydr','bulb','xgreen')[i%4] if i%4 in(0,2) else 'bulb',(1,1,1.2),None,10,'none'),i%2 or s.glow(p,WARM,2.4,.8)) for i,p in enumerate(BU)]; light('POINT',(TX1-22,-50,TZ+28),30000,(1.,.70,.36),3); light('POINT',(TX1-52,-50,TZ+24),14000,(1.,.70,.36),3)
 [s.tube([(66,TY1+1.5+e*0,TZ-2),(66,TY1+2.5,KH)],.6,'tapey',res=5) for e in(0,)]; [s.tube([(78,TY1+1.5,TZ-2),(78,TY1+2.5,KH)],.6,'tapey',res=5)]; [s.cyl((72,TY1+2,z),.9,13,'plankd','X',None,8,0) for z in np.arange(KH+8,TZ-4,9.5)]
 # whoever comes sailing down from up there stays over the building site or the water

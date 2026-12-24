@@ -10,6 +10,7 @@ export const TRACKS = {
 };
 const flip = L => L.map(q => [q[0], -q[1]]), W = Object.values(TRACKS).map(flip); export const [COME, GO, ROOFS, JUMP, GUTTER] = W;
 export const DAY = {
+  flues: FLUES, trees: TREES,
   room: 'square', look: 'zip', no: 'palm', wind: 3, look_: { mirror: 0, ex: 1.4 }, crew: [['midnight', ['#b3122a', '#f6efe2', '#dfe3e6', 0, '1'], .9], ['sundae', ['#1c4fae', '#f6efe2', '#dfe3e6', 0, '2'], .87], ['dozer', ['#e9a81c', '#1b1c22', '#dfe3e6', 0, '3'], .85]],
   start: () => P(1150, -168, 6, H), clown: () => ({ ...TOYS, yaw: 0 }), near: 30, ways: () => [COME, GO, ROOFS, JUMP, GUTTER].map(p => p), way: S => [0, -1, -1, -1, 1, 1, 2, 3, 4, 4][S.k] ?? -1, trails: S => [trail(S, [{ p: COME.slice(0, 11), y: 6, a: [.55, .85] }, { p: COME.slice(9), y: 6, a: [.85, .9] }, { p: GO.slice(0, 5), y: 6, a: [1, .8] }], WET)],
 };

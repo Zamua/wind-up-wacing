@@ -63,6 +63,10 @@ export class Place extends Tale {
   // ---- small things
   // how high the ground is there, below somebody at that height
   ground(x, z, y) { return this.turf && this.turf.land.wl !== undefined && y === undefined ? this.turf.land.top(x, z) : Tale.under(this.sess.w, x, (y ?? 6) + 3, z, 40) ?? (this.turf ? this.turf.y(x, z) : 0); }
+  // under an umbrella (glide.js): off an edge, into warm air, through a tree
+  flies(on, down) { if (on) return; const me = this.sess.me; this.mood(me, down ? 'happy' : 'startled'); this.later(1.2, () => this.mode === 'roam' && !this.glide.on && this.mood(me, 'awake')); }
+  warm() { const me = this.sess.me; me.a.hit({ bob: 1.2 }); this.mood(me, 'startled'); this.later(.8, () => this.mood(me, 'happy')); }
+  leafy() { }
   lock(o) { return this.locks.add(o); }                           // a locked spot (locks.js)
   poster(toy, at, yaw, w) { return this.locks.poster(toy, at, yaw, w); }
   perch(o) { return this.birds.add(o); }                          // where a pigeon sits (birds.js)

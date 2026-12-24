@@ -1,6 +1,6 @@
 // What the tests of a place of the open story have in common: start it at a step, let time pass, a sheet of pictures of a scene, pause and skip of every scene.
 import fs from 'fs';
-const START = s => { const M = window.M = __sh.app.match, S = M.sess, me = window.me = S.me, A = M.constructor.ACT, P = (x, y, z = 6, yaw = 0) => ({ x, y: z, z: -y, yaw }); if (s) { M.free(); eval(s); } return M.mode; };
+export const START = s => { const M = window.M = __sh.app.match, S = M.sess, me = window.me = S.me, A = M.constructor.ACT, P = (x, y, z = 6, yaw = 0) => ({ x, y: z, z: -y, yaw }); if (s) { M.free(); eval(s); } return M.mode; };
 export const kit = async ({ open, log }, id, there) => {
   const E = process.env, p = await open('Robin', { races: 2, seen: {}, tale: 99, vol: 0 }), bad = [], ok = (v, m) => { log(v ? 'ok  ' : 'BAD ', m); if (!v) bad.push(m); }; await p.scr('home'); await p.evaluate(() => { __sh.freeze(true); });
   const go = async (at, flags = {}) => { await p.evaluate(([id, at, f]) => { delete __sh.save.trip; __sh.app.open(id, at); const { found, ...F } = f; window.F_ = F; if (__sh.save.trip) { Object.assign(__sh.save.trip.f, F); if (found) __sh.save.trip.found = found; } }, [id, at, flags]); await p.till(k => __sh.app.match && !__sh.app.match.busy && __sh.app.match[k], there); await p.evaluate(() => { for (const k in F_) __sh.app.match.flag(k, F_[k]); }); };
