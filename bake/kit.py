@@ -322,13 +322,13 @@ def sew(P,uv,vi,few=4,bend=.55):
         if not o: continue
         e=B-A; l=e@e+1e-12; ua,ub,uo=at(q,a),at(q,b),W[q,o[0]]; f=lambda p:((p-A)@e/l,np.linalg.norm(p-A-(p-A)@e/l*e)); x,y=f(Q[q,o[0]]); X_,Y_=f(C); d=(uo-ua-x*(ub-ua))/(y+1e-9); W[t,k]=ua; W[t,(k+1)%3]=ub; W[t,(k+2)%3]=ua+X_*(ub-ua)-Y_*d; done+=1
     print('SEWN',done,'of',int((size<=few).sum()),'single triangles',flush=True); return W.reshape(-1,2)
-def lmuv(s,parts,lm,size):
-    """unwrap one light layer; returns a baking object whose loops are in the same order as the triangles"""
+def lmuv(s,parts,lm,size,gap=True):
+    """unwrap one light layer; returns a baking object whose loops are in the same order as the triangles. gap: four texels of air between the pieces, without it the light of one piece leaks into the edges of the next as dark dotted lines (rooms baked before that was found have none, their old light only fits the old layout)"""
     P=np.concatenate([p[0] for p in parts]); Nn=np.concatenate([p[1] for p in parts]); n=len(P); me=D.meshes.new('lm_'+lm); q=np.round(P*500).astype(np.int64); u,ix,inv=np.unique(q,axis=0,return_index=True,return_inverse=True); inv=inv.reshape(-1).astype(np.int32)
     me.vertices.add(len(u)); me.vertices.foreach_set('co',P[ix].astype(np.float32).ravel()); me.loops.add(n); me.loops.foreach_set('vertex_index',inv); me.polygons.add(n//3); me.polygons.foreach_set('loop_start',np.arange(0,n,3,dtype=np.int32)); me.update(calc_edges=True); o=D.objects.new('lm_'+lm,me); s.s.collection.objects.link(o); l=me.uv_layers.new(name='lm')
     if lm=='floor': x0,x1,y0,y1,_=s.B; uv=np.stack([(P[:,0]-x0)/(x1-x0),(P[:,1]-y0)/(y1-y0)],1); l.data.foreach_set('uv',uv.astype(np.float32).ravel())
     else:
-        bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(60),island_margin=2.4/size,margin_method='ADD',correct_aspect=False); bpy.ops.object.mode_set(mode='OBJECT')
+        bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(60),island_margin=(1.2 if gap else 2.4)/size,margin_method='SCALED' if gap else 'ADD',correct_aspect=False); bpy.ops.object.mode_set(mode='OBJECT')
     at=me.attributes.new('custom_normal','FLOAT_VECTOR','CORNER'); at.data.foreach_set('vector',Nn.astype(np.float32).ravel()); me.update(); l=me.uv_layers['lm']; uv=np.empty(n*2,np.float32); l.data.foreach_get('uv',uv); uv=uv.reshape(-1,2)
     if getattr(s,'sew',False) and lm!='floor': uv=sew(P,uv,inv); l.data.foreach_set('uv',uv.astype(np.float32).ravel()); me.update()
     return o,uv
@@ -356,10 +356,10 @@ def finish(s,pano=(0,0,14),floorsize=2048,nearsize=2048,farsize=1024,spp=96):
         zs=[1.4,20]; write(s,{k:v for k,v in G.items()},{},np.zeros((2,2,2,6,3)),None,(2,2,2,zs),pano); return
     for q in s.o:
         if q['lm'] not in('occ','none'): q['o'].hide_render=True
-    layers={}
+    layers={}; only='no' if s.base else os.environ.get('NEARONLY'); had=json.load(open(f'{OUT}{s.base or s.name}.json')).get('gap',[]) if only else []; s.gap=[lm for lm in('near','far') if not only or lm in only.split(',') or lm in had]      # a layer that keeps its light keeps its layout, and a place in other light uses the one of the place it is made from
     for lm,size in(('floor',floorsize),('near',nearsize),('far',farsize)):
         ks=[k for k in G if k[0]==lm]
-        if ks: o,uv=lmuv(s,[G[k] for k in ks],lm,size); layers[lm]=(o,uv,ks,size)
+        if ks: o,uv=lmuv(s,[G[k] for k in ks],lm,size,lm in s.gap); layers[lm]=(o,uv,ks,size)
     print('UNWRAPPED',round(time.time()-t0),'s',{k:len(v[1])//3 for k,v in layers.items()},flush=True)
     img={}
     if os.environ.get('NEARONLY'):   # the course changed a little: NEARONLY=near or floor,near lights only that again (NEARONLY=no nothing) and keeps the rest
@@ -433,6 +433,7 @@ def write(s,G,layers,pr,ph_,gr,pano):
     b=lambda a:a if isinstance(a,bytes) else np.clip(np.round(np.clip(a/LMR,0,1)**LMP*255),0,255).astype(np.uint8).tobytes(); nx,ny,nz,zs=gr; J['grid']=dict(nx=nx,ny=ny,zs=zs,o=put(b(pr)),h=put(b(ph_)) if ph_ is not None else None)
     P=yup(s.P); U=yup(s.U); sty=sorted(set(s.St)); J['track']=dict(len=round(float(s.L[-1]),3),n=len(P),styles=sty,p=put(P.astype('<f4').tobytes()),u=put(U.astype('<f4').tobytes()),w=put(s.Wd.astype('<f4').tobytes()),st=put(np.array([sty.index(x) for x in s.St],np.uint8).tobytes()))
     if s.base: J['base']=s.base
+    if layers: J['gap']=s.gap
     J.update(props=s.props,glows=s.glows,slots=s.slots,meta=s.meta,anim=s.anim); open(f'{OUT}{s.name}.bin','wb').write(blob); json.dump(J,open(f'{OUT}{s.name}.json','w'),separators=(',',':')); json.dump(MATS,open(OUT+'mats_'+s.name+'.json','w'),separators=(',',':')); print('WROTE',s.name,len(blob)//1024,'KB',tot,'tris',ct,'collider tris',len(J['meshes']),'meshes',len(s.props),'props',flush=True)
 def look(s,path,loc,at_,lens=22,spp=24,w=960,h=540,ev=1.4):   # quick picture while building
     s.s.view_settings.look='AgX - Medium High Contrast'; s.s.view_settings.exposure=ev; s.s.cycles.sample_clamp_indirect=3; camera(loc,at_,lens); render(path,w,h,spp)
