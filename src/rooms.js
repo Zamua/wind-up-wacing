@@ -6,6 +6,7 @@ export const ROOMS = {
   arcade: { name: 'Pizza arcade', champs: ['sundae'], laps: 3 },
   yard: { name: 'Backyard', champs: ['dozer'], laps: 3 },
   attic: { name: 'Attic', champs: ['midnight'], laps: 3 },
+  garage: { name: 'Garage', champs: ['dozer'], laps: 3 },
   toystore: { name: 'Toy store', champs: ['nickel'], laps: 3 },
   street: { name: 'Over the Street', champs: ['nickel'], laps: 3 },
   longway: { name: 'The Long Way Home', champs: ['midnight'], laps: 1 } };
