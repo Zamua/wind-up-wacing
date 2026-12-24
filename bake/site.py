@@ -6,7 +6,7 @@ from farkit import strip
 from button_kit import tube_, box_ as bx1
 Room.tube=tube_; Room.box=bx1(Room.box)
 X0,X1,Y0,Y1=-1100,1100,-675,675; KH=6.; BED=-53.; WATER=-52.3
-s=Room('site',(X0,X1,Y0,Y1,420)); r=s.rng; A=s.ART; MOON=Vector((-.60,.62,.46)).normalized(); s.meta.update(zs=[-49,-22,1.4,8,16,36,84,150,226],baseSurf='tile',probes=(104,62),far=2900)
+s=Room('site',(X0,X1,Y0,Y1,420)); r=s.rng; A=s.ART; MOON=Vector((-.60,.62,.46)).normalized(); s.meta.update(base=BED-1,zs=[-49,-22,1.4,8,16,36,84,150,226],baseSurf='tile',probes=(104,62),far=2900)
 hour(s,MOON,'#141f42','#2c3c6a','#50689f',.52,.8,3); moon(s,0,tuple(-MOON),4.2,(.50,.68,1.))
 # ---- materials: those of the other places where there is one
 M('asphalt','tarmac','#c9ccd4',.55,0,60,'#4b4e54',surf='tile'); M('slabs','slabs','#e6e2da',.6,0,74,'#a29c90',surf='tile'); M('kerb','concrete','#e6dfd0',.8,0,60,'#a8a295'); M('earth','soil','#ffe2c4',1,0,40,'#6a4c34',surf='rug'); M('gravel','soil','#f4efe2',1,0,16,'#7d776c',surf='rug'); M('lawn','lawn','#cfe29a',1,0,46,'#5c7a30',surf='grass'); M('wetroad','tarmac','#6c7078',.12,0,60,'#2c2e32'); M('puddle','plain','#4a5a70',.03,0,16,'#28323e')
@@ -176,9 +176,9 @@ def pane(x,y,z,w,h,f,m='warmw',fr='trim',lm='near'):     # a lit window: f the w
         s.box((x,y+f*1.4,z),(2,2.2,h),fr,None,0,lm=lm); s.box((x,y+f*1.4,z),(w,2.2,2),fr,None,0,lm=lm)
 pane(-940,uy0-1.6,uz+56,64,34,-1); light('AREA',(-940,uy0-12,uz+56),22000,(1.,.70,.36),40,(-940,uy0-90,uz))
 s.box((-846,uy0-7,uz+88),(5,12,3),'iron',None,.5); s.lathe((-846,uy0-13,uz+84),[(7,0),(6.4,1),(2,5),(0,5.6)],'iron',None,20); ball(s,(-846,uy0-13,uz+83),2.8,'bulb',lm='none'); s.glow((-846,uy0-13,uz+82),WARM,4,.9); light('POINT',(-846,uy0-15,uz+78),42000,(1.,.70,.36),3)
-bx,by=-738,268; s.lathe((bx,by,KH),[(0,0),(11.4,0),(12,1),(12,10),(12.7,11),(12,12),(12,23),(12.7,24),(12,25),(12,36),(11,36),(10.6,24),(0,24)],'rust','prop',30); ball(s,(bx,by,KH+25),9.6,'embers',(1,1,.35),None,20,'none'); [s.box((bx+4*math.cos(a),by+4*math.sin(a),KH+33),(3.4,3.4,26),'barkt',None,.4,(.35*math.cos(a+1.2),.35*math.sin(a+1.2),a)) for a in(0,2.1,4.2)]; s.glow((bx,by,KH+42),'#ff8a2c',9,1.1,'fire'); light('POINT',(bx,by,KH+50),64000,(1.,.52,.18),6); s.meta['barrel']=[bx,by]
-for x,y,rz in((-776,282,.5),(-712,300,-1.9)): s.box((x,y,KH+11),(22,17,20),'plank','prop',.5,(0,0,rz)); [s.box((x,y,KH+z),(22.4,17.4,2),'plankd',None,.2,(0,0,rz)) for z in(4,18)]      # two crates to sit on
-s.cyl((-776,282,KH+24.4),2.2,7,'xgreen','Z','prop',18,.4); s.cyl((-776,282,KH+28.6),1.6,2,'chrome','Z',None,16,.3); s.box((-704,304,KH+22.4),(12,8,3.2),'tapey',None,1.,(0,0,.4))
+bx,by=-806,262; s.lathe((bx,by,KH),[(0,0),(11.4,0),(12,1),(12,10),(12.7,11),(12,12),(12,23),(12.7,24),(12,25),(12,36),(11,36),(10.6,24),(0,24)],'rust','prop',30); ball(s,(bx,by,KH+25),9.6,'embers',(1,1,.35),None,20,'none'); [s.box((bx+4*math.cos(a),by+4*math.sin(a),KH+33),(3.4,3.4,26),'barkt',None,.4,(.35*math.cos(a+1.2),.35*math.sin(a+1.2),a)) for a in(0,2.1,4.2)]; s.glow((bx,by,KH+42),'#ff8a2c',9,1.1,'fire'); light('POINT',(bx,by,KH+50),64000,(1.,.52,.18),6); s.meta['barrel']=[bx,by]
+for x,y,rz in((-834,290,.5),(-778,238,-1.9)): s.box((x,y,KH+11),(22,17,20),'plank','prop',.5,(0,0,rz)); [s.box((x,y,KH+z),(22.4,17.4,2),'plankd',None,.2,(0,0,rz)) for z in(4,18)]      # two crates to sit on
+s.cyl((-834,290,KH+24.4),2.2,7,'xgreen','Z','prop',18,.4); s.cyl((-834,290,KH+28.6),1.6,2,'chrome','Z',None,16,.3); s.box((-772,242,KH+22.4),(12,8,3.2),'tapey',None,1.,(0,0,.4))
 # the dog's place: half a tyre with a blanket and everything it ever brought home
 gx,gy=-905,232; s.lathe((gx,gy,KH),[(26,0),(34,2),(37,7),(35,13),(29,15),(25,12),(24,6),(25,2)],'rubber','prop',44); X,Y=np.meshgrid(np.linspace(0,1,9),np.linspace(0,2*np.pi,34),indexing='ij'); s.sheet(gx+27*X*np.cos(Y),gy+27*X*np.sin(Y),KH+1.6+5.5*X**3+.7*np.sin(Y*5)*X+.5*np.sin(X*9),'tarp','cloth','near'); s.meta['basket']=[gx,gy]
 s.lathe((gx+58,gy+36,KH),[(0,0),(9,0),(10,2),(8.4,7),(7.8,7),(8.6,2),(0,1.6)],'hydr','prop',28); s.cyl((gx+58,gy+36,KH+4.4),8,.6,'puddle','Z',None,24,0)
@@ -210,7 +210,7 @@ reel(-250,-10,.8); reel(-1020,-300,.3,20)
 lx,ly=-590,372; s.box((lx,ly,KH+50),(46,46,96),'blueb','prop',2.4); s.box((lx,ly-23.6,KH+48),(34,1.4,82),'blueb',None,.8); s.box((lx,ly-24.6,KH+74),(12,.8,3),'winf',None,.2); s.box((lx,ly,KH+101),(48,48,7),'winf',None,3.); s.cyl((lx+12,ly-25,KH+50),1.6,2,'hydr','Y',None,14,.2); s.meta['loo']=[lx,ly]
 s.tube([(-233,86,KH),(-252,86,Z1+28)],1.3,'plank',res=6); s.tube([(-233,64,KH),(-252,64,Z1+28)],1.3,'plank',res=6); [s.cyl((-233-19*t,75,KH+t*(Z1+22)),.9,22,'plank','Y',None,8,0) for t in np.arange(.06,1,.085)]
 # the box with the padlock (src/open/site puts the lock on it)
-tx,ty=-655,366; s.box((tx,ty,KH+13),(44,24,26),'digger','prop',1.4); s.box((tx,ty,KH+28),(46,26,5),'digger',None,2.); s.meta['chest']=[tx,ty]
+tx,ty=-786,378; s.box((tx,ty,KH+13),(44,24,26),'digger','prop',1.4); s.box((tx,ty,KH+28),(46,26,5),'digger',None,2.); s.meta['chest']=[tx,ty]
 # the light on its mast that somebody forgot to turn off
 fx,fy=-345,-215; fz=float(gz(fx,fy)); [s.tube([(fx+34*math.cos(a),fy+34*math.sin(a),float(gz(fx+34*math.cos(a),fy+34*math.sin(a)))),(fx,fy,fz+44)],1.6,'galv',False,'prop',6) for a in(.4,2.5,4.6)]; s.cyl((fx,fy,fz+96),1.7,192,'galv','Z','prop',12,.1); d=Vector((-470-fx,40-fy,-fz-70)).normalized()
 for e in(1,-1): c=Vector((fx,fy,fz+188))+Vector((-d.y,d.x,0)).normalized()*e*15; rz=math.atan2(d.y,d.x); s.box(tuple(c),(9,24,17),'iron',None,1.2,(0,.5,rz)); s.box(tuple(c+d*4.8),(1,21,14),'flood',None,0,(0,.5,rz),lm='none')
