@@ -177,8 +177,6 @@ plush(s,-46,-99.6,WZ0,1.15,'pl3','pl6',math.pi/2+.3,'bear'); plush(s,44,-99.6,WZ
 [s.lathe((-34+e*3.4,-99.4,WZ0),[(0,0),(.5,1.4),(1.6,2.6),(1.9,3.6),(1.1,4.6),(.3,5),(.22,6.6),(0,6.7)],c,'prop',18) for e,c in((0,'xred'),(1,'xblue'))]
 [(s.tube([p_,q_],.16,'iron'),ball(s,p_,.42,'brass',n=10)) for p_,q_ in(((-148,-104,88),(-148,-106.2,88.6)),((-40,-104.4,92),(-40,-106.2,92.6)),((62,-104.4,96),(62,-106.2,96.6)),((148,-104,90),(148,-106.2,90.6)))]; bunting(s,(-148,-104,88),(-40,-104.4,92),7,16,('xred','duck','xblue','xgreen','petal')); bunting(s,(62,-104.4,96),(148,-104,90),6,13,('duck','xblue','petal','xred','xgreen'))
 # ---- on the floor: hopscotch by the door, a rocking horse, prams of bricks
-s.decal((20,-66.3,.05),(5.6*4,0.1),A['felt'],0) if False else None
-R1=A['hop']; o=quad(s,[(-96,-24,.045),(-96,-44,.045),(-41,-44,.045),(-41,-24,.045)],'pa','share',R1) if False else None
 s.decal((-94,-20,.04),(18,49),A['hop'],0,gloss='pa')
 def horse(x,y,rz,k):
     P_=seat(s,x,y,0,rz); E=lambda a,b,c,ra,m,sx=1,sy=1,sz=1,ry=0:(lambda o:(setattr(o,'rotation_euler',(0,ry,rz)),o)[1])(ball(s,P_(a*k,b*k,c*k),ra*k,m,(sx,sy,sz)))

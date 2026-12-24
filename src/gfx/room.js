@@ -22,7 +22,7 @@ vec3 skyAt(vec3 p){ vec3 d=normalize(p-uEye), sd=-uMoon; float az=atan(d.z,d.x),
  vec2 q=d.xz/(max(d.y,0.)+.16); float cl=smoothstep(.46,.74,fb(vec2(q.x*.55,q.y*1.5)+vec2(uT*.004,3.))); vec3 cc=mix(vec3(.24,.18,.36),vec3(1.5,.52,.30),pow(ss,2.2)*(.35+.65*exp(-e*2.2))); cc=mix(cc,cc*vec3(1.,1.18,1.2)+.08,k); c=mix(c,cc,cl*smoothstep(.02,.16,e)*.78);
  c+=vec3(1.5,.62,.20)*exp(-m*5.5)*.8+vec3(2.2,1.2,.5)*exp(-m*20.); c=mix(c,vec3(9.,5.4,2.5),smoothstep(.052,.046,m));
  vec3 hz=hor*1.02+vec3(.9,.36,.10)*exp(-m*4.)*.7; vec4 a=town(az,el,15.,.17,3.); c=mix(c,mix(hz,vec3(.20,.14,.26),.42)+a.y*vec3(.9,.55,.22)*.35,a.x); a=town(az,el,8.5,.115,11.); c=mix(c,mix(hz,vec3(.10,.08,.17),.70)+a.y*vec3(1.2,.72,.28)*.6,a.x); c=mix(c,hz,smoothstep(.012,-.03,el)); return c*1.05; }\n`;
-const SKIES = { yard: YARDSKY.replace('HZ', '.30+.17'), park: YARDSKY.replace('HZ', '.04+.11'), dawn: DAWNSKY, street: STREETSKY };
+const SKIES = { yard: YARDSKY.replace('HZ', '.30+.17'), park: YARDSKY.replace('HZ', '.04+.11'), field: YARDSKY.replace('HZ', '-.05+.17'), dawn: DAWNSKY, street: STREETSKY };
 export class RoomView {
   constructor(core, J, buf, tex, mats) {   // J.off: a place that is one of several lies somewhere else in the world than in its own file (gfx/way.js)
     this.core = core; this.J = J; this.buf = buf; this.K = mats; const g = this.g = new T.Group(), M = J.meta, [ox, oz] = this.off = J.off || [0, 0]; this.mine = []; this.geos = []; this.wear = []; core.scene.add(g); g.position.set(ox, 0, oz); core.lm = { r: J.lmr, p: J.lmp }; this.fire = !!M.fire; this.tex = tex; if (M.panos) this.envs = M.panos.map((p, i) => ({ t: tex['env' + i], p: new T.Vector3(p[0], p[2], -p[1]), b: M.boxes[i] })); this.on();
