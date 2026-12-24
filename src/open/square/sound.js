@@ -21,5 +21,6 @@ class Loop {
   set(v, pan, k) { const t = this.K.C.currentTime; this.g.gain.setTargetAtTime(v, t, .08); this.p.pan.setTargetAtTime(Math.max(-1, Math.min(1, pan)), t, .06); for (const [p, h] of this.f) p.setTargetAtTime(h * k, t, .09); }
   stop() { this.g.gain.setTargetAtTime(0, this.K.C.currentTime, .1); setTimeout(() => { for (const o of this.all) try { o.stop(); } catch { } this.p.disconnect(); }, 800); }
 }
-export function qloop(n, v = 0, pan = 0, k = 1) { const K = tools(); if (!K || v < .01) { if (on[n]) { on[n].stop(); delete on[n]; } return; } (on[n] ||= new Loop(K, n)).set(v, pan, k); }
+let still = false; export function qloop(n, v = 0, pan = 0, k = 1) { const K = tools(); if (!K || still || v < .01) { if (on[n]) { on[n].stop(); delete on[n]; } return; } (on[n] ||= new Loop(K, n)).set(v, pan, k); }
+export const qstill = v => { if (still !== v) { still = v; if (v) qhush(); } };   // the game stands still, the map is open or somebody has gone next door
 export const qhush = () => { for (const n in on) qloop(n); };

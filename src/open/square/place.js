@@ -1,6 +1,6 @@
 // The shops: a square with a fountain, a road with real cars, the roofs above and an evening that ends with brushes.
 import { Place, flat } from '../place.js'; import { V, clamp, lerp, facing, rel } from '../../tale/stage.js'; import { SC } from '../../tale/scenes.js'; import { curve, under } from '../../tale/props.js'; import { trail, DUST } from '../../tale/clue.js'; import { tsfx } from '../../tale/sound.js'; import { sfx } from '../../audio.js'; import { Glows } from '../../gfx/fx.js'; import { Thing } from '../../tale/props.js'; import { Item, SHAPE } from '../things.js'; import { DOORS } from '../doors.js'; import { log } from '../log.js'; import * as T from 'three';
-import { DAY, P, FOUNT, RIM, PERCH, RAMP, SNATCH, TABLE, CAKE, DISH, LIFT, GULLY, WRECK, TOYS, GUTTER } from './day.js'; import { ACT } from './acts.js'; import { Crow, caw } from './crow.js'; import { Person, dye } from './folk.js'; import { Traffic, ZEBRA } from './traffic.js'; import { Cradle } from './cradle.js'; import { Glide } from './glide.js'; import { Sweeper, LANE } from './sweep.js'; import { Water } from './water.js'; import * as LOST from './lost.js'; import { qsfx, qhush } from './sound.js'; import { wreck, bottle } from './bits.js';
+import { DAY, P, FOUNT, RIM, PERCH, RAMP, SNATCH, TABLE, CAKE, DISH, LIFT, GULLY, WRECK, TOYS, GUTTER } from './day.js'; import { ACT } from './acts.js'; import { Crow, caw } from './crow.js'; import { Person, dye } from './folk.js'; import { Traffic, ZEBRA } from './traffic.js'; import { Cradle } from './cradle.js'; import { Glide } from './glide.js'; import { Sweeper, LANE } from './sweep.js'; import { Water } from './water.js'; import * as LOST from './lost.js'; import { qsfx, qstill } from './sound.js'; import { wreck, bottle } from './bits.js';
 const PI = Math.PI, H = PI / 2, X = V(1, 0, 0), Y = V(0, 1, 0), Q = () => new T.Quaternion(), w = (x, y, o) => Object.assign([x, -y], o), QX = Q().setFromAxisAngle(X, H), DOWN = P(1355, 383, RIM, -2.3);   // on the rim, at the top of the board that leads up there
 // where the lid goes once it is down: from table to table, between the shoes, until it is tired
 const ROLL = curve([[1452, 607], [1432, 603], [1398, 596], [1366, 603], [1330, 600], [1312, 592], [1318, 580], [1342, 584], [1380, 600], [1424, 606], [1470, 598], [1520, 603], [1560, 597], [1602, 602], [1636, 608], [1652, 622]].map(q => [q[0], -q[1]]), 1);
@@ -104,6 +104,7 @@ export class Square extends Place {
     if (!q.air && this.stage < 2 | 1 && flat(p, q.p) < 46 && Math.abs(p.y - q.p.y) < 26 && k !== 6) can.push(['caw', 'horn', null, 50, () => { q.caw(1); q.hit({ sq: 2 }); }]); super.think(dt, can);
   }
   live(dt) {
+    qstill(this.mode === 'away');
     const S = this.sess, me = S.me, run = !this.paused, roam = this.mode === 'roam', race = this.mode === 'race'; this.crow.gy = 0; this.crow.act(dt); if (run) for (const p of this.folk) { if (!p.off) { p.tick(dt); p.act(dt); } else p.g.visible = false; }
     const c = this.cross, on = c.p.z > -112 && c.p.z < 118 && Math.abs(c.p.x - ZEBRA) < 50; if (on) { this.was = true; this.traffic.stop = 1; } else if (this.was) { this.was = false; this.waitT = 0; this.traffic.stop = null; }
     this.traffic.tick(dt); this.cradle.tick(dt); this.glide.tick(dt); this.sweep.tick(dt); this.water.tick(dt); if (run) this.along(dt); this.wipe(); if (this.leaves_ && S.t > this.leaves_) { this.sweep.v = Math.min(0, this.sweep.v); this.sweep.x += dt * 26; if (this.sweep.x > 2300) { this.leaves_ = 0; this.sweep.show(false); } }
@@ -115,5 +116,8 @@ export class Square extends Place {
   // the camera of a scene doesn't go into the ground
   look(dt, C, K) { super.look(dt, C, K); const p = C.position, n = -p.z, g = Math.abs(p.x - 930) < 14 && n > 84 && n < 180 ? -8 : Math.abs(n) > 112 ? 6 : 0; if (p.y < g + .7) { p.y = g + .7; C.updateMatrixWorld(); } }
   marks() { const L = [], a = (k, p) => L.push([k, p.x, p.z]), k = this.k; if (k === 0) a('friend', SNATCH); if (k === 1) this.asked ? a('lid', TABLE) : a('crow', PERCH); if (k === 2) a('lid', this.lid.t.m.position); if (k === 3) a('crow', PERCH); if (k === 4) a(this.stage ? 'flag' : 'friend', TOYS); if (k === 5) a('friend', LIFT); if (k === 6) a('crow', DISH); if (k === 7) a('friend', WRECK); if (k === 8) a('friend', GULLY); return L; }
-  stop_() { qhush(); super.stop_(); }
+  away_() { super.away_(); qstill(true); }
+  pause() { super.pause(); qstill(this.paused); }   // nothing here moves then, so nobody would tell the fountain to be quiet
+  big(at) { const r = super.big(at); qstill(this.paused); return r; }
+  stop_() { qstill(true); super.stop_(); }
 }
