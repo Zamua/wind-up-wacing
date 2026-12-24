@@ -23,16 +23,17 @@ vec3 skyAt(vec3 p){ vec3 d=normalize(p-uEye), sd=-uMoon; float az=atan(d.z,d.x),
  c+=vec3(1.5,.62,.20)*exp(-m*5.5)*.8+vec3(2.2,1.2,.5)*exp(-m*20.); c=mix(c,vec3(9.,5.4,2.5),smoothstep(.052,.046,m));
  vec3 hz=hor*1.02+vec3(.9,.36,.10)*exp(-m*4.)*.7; vec4 a=town(az,el,15.,.17,3.); c=mix(c,mix(hz,vec3(.20,.14,.26),.42)+a.y*vec3(.9,.55,.22)*.35,a.x); a=town(az,el,8.5,.115,11.); c=mix(c,mix(hz,vec3(.10,.08,.17),.70)+a.y*vec3(1.2,.72,.28)*.6,a.x); c=mix(c,hz,smoothstep(.012,-.03,el)); return c*1.05; }\n`;
 const SKIES = { yard: YARDSKY.replace('HZ', '.30+.17'), park: YARDSKY.replace('HZ', '.04+.11'), field: YARDSKY.replace('HZ', '-.05+.17'), dawn: DAWNSKY, street: STREETSKY };
-// Everything of one material in a room is one mesh, and most of it is behind you or beside you. Big ones are drawn in pieces, so that only those in sight cost anything. The corners stay where they are, each piece has its own list of triangles.
+// Everything of one material in a room is one mesh, and most of it is behind you or beside you. Big ones are drawn in pieces, so that only those in sight cost anything. The corners stay where they are, each piece has its own list of triangles. It stops now and then, for places whose shapes come while one drives (feed).
 const PIECE = 5000;
-function cutUp(G) {
-  const X = G.index.array, n = X.length / 3; if (n < PIECE * 1.2) return null; const P = G.attributes.position.data.array, c = new Float32Array(n * 3), out = []; for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) c[i * 3 + k] = P[X[i * 3] * 4 + k] + P[X[i * 3 + 1] * 4 + k] + P[X[i * 3 + 2] * 4 + k];
-  const go = (L, depth) => {
-    if (L.length > PIECE && depth < 8) { let a = 0, w = -1, mid = 0; for (let k = 0; k < 3; k++) { let lo = 1e9, hi = -1e9, m = 0; for (const i of L) { const v = c[i * 3 + k]; if (v < lo) lo = v; if (v > hi) hi = v; m += v; } if (hi - lo > w) { w = hi - lo; a = k; mid = m / L.length; } } const A = L.filter(i => c[i * 3 + a] < mid), B = L.filter(i => c[i * 3 + a] >= mid); if (A.length && B.length) { go(A, depth + 1); go(B, depth + 1); return; } }
+function* cutUp(G) {
+  const X = G.index.array, n = X.length / 3; if (n < PIECE * 1.2) return null; const P = G.attributes.position.data.array, c = new Float32Array(n * 3), out = []; for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) c[i * 3 + k] = P[X[i * 3] * 4 + k] + P[X[i * 3 + 1] * 4 + k] + P[X[i * 3 + 2] * 4 + k]; yield;
+  const go = function* (L, depth) {
+    if (L.length > PIECE && depth < 8) { let a = 0, w = -1, mid = 0; for (let k = 0; k < 3; k++) { let lo = 1e9, hi = -1e9, m = 0; for (const i of L) { const v = c[i * 3 + k]; if (v < lo) lo = v; if (v > hi) hi = v; m += v; } if (hi - lo > w) { w = hi - lo; a = k; mid = m / L.length; } } const A = L.filter(i => c[i * 3 + a] < mid), B = L.filter(i => c[i * 3 + a] >= mid); yield; if (A.length && B.length) { yield* go(A, depth + 1); yield* go(B, depth + 1); return; } }
     const Y = new X.constructor(L.length * 3), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; L.forEach((i, j) => { for (let q = 0; q < 3; q++) { const v = Y[j * 3 + q] = X[i * 3 + q]; for (let k = 0; k < 3; k++) { const x = P[v * 4 + k]; if (x < lo[k]) lo[k] = x; if (x > hi[k]) hi[k] = x; } } });
-    const g = new T.BufferGeometry(); for (const k in G.attributes) g.setAttribute(k, G.attributes[k]); g.setIndex(new T.BufferAttribute(Y, 1)); g.boundingBox = new T.Box3(new T.Vector3(...lo), new T.Vector3(...hi)); g.boundingSphere = g.boundingBox.getBoundingSphere(new T.Sphere()); out.push(g);
-  }; go(Uint32Array.from({ length: n }, (_, i) => i), 0); return out;
+    const g = new T.BufferGeometry(); for (const k in G.attributes) g.setAttribute(k, G.attributes[k]); g.setIndex(new T.BufferAttribute(Y, 1)); g.boundingBox = new T.Box3(new T.Vector3(...lo), new T.Vector3(...hi)); g.boundingSphere = g.boundingBox.getBoundingSphere(new T.Sphere()); out.push(g); yield;
+  }; yield* go(Uint32Array.from({ length: n }, (_, i) => i), 0); return out;
 }
+const atOnce = g => { let r; while (!(r = g.next()).done); return r.value; };
 const HL = Array.from({ length: 6 }, () => new T.Vector3());
 export class RoomView {
   constructor(core, J, buf, tex, mats) {   // J.off: a place that is one of several lies somewhere else in the world than in its own file (gfx/way.js)
@@ -48,7 +49,7 @@ export class RoomView {
     } this.dress(tex);
     const gr = J.grid; this.gr = gr; this.nz = gr.zs.length; const N = gr.nx * gr.ny * this.nz * 18, d = o => { const a = new Uint8Array(buf, o, N), f = new Float32Array(N); for (let i = 0; i < N; i++) f[i] = Math.pow(a[i] / 255, J.lmp) * J.lmr; return f; }; this.pr = this.fill(d(gr.o)); this.ph = gr.h != null ? this.fill(d(gr.h)) : null; if (this.needle) this.light(new T.Vector3(...(M.tree || [0, 0, 0])).add(new T.Vector3(-34, 40, -20)), 0, this.needle);
   }
-  spread(o, G) { const L = cutUp(G); if (!L) return; this.cuts.push(...L); L.forEach((g, i) => { if (!i) { o.geometry = g; return; } const c = new T.Mesh(g, o.material); c.scale.copy(o.scale); c.matrixAutoUpdate = false; c.updateMatrix(); c.renderOrder = o.renderOrder; c.userData = o.userData; this.g.add(c); }); }
+  spread(o, G, L = atOnce(cutUp(G))) { if (!L) return; this.cuts.push(...L); L.forEach((g, i) => { if (!i) { o.geometry = g; return; } const c = new T.Mesh(g, o.material); c.scale.copy(o.scale); c.matrixAutoUpdate = false; c.updateMatrix(); c.renderOrder = o.renderOrder; c.userData = o.userData; this.g.add(c); }); }
   // the pictures may come later, or go before the shapes do
   dress(tex) { this.tex = tex; for (const f of this.wear) f(tex); this.mv?.dress?.(tex); if (this.lit) this.core.U.tEnv.value = tex.env || tex.env1 || this.core.black; }
   // everything there is only one of: what mirrors show, where the moon or the sun stands, how far one can see
@@ -74,7 +75,13 @@ export class RoomView {
     const at = (A, o, n) => new A(buf, o, n); const G = new T.BufferGeometry(), P = at(Int16Array, m.p, m.v * 4); G.setAttribute('position', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(P, 4), 3, 0, false)); G.setAttribute('normal', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(at(Int8Array, m.n, m.v * 4), 4), 3, 0, true)); const uu = new Float32Array(m.v * 2), us = at(Int16Array, m.u, m.v * 2); for (let i = 0; i < uu.length; i++) uu[i] = us[i] * m.us; G.setAttribute('uv', new T.BufferAttribute(uu, 2)); G.setAttribute('uvl', new T.BufferAttribute(at(Uint16Array, m.l, m.v * 2), 2, true)); G.setIndex(new T.BufferAttribute(m.v > 65535 ? at(Uint32Array, m.x, m.i) : at(Uint16Array, m.x, m.i), 1));
     let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < m.v; i++) for (let k = 0; k < 3; k++) { const v = P[i * 4 + k]; if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; } G.boundingBox = new T.Box3(new T.Vector3(...lo), new T.Vector3(...hi)); G.boundingSphere = G.boundingBox.getBoundingSphere(new T.Sphere()); return G;
   }
-  // the shapes have come: one with each call, true when all are there
-  feed(buf) { const q = this.due && this.due.shift(); if (!q) return true; const [i, m, mt] = q, G = this.shape(m, buf), old = this.geos[i]; this.geos[i] = G; for (const o of [...this.g.children]) if (o.material === mt) { o.geometry = G; if (o.userData.x === undefined) { this.spread(o, G); this.g.updateMatrixWorld(true); } } if (!this.due.length) { this.due = null; old.dispose(); } return false; }
+  // the shapes have come: two thousandths of a second of work with each call, true when all are there
+  feed(buf) {
+    if (!this.due) return true; const t = performance.now(); this.hand ||= this.hang(buf); while (!this.hand.next().done) if (performance.now() - t > 2) return false; this.hand = this.due = null; return true;
+  }
+  *hang(buf) {
+    const stub = this.geos[this.due[0][0]]; for (const [i, m, mt] of this.due) { const G = this.geos[i] = this.shape(m, buf); yield; const L = this.g.children.filter(o => o.material === mt); for (const o of L) { o.geometry = G; if (o.userData.x === undefined) this.spread(o, G, yield* cutUp(G)); } yield; }
+    stub.dispose(); this.g.updateMatrixWorld(true);
+  }
   dispose() { this.mv?.dispose(); this.core.U.uFilm.value.set(0, 0, 0); this.core.scene.remove(this.g); this.core.drop(this.mine); this.mine.forEach(m => m.dispose()); for (const g of [...this.geos, ...this.cuts]) g.dispose(); }
 }
