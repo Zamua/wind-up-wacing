@@ -13,6 +13,7 @@ const I = {
   coin: '<ellipse cx="24" cy="25" rx="15" ry="16" fill="#e8a92c" stroke="#241a14" stroke-width="2.8"/><path d="M24 17v16" stroke="#8a5a12" stroke-width="4" stroke-linecap="round"/>',
   ring: '<ellipse cx="24" cy="26" rx="19" ry="11" fill="none" stroke="#2f6d9c" stroke-width="4"/><path d="M36 14l8 4-7 6z" fill="#2f6d9c"/>',
   spring: '<path d="M14 40h20M14 34l20-4M14 28l20-4M14 22l20-4M14 16l20-4" fill="none" stroke="#a8741c" stroke-width="4" stroke-linecap="round"/>',
+  pin: '<path d="M24 4c4 0 6 3 6 6.500 0 4-2.200 5-2.200 9 0 5 6.200 8.500 6.200 16 0 4-2 8.500-3.500 8.500h-13C16 44 14 39.500 14 35.500c0-7.500 6.200-11 6.200-16 0-4-2.200-5-2.200-9C18 7 20 4 24 4z" fill="#f6f1e6" stroke="#241a14" stroke-width="2.6"/><path d="M20 16h8M20.400 20h7.200" stroke="#b3261c" stroke-width="2.600"/>',
   star: '<path d="M24 6l5.4 12 13 1.4-9.800 8.700 2.800 12.900L24 34.400 12.600 41l2.800-12.900-9.800-8.700 13-1.400z" fill="#e8a92c" stroke="#241a14" stroke-width="2.6" stroke-linejoin="round"/>',
 };
 const svg = n => `<svg viewBox="0 0 48 48">${I[n]}</svg>`;
