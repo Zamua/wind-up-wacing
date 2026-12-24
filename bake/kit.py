@@ -364,7 +364,9 @@ def finish(s,pano=(0,0,14),floorsize=2048,nearsize=2048,farsize=1024,spp=96):
         for i,v in em: i.default_value=v
         for o,v in st: o.hide_render=v
     else: ph_=None
-    if NO: write(s,G,layers_,pr,ph_,(nx,ny,nz,zs),pano); print('DONE',s.name,round(time.time()-t0),'s',flush=True); return
+    if NO:
+        layers=layers_; write(s,G,layers,pr,ph_,(nx,ny,nz,zs),pano); print('DONE',s.name,round(time.time()-t0),'s',flush=True)
+        if not os.environ.get('ENV'): return   # NEARONLY=no ENV=1: only what shiny things see
     # what shiny things see
     for q in s.o:
         if q['lm'] in('floor','near','far'): q['o'].hide_render=False

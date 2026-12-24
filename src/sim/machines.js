@@ -136,5 +136,62 @@ class Yard extends Machine {
   // pass behind the tyre, not in front of it
   mind(c, b) { const S = this.M.swing, T = this.w.track, d = Math.hypot(c.p.x - S[0], c.p.z - S[2]); if (d > 50 || c.p.y > 5) return null; const f = dot(sub(V(S[0], c.p.y, S[2]), c.p), c.f); if (f < 0) return null; if (hash(b.ph * 9 | 0, Math.floor(c.prog / T.len) + 3) > .8) return null; const q = this.at((this.bt || 0) + f / Math.max(9, c.speed)), i = T.find(V(S[0], 0, S[2]), c.idx).i; return { lat: dot(sub(V(q.x, 0, q.z), T.P[i]), T.R[i]), r: 5.2 }; }
 }
-export const KINDS = { bowling: Bowling, arcade: Arcade, yard: Yard };
+// ---- the attic: record players that are still turning, and a mattress that throws you up again
+class Attic extends Machine {
+  // decks: [x, y, z, radius, turning rate]; arms: [x, y, z of the post, length, angle at the rim, angle at the label, seconds, a head start]; bed: [x0, x1, z0, z1, y]
+  constructor(w, M) {
+    super(w, M); const { R } = this, T = w.track; this.decks = M.decks.map(([x, y, z, r, om]) => { const c = w.fixed(R.ColliderDesc.cylinder(.5, r).setTranslation(x, y - .5, z), 'vinyl'); w.moving.set(c.handle, { w: om, v: p => V(om * (p.z - z), 0, -om * (p.x - x)) }); let b = 0, bd = 1e9; for (let i = 0; i < T.n; i++) { const d = Math.hypot(T.P[i].x - x, T.P[i].z - z) + Math.abs(T.P[i].y - y) * 3; if (d < bd) { bd = d; b = i; } } return { x, y, z, r, om, s: T.S[b], i: b }; });
+    this.hop = M.arms.map(() => 9);
+  }
+  // where a needle is: it plays its way in, is lifted, and starts again. up: how far above the record
+  arm(k, t) { const [x, y, z, l, a0, a1, P, O] = this.M.arms[k], u = mod(t + O, P) / P, play = .86, i = u < play ? u / play : 1 - ss(play + .04, .96, u), up = ss(play, play + .04, u) - ss(.96, 1, u), a = lerp(a0, a1, i), h = this.hop[k], j = h < 1.3 ? Math.sin(Math.min(1, h / .16) * Math.PI / 2) * (1 - ss(.5, 1.3, h)) : 0; return { a, up: up * 2.4 + j * 4.2, p: V(x + Math.cos(a) * l, y, z + Math.sin(a) * l) }; }
+  tick(dt, t) {
+    const M = this.M, B = M.bed; this.hop.forEach((h, k) => { this.hop[k] = h + dt; const A = this.arm(k, t); if (A.up > 1 || h < 1) return; this.cars(c => { const q = add(c.p, c.v, .07); if (Math.abs(c.p.y - A.p.y) > 2.6 || Math.hypot(q.x - A.p.x, q.z - A.p.z) > 2.9 || this.hop[k] < 1) return; this.hop[k] = 0; c.body.applyImpulse(mul(V(c.v.x, 0, c.v.z), -.16 * c.m), true); c.events.push(['hit', 6]); this.say('scratch', A.p, 1); }); if (hash(k, Math.floor(t * 9)) > .985 && Math.floor(t * 9) !== Math.floor((t - dt) * 9)) this.say('tick', A.p, .5); });
+    this.cars(c => { const p = c.p; if (p.x > B[0] && p.x < B[1] && p.z > B[2] && p.z < B[3] && p.y < B[4] + 1.5 && p.y > B[4] - 1.5 && c.v.y < -4.5) { const v = -c.v.y, k = Math.min(.26, v * .014); c.body.applyImpulse(mul(V(-c.v.x * k, v + Math.min(4.6, v * .26), -c.v.z * k), c.m), true); this.say('boing', p, Math.min(1, v / 18)); } }); this.bt = t;
+  }
+  busy(p) { const B = this.M.bed; return this.decks.some(d => Math.abs(p.y - d.y) < 3 && Math.hypot(p.x - d.x, p.z - d.z) < d.r + 5) || p.x > B[0] && p.x < B[1] && p.z > B[2] && p.z < B[3]; }
+  hums(e) { let b = null, bd = 1e9; for (const d of this.decks) { const q = Math.hypot(e.x - d.x, e.y - d.y, e.z - d.z); if (q < bd) { bd = q; b = d; } } return [['needle', b, 1, 1]]; }   // what a record sounds like when the music is over
+  // over a record: on the side that goes your way, and round the needle
+  mind(c, b) {
+    const T = this.w.track, L = T.len; for (let k = 0; k < this.decks.length; k++) { const d = this.decks[k]; let ds = d.s - c.s; if (ds < -L / 2) ds += L; if (ds > 34 || ds < -d.r * .7) continue; if (hash(b.ph * 9 | 0, Math.floor(c.prog / L) * 3 + k) > .86) return null; let l = Math.sign(d.om) * d.r * .52; const v = Math.max(9, c.speed); this.M.arms.forEach((_, j) => { const A = this.arm(j, (this.bt || 0) + Math.max(0, ds) / v); if (A.up > 1 || Math.hypot(A.p.x - d.x, A.p.z - d.z) > d.r + 1) return; const n = dot(sub(A.p, T.P[d.i]), T.R[d.i]); if (Math.abs(n - l) < 4.2) l = n + (n > l ? -4.2 : 4.2) * (Math.abs(l) > 9 ? -1 : 1); }); return { aim: clamp(l, -d.r + 2, d.r - 2) }; }
+    return null;
+  }
+}
+// ---- the garage. Somebody cranks a jack under the end of a plank, up and down, and an old car is losing its oil
+// plank: [x where it lies on the floor, x of its other end, z, width, how high that end is at least, at most]; slick: [x, z, half length, half width]; chock: [x from, x to, z, width]
+const PLANK = .8;
+class Garage extends Machine {
+  constructor(w, M) {
+    super(w, M); const { R } = this, T = w.track, [x0, x1, z, wd] = M.plank; this.l = Math.hypot(x0 - x1, 6.6); this.P = 7.6; this.turns = 6; this.pl = this.body(R.ColliderDesc.cuboid(this.l / 2, PLANK / 2, wd / 2), { f: .4, r: .1, g: (4 << 16) | 0xffff }); const c = this.pl.b.collider(0).handle; w.surf.set(c, 'wood'); w.moving.set(c, { w: 0, v: p => { const s = clamp((x0 - p.x), 0, this.l), W = this.om || 0; return V(Math.sin(this.th) * 0, W * s, 0); } });
+    w.fixed(R.ColliderDesc.cuboid(2.4, 1.1, 4.6).setTranslation(x1 + 2.6, 1.1, z), 'prop'); w.fixed(R.ColliderDesc.cylinder(6.6, 3.2).setTranslation(x1 + 2.6, 6.6, z + 16), 'prop');
+    const near = (x, q) => { let b = 0, bd = 1e9; for (let i = 0; i < T.n; i++) { const d = Math.hypot(T.P[i].x - x, T.P[i].z - q) + Math.abs(T.P[i].y - 2) * 2; if (d < bd) { bd = d; b = i; } } return T.S[b]; }; this.so = near(M.slick[0] - M.slick[2], -8); this.sj = near(x1 + .5, z); this.set(0, 0);
+  }
+  // how far the jack is up at t, 0 to 1, and how far the crank has been turned: slow and in jerks up, quickly down again
+  up(t) { const u = mod(t, this.P), q = u < 4.2 ? ss(.4, 4.2, u) : 1 - ss(5.2, 7.2, u), n = this.turns * 6.28319; return { k: q + .75 * Math.sin(q * n) / n, a: q * n, u }; }
+  h(t) { const [, , , , lo, hi] = this.M.plank; return lo + (hi - lo) * this.up(t).k; }
+  tilt(t) { return Math.asin(this.h(t) / this.l); }
+  pose(t) { const th = this.tilt(t), [x0, , z] = this.M.plank, c = Math.cos(th), s = Math.sin(th); return { th, p: V(x0 - c * this.l / 2 - s * PLANK / 2, .05 + s * this.l / 2 - c * PLANK / 2, z), q: { x: 0, y: 0, z: Math.sin(-th / 2), w: Math.cos(th / 2) } }; }
+  set(dt, t) { const A = this.pose(t); this.om = dt ? (A.th - this.th) / dt : 0; this.th = A.th; this.move(this.pl, A.p, A.q, dt || 1); }
+  tick(dt, t) {
+    const M = this.M, [x0, x1, z, wd] = M.plank, S = M.slick; this.set(dt, t); this.bt = t;
+    const n = Math.floor(this.up(t).a / 3.14159); if (n !== this.cl) { if (this.cl !== undefined) this.say('crank', V(x1 + 2, 5, z + 8), .6); this.cl = n; } this.once('d', Math.floor(t / 1.9 - .22), () => this.say('drip', V(M.drip[0], .5, M.drip[2]), .7));
+    this.cars(c => {
+      const p = c.p, a = (p.x - S[0]) / S[2], b = (p.z - S[1]) / S[3]; if (a * a + b * b < 1 && p.y < 2 && c.ground) { if (!(c.slick > 0)) { c.events.push(['slide']); this.say('slip', p, .8); } c.slick = .30; c.slip = .34; }
+      // on the wrong side of the timber and not getting anywhere: back it goes
+      const o = Math.abs(p.z - z); c.fence = o > wd / 2 + 1.6 && o < wd / 2 + 15 && p.x < x0 + 16 && p.x > x1 - 3 && p.y < 3 && Math.abs(c.speed) < 14 ? (c.fence || 0) + dt : Math.max(0, (c.fence || 0) - dt); if (c.fence > 2.6) { c.fence = 0; c.wantBack = 'stuck'; }
+      // nobody is left under the plank when it comes down
+      if (p.x < x0 - 3 && p.x > x0 - this.l && Math.abs(p.z - z) < wd / 2 + 1.4) { const top = (x0 - p.x) * Math.tan(this.th); if (p.y < top - .3 && c.u.y > .3) c.body.applyImpulse(V(8 * c.m * dt, 0, (p.z > z ? 1 : -1) * 46 * c.m * dt), true); }
+    });
+  }
+  busy(p) { const [x0, x1, z, wd] = this.M.plank; return Math.abs(p.z - z) < wd / 2 + 2 && p.x < x0 + 3 && p.x > x1 - 3; }
+  hums() { return []; }
+  // the dry side of the oil; and if the jack is up when you get there, straight over the chock, else round it
+  mind(c, b) {
+    const L = this.w.track.len, to = s => { const d = mod(s - c.s, L); return d > L / 2 ? d - L : d; }, M = this.M, lap = Math.floor(c.prog / L), o = to(this.so); if (o < 40 && o > -M.slick[2] * 2 - 4) return hash(b.ph * 7 | 0, lap) < .82 ? { aim: -5.4 } : null;
+    const e = to(this.sj); if (e > 62 || e < -38) return null;
+    if (e > 3 || c.jk === undefined) { const v = Math.max(12, c.speed), t = (this.bt || 0) + Math.max(0, e) / v, th = this.tilt(t), dx = M.plank[1] - M.chock[1], f = dx / (v * Math.cos(th)), y = this.h(t) + v * Math.sin(th) * f - 13 * f * f; c.jk = y > 4.2 ? 0 : hash(b.ph * 5 | 0, lap + 3) < .5 ? 1 : -1; }
+    return { aim: c.jk * (e > 0 ? 4.6 : 7.2) };
+  }
+}
+export const KINDS = { attic: Attic, garage: Garage, bowling: Bowling, arcade: Arcade, yard: Yard };
 export function machines(w) { const M = w.J.meta.mach, K = M && KINDS[M.k]; return K ? new K(w, M) : null; }

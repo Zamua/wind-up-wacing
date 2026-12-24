@@ -3,12 +3,13 @@ import { V, add, sub, mul, dot, cross, len, norm, clamp, sat, lerp, flat, rot, q
 export const G = 26, RIDE = .62;                                   // the body's origin sits this far above the bottom of the wheels
 export const SURF = {                                              // grip, drag, how loud and rough it is
   wood: { mu: 1, drag: 0, rough: .05 }, tile: { mu: .92, drag: 0, rough: .12 }, plastic: { mu: 1.06, drag: 0, rough: .02 }, rug: { mu: .97, drag: .09, rough: .3 }, cloth: { mu: .95, drag: .07, rough: .25 },
-  wet: { mu: .5, drag: .10, rough: 0 }, paper: { mu: 1, drag: 0, rough: .08 }, ceramic: { mu: .84, drag: 0, rough: 0 }, grass: { mu: .84, drag: 2.3, rough: .35 }, mown: { mu: .95, drag: .02, rough: .14 }, ice: { mu: .30, drag: 0, rough: 0 }, prop: { mu: .9, drag: 0, rough: .1 }, sticky: { mu: 1, drag: 1.3, rough: .1 }, marble: { mu: .84, drag: 0, rough: 0 }, bone: { mu: 1, drag: 0, rough: .3 },
+  wet: { mu: .5, drag: .10, rough: 0 }, paper: { mu: 1, drag: 0, rough: .08 }, ceramic: { mu: .84, drag: 0, rough: 0 }, grass: { mu: .84, drag: 2.3, rough: .35 }, mown: { mu: .95, drag: .02, rough: .14 }, ice: { mu: .30, drag: 0, rough: 0 }, prop: { mu: .9, drag: 0, rough: .1 }, sticky: { mu: 1, drag: 1.3, rough: .1 }, marble: { mu: .84, drag: 0, rough: 0 }, bone: { mu: 1, drag: 0, rough: .3 }, vinyl: { mu: .8, drag: 0, rough: .03 }, fluff: { mu: .8, drag: 2.0, rough: .3 }, spring: { mu: .95, drag: .05, rough: .2 }, steel: { mu: .92, drag: 0, rough: .1 },
 };
 export const HANDLING = { // small differences only: every car can win
   captain: {}, biscuit: { acc: 1.08, top: .975, turn: 1.10 }, midnight: { slide: 1.15, wind: 1.12, acc: .97 }, picnic: { top: 1.01, turn: .95, mass: 1.15 }, dozer: { mass: 1.45, acc: 1.02, top: .98, turn: .96, soft: 1.3 },
   sundae: { mass: 1.3, turn: .95, wind: 1.15, soft: 1.15 }, zip: { top: 1.03, acc: .95, turn: 1.02 }, nickel: { acc: 1.04, wind: .95, turn: 1.02 }, gold: { top: 1.02, acc: 1.03, turn: 1.03, wind: 1.05 },
 };
+const TURN = .6;   // how much of the turning of a turning floor a car takes on
 const LEVELS = [.55, 1.35, 2.4];                                   // seconds of good sliding for each click of the spring
 export class Car {
   constructor(R, world, kind, dims, id, opt = {}) {
@@ -28,21 +29,22 @@ export class Car {
   step(dt) {
     this.read(); if (this.slick > 0) this.slick -= dt; if (this.sticky > 0) this.sticky -= dt; if (this.calm > 0) this.calm -= dt; const { R, world, m, f, u, r, p } = this, inp = this.limp > 0 ? { steer: 0, gas: 0, brake: .25, drift: false } : this.runup > 0 && this.input.brake > 0 ? { steer: this.input.steer * .3, gas: 1, brake: 0, drift: false } : this.input; if (this.limp > 0) this.limp -= dt; if (this.runup > 0) this.runup -= dt;
     // ---- wheels: four rays
-    const q0 = .30, reach = q0 + this.wr + .20; let nG = 0, nx = 0, ny = 0, nz = 0, wet = 0; const down = mul(u, -1), K = 92 * m / this.h.soft, C = 5.2 * m;
+    const q0 = .30, reach = q0 + this.wr + .20; let nG = 0, nx = 0, ny = 0, nz = 0, gv = V(), gw = 0; const MV = this.moving; const down = mul(u, -1), K = 92 * m / this.h.soft, C = 5.2 * m;
     for (let i = 0; i < 4; i++) {
-      const w = this.wheels[i], h = this.hubs[i], o = add(add(add(p, f, h.x), u, h.y + q0), r, h.z), hit = world.castRayAndGetNormal(new R.Ray(o, down), reach, true, undefined, (4 << 16) | 0xfffd, undefined, this.body); w.on = false;
+      const w = this.wheels[i], h = this.hubs[i], o = add(add(add(p, f, h.x), u, h.y + q0), r, h.z), hit = world.castRayAndGetNormal(new R.Ray(o, down), reach, true, undefined, (4 << 16) | 0xfffd, undefined, this.body); w.on = false; w.gv = null;
       if (hit && dot(hit.normal, u) > .35) {
         const d = hit.timeOfImpact, x = q0 + this.wr - d; w.p = add(o, down, d); w.n = hit.normal; w.surf = this.surfOf(hit.collider); w.x = clamp(x, -.2, .30);
-        if (x > -.20) { const vp = add(this.v, cross(this.w, sub(w.p, this.body.worldCom()))), vn = dot(vp, w.n); let F = K * (x + .10) - C * vn; if (x > .2) F += (x - .2) * 500 * m; F = clamp(F, 0, 90 * m); w.N = F; w.on = true; nG++; nx += w.n.x; ny += w.n.y; nz += w.n.z; this.imp(mul(w.n, F * dt), o); }
+        const G_ = MV && MV.get(hit.collider.handle); if (G_) { w.gv = G_.v(w.p); gv = add(gv, w.gv, .25); gw += (G_.w || 0) * .25 * TURN; }   // ground that moves takes the wheel with it
+        if (x > -.20) { const vp = add(this.v, cross(this.w, sub(w.p, this.body.worldCom()))), vn = dot(vp, w.n) - (w.gv ? dot(w.gv, w.n) : 0); let F = K * (x + .10) - C * vn; if (x > .2) F += (x - .2) * 500 * m; F = clamp(F, 0, 90 * m); w.N = F; w.on = true; nG++; nx += w.n.x; ny += w.n.y; nz += w.n.z; this.imp(mul(w.n, F * dt), o); }
       }
       if (!w.on) { w.x = lerp(w.x, -.2, .1); w.N = 0; }
     }
     const was = this.ground; this.ground = nG; if (nG) this.n = norm(V(nx, ny, nz)); const n = this.n;
-    this.speed = dot(this.v, f); const gv = this.belt && nG ? sub(this.v, this.belt) : this.v, vf = dot(gv, f), sp = len(gv);   // belt: how the ground itself moves here (a drum, a turntable, a conveyor). Tyres only know their speed over the ground
+    this.speed = dot(this.v, f); if (this.belt && nG) gv = add(gv, this.belt); const vg = sub(this.v, gv), vf = dot(vg, f), sp = len(vg);   // belt: how the ground itself moves here (a drum, a turntable, a conveyor), said by the room's machine; world.moving says it for a single piece of ground. Tyres only know their speed over the ground
     if (nG >= 2) { if (this.air > .28 && was < 2) this.events.push(['land', this.air, Math.max(0, -this.vyOld || 0)]); this.air = 0; } else this.air += dt; this.vyOld = this.v.y;
     // ---- steering
     const smax = .56 / (1 + Math.max(0, sp) * .040) * this.h.turn; this.steer = lerp(this.steer, clamp(inp.steer, -1, 1), 1 - Math.exp(-dt * 11)); const ang = this.steer * smax;
-    const vside = dot(flat(gv, n), r); this.slipA = sp > 4 ? Math.atan2(vside, Math.abs(vf)) : 0;
+    const vside = dot(flat(vg, n), r); this.slipA = sp > 4 ? Math.atan2(vside, Math.abs(vf)) : 0;
     // ---- the slide
     if (!this.drift && inp.drift && nG >= 2 && vf > 11 && Math.abs(inp.steer) > .25) { this.drift = Math.sign(inp.steer); this.driftT = 0; this.events.push(['slide']); }
     if (this.drift) {
@@ -57,17 +59,17 @@ export class Car {
       if (inp.brake > 0) a += vf > 1 ? -36 * inp.brake * Math.min(1, S.mu + .1) : vf > -12 ? -15 * inp.brake : 0; if (!inp.gas && !inp.brake) a -= clamp(vf, -1, 1) * 3.2; a -= vf * (.06 + S.drag); if (vf > vmax) a -= (vf - vmax) * 1.4; if (inp.drift && !this.drift) a -= clamp(vf, -1, 1) * 14;
       this.imp(mul(ff, a * m * share * dt), add(this.body.worldCom(), u, -.10));
       for (let i = 0; i < 4; i++) {
-        const w = this.wheels[i]; if (!w.on) continue; const front = i < 2, cs = Math.cos(front ? ang : 0), sn = Math.sin(front ? ang : 0), wr = norm(flat(add(mul(r, cs), f, -sn), w.n)), com = this.body.worldCom(), vp = add(gv, cross(this.w, sub(w.p, com))), vl = dot(vp, wr);
+        const w = this.wheels[i]; if (!w.on) continue; const front = i < 2, cs = Math.cos(front ? ang : 0), sn = Math.sin(front ? ang : 0), wr = norm(flat(add(mul(r, cs), f, -sn), w.n)), com = this.body.worldCom(), vp = add(w.gv ? sub(this.v, w.gv) : this.belt ? sub(this.v, this.belt) : this.v, cross(this.w, sub(w.p, com))), vl = dot(vp, wr);
         let mu = 1.72 * S.mu * (this.slick > 0 ? this.slip || .3 : 1), cs2 = 17; if (!front) { mu *= 1.10; if (this.drift) { mu *= .50; cs2 = 9; } else if (inp.drift) mu *= .55; } else if (this.drift) mu *= .94; if (this.boost > 0 && !this.drift) mu *= 1.15;
         const load = lerp(m * G / 4, w.N, .35), F = clamp(-vl * cs2 * m / 4 * 4, -mu * load, mu * load); w.slip = Math.abs(vl); this.imp(mul(wr, F * dt), add(w.p, u, .42 + .0 * w.x));
       }
       // help from the hand that holds the toy
       const yaw = dot(this.w, n) - (this.beltW ? dot(this.beltW, n) : 0); let want = null, k = 0;
-      if (this.drift) { const d = this.drift, in_ = this.steer * d, over = sat((Math.abs(this.slipA) - .62) / .25); want = -d * (1.18 + .92 * in_) * lerp(1, .35, over) * this.h.slide ** .5 * sat(sp / 16); k = 10; const c = flat(gv, n), s0 = len(c), t = norm(add(norm(c), ff, dt * (1.55 + .7 * in_))); const dv = sub(mul(t, s0), c); this.body.applyImpulse(mul(dv, m), true); this.imp(mul(ff, 9.5 * inp.gas * m * dt), com0(this)); }
+      if (this.drift) { const d = this.drift, in_ = this.steer * d, over = sat((Math.abs(this.slipA) - .62) / .25); want = -d * (1.18 + .92 * in_) * lerp(1, .35, over) * this.h.slide ** .5 * sat(sp / 16); k = 10; const c = flat(vg, n), s0 = len(c), t = norm(add(norm(c), ff, dt * (1.55 + .7 * in_))); const dv = sub(mul(t, s0), c); this.body.applyImpulse(mul(dv, m), true); this.imp(mul(ff, 9.5 * inp.gas * m * dt), com0(this)); }
       else if (sp > 6) { want = (this.calm > 0 ? 0 : clamp(-this.slipA * -2.2, -1.6, 1.6)) - Math.tan(ang) * vf / 2.5; want = clamp(want, -3.0, 3.0); k = 3.2; }
-      if (want !== null) this.body.applyTorqueImpulse(mul(n, (want - yaw) * k * 1.75 * m * dt * share), true);
+      if (want !== null) this.body.applyTorqueImpulse(mul(n, (want + gw - yaw) * k * 1.75 * m * dt * share), true); else if (gw) this.body.applyTorqueImpulse(mul(n, (gw - yaw) * 3 * 1.75 * m * dt * share), true);
       const rollW = sub(this.w, mul(n, yaw)); this.body.applyTorqueImpulse(mul(rollW, -1.6 * m * dt), true); this.imp(mul(n, -Math.min(22, sp * sp * .011) * m * dt * share), com0(this));
-      if (nG >= 3 && sp < .25 && !inp.gas && !inp.brake) this.body.applyImpulse(mul(flat(gv, n), -m * .2), true);
+      if (nG >= 3 && sp < .25 && !inp.gas && !inp.brake) this.body.applyImpulse(mul(flat(vg, n), -m * .2), true);
     } else {   // in the air: come down on your wheels, and let the player nose it about
       const up = this.air < .5 ? this.n : V(0, 1, 0), ax = cross(u, up); this.body.applyTorqueImpulse(mul(ax, 9 * m * dt), true); this.body.applyTorqueImpulse(mul(this.w, -1.9 * m * dt), true); this.body.applyTorqueImpulse(add(mul(V(0, 1, 0), -inp.steer * 2.6 * m * dt), r, (inp.gas - inp.brake * 1.6) * -.0 * m * dt), true);
     }
