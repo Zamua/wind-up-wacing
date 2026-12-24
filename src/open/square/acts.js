@@ -5,6 +5,8 @@ const shot = (S, e, a, f = 40, o = {}) => { const at = q => [q[0], q[2], -q[1]];
 // a camera that comes along with somebody
 const behind = (S, o, e, a, f, x) => { const b = { x: 0, y: 0, z: 0, yaw: 0 }; let on = false; S.cam(() => { const m = o.mid, v = o.v.f, y = Math.atan2(-v.z, v.x); b.x = m.x; b.y = m.y - .6; b.z = m.z; b.yaw = on ? b.yaw + Math.atan2(Math.sin(y - b.yaw), Math.cos(y - b.yaw)) * .06 : y; on = true; return b; }, e, a, f, x); };
 const base = o => { const v = o.v; return { x: v.mid.x, y: v.mid.y - .6, z: v.mid.z, yaw: Math.atan2(-v.f.z, v.f.x) }; };
+// something that takes d seconds: f(0 to 1)
+const over = (S, d, f) => { const t0 = S.sess.t; return () => { const k = Math.min(1, (S.sess.t - t0) / d); f(k); return k >= 1; }; };
 export const ACT = {
   // over the road with something shiny on the roof, and somebody has been watching from up there
   *snatch(S) {
@@ -53,5 +55,19 @@ export const ACT = {
   *dark(S) {
     const me = S.sess.me, M = S.sweep, q = S.crow; S.mood(me, 'startled'); yield* S.black(.22); S.traffic.shut(2); if (!M.on) M.start(1500, 0); M.x = 1500; M.v = 0; M.slow = 1; S.put(me, P(934, 82, 0, H)); me.eye = W(930, 130, 0); shot(S, [968, 52, 11], [930, 106, 1], 42, { e2: [957, 64, 7], d: 3.4 }); yield* S.light(.3); yield 1.1; S.mood(me, 'lonely'); me.a.set({ gy: -.2 }); yield 1.2; me.a.hit({ pitch: -1 }); S.go(me, [W(934, 74)], 5); yield .9; S.mood(me, 'startled');
     shot(S, [905, 60, 5], [1010, 66, 34], 50, { e2: [908, 62, 6], d: 3.4 }); me.eye = () => V(M.x, 60, -LANE); M.x = 1240; yield () => { M.v = clamp((M.x - 1092) * 1.0, 0, 44); return M.v < 2; }; M.v = 0; qsfx('hiss', { v: .8 }); yield .7; S.honk(me, .5, true); yield .5; q.air = q.way = q.hop = null; q.idle = false; q.p.copy(W(1120, 300, 150)); S.hold(S.wax, 0, 1); q.fly([W(1040, 190, 60), W(972, 128, 24), W(948, 118, 6.1)], 88); shot(S, [900, 44, 8], [940, 104, 9], 44, { e2: [904, 48, 8], d: 5 }); yield () => !q.air; me.eye = () => q.top; S.mood(me, 'curious'); q.face(me.v.mid); q.look(me.v.mid); yield .6; q.jump(W(944, 92, 0), 3, .4); yield () => !q.hop; q.face(me.v.mid); q.look(me.v.mid); yield .4; S.wax.to(me, .5); yield .55; sfx('wood', { v: .4 }); S.gain('candle'); me.a.hit({ sq: .9 }); S.mood(me, 'warm'); yield .6; S.crows(1); yield .7; q.look(W(930, 130, 0)); yield .5; q.look(me.v.mid); q.hit({ sq: 1.6 }); yield .5; q.fly([W(1000, 170, 60), W(1160, 300, 190), W(1420, 700, 360)], 100); yield .5; me.eye = W(930, 130, 0); S.mood(me, 'firm'); S.hop(me, .7); yield .7;
+  },
+  // two eyes behind the cellar window, where nobody has ever had a light
+  *cellar(S, L) {
+    const me = S.sess.me, e = S.xt.eyes.m, c = L.from; S.go(me, [W(1028, 677)], 7); me.eye = () => e.position; shot(S, [1036, 664, 12], [1028, 696, 12.4], 34, { e2: [1032, 676, 12], d: 3.6 }); yield 1.1; for (const t of [.12, .5, .12]) { e.scale.y = e.scale.y < 1 ? 1 : .08; yield t; } e.scale.y = 1; S.honk(me, .5); yield .6; e.position.y += 1.6; sfx('tick', { v: .4 }); yield .5; e.visible = false; for (const n of [1, 1, 2]) { sfx(n > 1 ? 'tin' : 'wood', { v: .35, k: n }); yield .26; } e.position.y -= 1.6;
+  },
+  // the cinema's cage for what people left behind
+  *cage(S, L) {
+    const me = S.sess.me, X = S.xt, k = X.key.m, l = X.shut.m, d = X.cage.m, a = me.v.obj.position.clone().setY(me.v.mid.y + 1.4), b = V(l.position.x - 1.5, l.position.y - 2.1, l.position.z); shot(S, [1948, 250, 27], [1970, 262, 21], 36, { e2: [1953, 254, 25], d: 4 }); me.eye = () => l.position; k.visible = true; yield over(S, .7, t => { const s = ease(t); k.position.lerpVectors(a, b, s); k.position.y += Math.sin(t * PI) * 5; k.rotation.set(t * 5 * (1 - s), 0, 0); X.key.light(); });
+    sfx('tick', { v: .8 }); yield .25; yield over(S, .3, t => { k.rotation.x = t * H; }); sfx('wood', { v: .6 }); qsfx('twist', { v: .5 }); k.visible = false; yield .25; const p = l.position.clone(); yield over(S, .75, t => { l.position.set(p.x - 8.6 * t, p.y - (p.y - 7) * t * t, p.z + 3 * t); l.rotation.set(1.5 * t, .6 * t, 0); X.shut.light(); }); sfx('tin', { v: .7 }); yield .3;
+    shot(S, [1934, 292, 15], [1980, 272, 16], 44, { e2: [1938, 288, 13], d: 2.4 }); tsfx('open', { v: 1 }); yield over(S, 1.1, t => { d.rotation.y = lerp(PI, 1.5, ease(t)); }); tsfx('scrape', { v: .4 }); yield .4; const t = L.t; t.yaw = PI; t.sv = 3; sfx('tick', { v: .5 }); yield .4; yield t.hop(P(1973, 274, 9), 2.4, .34); yield t.hop(P(1962, 274, 6), 3, .4); tsfx('pat', { v: .6 }); L.from = P(1962, 274, 6);
+  },
+  // the best seat in the house, and no way down from it
+  *sign(S, L) {
+    const me = S.sess.me, t = L.t; t.p.set(1935.6, 193.2, -372); t.yaw = PI; shot(S, [1953, 362, 191.4], [1935, 373, 196.4], 40, { e2: [1950, 363, 191], d: 4 }); me.eye = () => t.p.clone().setY(t.p.y + 4); yield 1.2; S.honk(me, .7); yield .25; yield t.hop(t.p, 2.6, .3); sfx('tick', { v: .5 }); for (let i = 0; i < 4; i++) { t.yaw -= PI / 4 * 1.02; t.sv = 2; yield .12; } yield .8; yield t.hop(P(1943, 374, 187.2), 3, .5); tsfx('pat', { v: .7 }); L.from = P(1943, 374, 187.2); yield .3;
   },
 };
