@@ -3,7 +3,7 @@ import * as T from 'three'; import * as Y from './toys.js'; import { blobMat } f
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), TAU = Math.PI * 2, lerp = (a, b, k) => a + (b - a) * k, clamp = (x, a, b) => x < a ? a : x > b ? b : x, sat = x => clamp(x, 0, 1), ease = (a, b, x) => { const k = sat((x - a) / (b - a)); return k * k * (3 - 2 * k); }, set3 = (o, v) => o.set(v.x, v.y, v.z);
 const PAPER = [[.9, .15, .1], [.95, .7, .1], [.1, .45, .8], [.2, .65, .3], [.95, .9, .8]], H = 3.5, S = 3.7, C = Y.COL, R = Math.random, UP = V(0, 1, 0), M4 = new T.Matrix4(), Q4 = new T.Quaternion(), E4 = new T.Euler();
 // ---- shapes are made once and stay. Equal corners become one; cell: how coarse (for far away)
-function weld(parts, cell = .002) {
+export function weld(parts, cell = .002) {
   const g = Array.isArray(parts) ? Y.vgeo(parts) : parts, P = g.attributes.position.array, N = g.attributes.normal.array, K = g.attributes.col.array, W = g.attributes.mr.array, n = P.length / 3, map = new Map(), id = new Uint32Array(n), keep = [], q = 1 / cell, nq = cell > .01 ? 1.3 : 12;
   for (let i = 0; i < n; i++) { const a = i * 3, k = `${Math.round(P[a] * q)},${Math.round(P[a + 1] * q)},${Math.round(P[a + 2] * q)},${Math.round(N[a] * nq)},${Math.round(N[a + 1] * nq)},${Math.round(N[a + 2] * nq)},${Math.round(K[a] * 99)},${Math.round(K[a + 1] * 99)},${Math.round(K[a + 2] * 99)},${W[i * 4]}`; let j = map.get(k); if (j === undefined) { map.set(k, j = keep.length); keep.push(i); } id[i] = j; }
   const m = keep.length, p = new Float32Array(m * 3), nn = new Float32Array(m * 3), c = new Float32Array(m * 3), w = new Uint8Array(m * 4), X = []; keep.forEach((i, j) => { for (let e = 0; e < 3; e++) { p[j * 3 + e] = P[i * 3 + e]; nn[j * 3 + e] = N[i * 3 + e]; c[j * 3 + e] = K[i * 3 + e]; } for (let e = 0; e < 4; e++) w[j * 4 + e] = W[i * 4 + e]; }); for (let i = 0; i < n; i += 3) { const a = id[i], b = id[i + 1], d = id[i + 2]; if (a !== b && b !== d && a !== d) X.push(a, b, d); }
@@ -16,7 +16,7 @@ export const shapes = {
   balloon: k => geo('bal' + k, () => Y.balloon([C.red, C.must, C.blue][k], 1, 30, 20)), magnet: () => geo('magnet', () => Y.magnet()), sock: () => geo('sock', () => Y.sock(undefined, 58, 60)), eye: () => geo('eye', () => Y.sockEye(.08, 104, 72)), vacuum: () => geo('vac', () => Y.vacuum()), brush: () => geo('brush', () => Y.brush(0)), train: () => geo('train', () => Y.train()), wagon: () => geo('wagon', () => Y.wagon()),
 };
 // ---- soft things that bend: rings around a middle line, written straight into the mesh
-class Soft {
+export class Soft {
   constructor(tubes) {   // [rings, sides, colour, roughness, metal]
     let v = 0; const X = []; this.t = tubes.map(([n, m]) => { const o = { at: v, n, m }; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = v + i * (m + 1) + j, b = a + 1, c = a + m + 1; X.push(a, c, b, b, c, c + 1); } v += (n + 1) * (m + 1); return o; });
     const g = this.g = new T.BufferGeometry(), K = new Float32Array(v * 3), W = new Uint8Array(v * 4), c = new T.Color(); this.P = new Float32Array(v * 3); this.N = new Float32Array(v * 3); tubes.forEach(([n, m, col, ro = .6, me = 0], k) => { c.set(col); for (let i = this.t[k].at, e = i + (n + 1) * (m + 1); i < e; i++) { K.set([c.r, c.g, c.b], i * 3); W[i * 4] = ro * 255; W[i * 4 + 1] = me * 255; } });
@@ -32,7 +32,7 @@ const TA = V(), TB = V(), TC = V(), TD = V(), TE = V(), A1 = V(), A2 = V(), A3 =
 const bez = (a, b, c, d, t, o) => { const u = 1 - t, x = u * u * u, y = 3 * u * u * t, z = 3 * u * t * t, w = t * t * t; return o.set(a.x * x + b.x * y + c.x * z + d.x * w, a.y * x + b.y * y + c.y * z + d.y * w, a.z * x + b.z * y + c.z * z + d.z * w); }, quad = (a, b, c, t, o) => { const u = 1 - t; return o.set(a.x * u * u + b.x * 2 * u * t + c.x * t * t, a.y * u * u + b.y * 2 * u * t + c.y * t * t, a.z * u * u + b.z * 2 * u * t + c.z * t * t); };
 const GQ = [1, -1].map(k => [new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeRotationY(k * Math.PI / 2).multiply(new T.Matrix4().makeRotationZ(Math.PI / 2 * .9))), new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeRotationX(-k * .35).multiply(new T.Matrix4().makeRotationY(Math.PI / 2)).multiply(new T.Matrix4().makeRotationZ(-Math.PI / 2)))]);
 // ---- one jack-in-the-box
-class Clown {
+export class Clown {
   constructor(view, b) {
     this.v = view; this.b = b; const { core, rv } = view, k = this.k = b.twin && b.side < 0 ? 1 : 0, s = this.s = b.side, m = this.m = Y.dyn(core), g = this.g = new T.Group(), a = b.a; m.uniforms.uSelf.value = 99; g.matrixAutoUpdate = false; g.matrix.makeBasis(set3(V(), a.t), set3(V(), a.u), set3(V(), a.r)).setPosition(a.p.x, a.p.y, a.p.z); this.parts = [];
     const mesh = (G, p = g) => { const o = new T.Mesh(G[0], m); if (G[1]) this.parts.push([o, G]); p.add(o); return o; }, st = this.st = new T.Group(); st.position.set(0, b.y, b.zb); g.add(st); this.box = mesh(shapes.box(k), st); this.hinge = new T.Group(); this.hinge.position.set(0, H + .10, s * S / 2); st.add(this.hinge); mesh(shapes.lid(k), this.hinge).position.set(0, .17, -s * S / 2); this.crank = mesh(shapes.crank(), st); this.crank.position.set(-S / 2, H * .52, 0);

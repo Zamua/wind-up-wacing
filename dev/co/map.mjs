@@ -1,0 +1,7 @@
+import R from '@dimforge/rapier3d-compat'; import fs from 'fs'; import { World } from '../../src/sim/world.js';
+await R.init(); const room=process.argv[2], J=JSON.parse(fs.readFileSync(`public/data/${room}.json`)), b=fs.readFileSync(`public/data/${room}.bin`), buf=b.buffer.slice(b.byteOffset,b.byteOffset+b.length);
+const w=new World(R,J,buf), T=w.track; const B=J.bounds; let last=''; for(let i=0;i<T.n;i+=1){ const k=T.St[i]+''; if(k!==last|| i%40===0){ const p=T.P[i]; console.log(T.S[i].toFixed(0).padStart(5),T.St[i].padEnd(8),'x',p.x.toFixed(0),'y',p.y.toFixed(1),'z',p.z.toFixed(0),'w',T.W[i].toFixed(1)); last=k;} }
+console.log('len',T.len, J.meta.key, J.meta.door, J.meta.title);
+const G=1, W=Math.ceil((B[1]-B[0])/G),H=Math.ceil((B[3]-B[2])/G); const top=+process.argv[3]||60; const im=Buffer.alloc(W*H*3);
+for(let i=0;i<W;i++)for(let j=0;j<H;j++){ const x=B[0]+(i+.5)*G, z=-(B[3])+(j+.5)*G; const h=w.w.castRayAndGetNormal(new R.Ray({x,y:top,z},{x:0,y:-1,z:0}),top+5,true,undefined,(1<<16)|4); const y=h?top-h.timeOfImpact:0, k=(j*W+i)*3; const s=h?w.surf.get(h.collider.handle):''; const v=Math.max(0,Math.min(255,30+y*5)); const c={paper:[40,90,255],plastic:[255,120,20],tile:[v,v,v],prop:[v*.7,v,v*.7],wood:[v,v*.8,v*.5],rug:[v,v*.3,v*.4],cloth:[v*.6,v*.6,v]}[s]||[0,0,0]; const n=h?h.normal.y:1; const m=n<.6?.4:1; im[k]=c[0]*m; im[k+1]=c[1]*m; im[k+2]=c[2]*m; }
+fs.writeFileSync('/tmp/v/map.ppm',Buffer.concat([Buffer.from(`P6 ${W} ${H} 255\n`),im])); 
