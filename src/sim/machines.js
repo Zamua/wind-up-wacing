@@ -8,7 +8,7 @@ export function knock(c, p, v, r, dt, o = {}) {
   c.body.applyImpulse(mul(n, (r - l) * 60 * m * dt), true); if (cl <= 1) return 0; const k = Math.min(o.max || 58, cl * (o.e || 1.2) + 2); c.body.applyImpulse(add(mul(n, k * m), V(0, 1, 0), Math.min(9, cl * (o.up ?? .17)) * m), true); if (cl > 7) c.body.applyTorqueImpulse(add(mul(c.u, Math.sign(dot(cross(n, c.f), c.u) || 1) * Math.min(3.4, cl * .07) * m), c.f, Math.sign(dot(n, c.r) || 1) * Math.min(1.2, cl * .02) * m), true);
   if (cl > 5) { c.hurt = Math.max(c.hurt || 0, 1.3); c.drift = 0; c.wind = c.level = 0; c.events.push(['hit', cl]); } return cl;
 }
-class Machine {
+export class Machine {
   constructor(w, M) { this.w = w; this.M = M; this.R = w.R; this.snd = []; this.kin = []; }
   body(d, o = {}) { const { R } = this, b = this.w.w.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(0, -80 - this.kin.length * 20, 0)); this.w.w.createCollider(d.setFriction(o.f ?? .3).setRestitution(o.r ?? .3).setCollisionGroups(o.g ?? ONLY), b); const k = { b, on: false, p: V(0, -80, 0), q: { x: 0, y: 0, z: 0, w: 1 }, v: V() }; this.kin.push(k); return k; }
   // to a place, or away. The first step after a while away is a jump, not a very fast ride

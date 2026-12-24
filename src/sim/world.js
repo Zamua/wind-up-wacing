@@ -1,6 +1,6 @@
 // The physical room: what you drive on, what you bump into, and the loose things that fly.
 import { V, add, sub, mul, dot, len, norm, basis, rot, qmul, qconj, clamp, lerp, sat } from './math.js';
-import { Track } from './track.js'; import { Car, G, SURF } from './car.js'; import { machines } from './machines.js';
+import { Track } from './track.js'; import { Car, G, SURF } from './car.js'; import { machines } from './machines.js'; import './far.js';
 export const DT = 1 / 120, LINE = .3;   // LINE: the middle of the car may stand this far outside the middle of the tape for nothing
 export const NUDGE = { side: 2.2, yaw: .22, rest: 1.2 };   // how much sideways speed and turning a bump may give a car at once, and the seconds until it may again, once they are apart
 export const PROPS = { // half sizes in units, mass, how it is drawn
@@ -34,7 +34,7 @@ export class World {
     if (this.roam) return this.roam.locate(c, dt);   // nobody races: see roam.js
     const T = this.track, f = T.find(c.p, c.idx), L = T.len; if (f.d < 26 && !(f.d > f.w / 2 + 9 && f.h < -5)) { let ds = f.s - c.s; if (ds > L / 2) ds -= L; if (ds < -L / 2) ds += L; if (Math.abs(ds) < 60) { c.prog += ds; c.s = f.s; c.idx = f.i; } } c.lat = f.lat; c.w_ = f.w;
     if (dt > 0 && c.idx >= 0) this.hold(c, f, dt);
-    const st = T.St[c.idx], air = st === 'air', under = f.h < -1.7 && (st === 'card' || st === 'plastic' || st === 'soft') && Math.abs(f.lat) < f.w / 2, low = f.h < -4.5 || under, wide = Math.abs(f.lat) > f.w / 2 + (st === 'ice' ? 30 : 11), bad = c.ground >= 2 && (low || wide) || f.d > 32; c.lost = bad ? c.lost + dt : Math.max(0, c.lost - dt * 2); if (!bad && c.ground >= 3 && !air && Math.abs(f.lat) < f.w / 2 + (['tape', 'ttape'].includes(st) ? LINE : -.5) && c.u.y > .3) c.safe = c.prog; c.wrong = c.speed > 6 && dot(c.f, T.T[c.idx]) < -.3 ? (c.wrong || 0) + dt : 0;
+    const st = T.St[c.idx], air = st === 'air', under = f.h < -1.7 && (st === 'card' || st === 'plastic' || st === 'soft' || st === 'bone') && Math.abs(f.lat) < f.w / 2, low = f.h < -4.5 || under, wide = Math.abs(f.lat) > f.w / 2 + (st === 'ice' ? 30 : 11), bad = c.ground >= 2 && (low || wide) || f.d > 32; c.lost = bad ? c.lost + dt : Math.max(0, c.lost - dt * 2); if (!bad && c.ground >= 3 && !air && Math.abs(f.lat) < f.w / 2 + (['tape', 'ttape'].includes(st) ? LINE : -.5) && c.u.y > .3) c.safe = c.prog; c.wrong = c.speed > 6 && dot(c.f, T.T[c.idx]) < -.3 ? (c.wrong || 0) + dt : 0;
     const look = this.hunt && Math.hypot(c.p.x - this.hunt.x, c.p.z - this.hunt.z) < 55; if (look && (bad || c.cut)) c.helped = true;   // a free run: time to look around, but no record
     if (c.wantBack) { const q = c.wantBack; c.wantBack = null; return this.rescue(c, q); } if (c.hurt > 0) { if (!this.gifts) c.hurt -= dt; c.cut = null; c.out = c.offK = 0; c.lost = Math.min(c.lost, .6); } else if (dt > 0) { const why = this.lines(c, f, dt, st, low); if (why && !look) return this.rescue(c, why); }
     if (c.lost > (look ? 14 : low ? .9 : 2.2) || c.flip > 1.1 || c.p.y < this.base - 4 || this.unstick(c, dt)) return this.rescue(c); return false;
@@ -47,7 +47,7 @@ export class World {
       const U = T.U[f.i], over = Math.abs(f.lat) - (f.w / 2 - 1.9), k = c.ground >= 3 ? 9 : 24; c.push(mul(U, -k * dt)); if (over > 0) c.push(mul(T.R[f.i], -Math.sign(f.lat) * Math.min(over, 1.5) * 26 * dt)); if (c.speed > 6) { const j = (f.i + 2) % T.n, y = dot(sub(T.T[j], T.T[f.i]), T.R[f.i]) / 2 * c.speed; c.body.applyTorqueImpulse(mul(U, -(y * .5) * 2.2 * c.m * dt), true); }
     }
     {   // a little help over the gaps, and cushions along the narrow places high above the floor
-      const S0 = T.St[c.idx], R_ = T.R[c.idx], lv = dot(c.v, R_); if (S0 === 'air' && c.speed > 12 && Math.abs(f.lat) < 14) c.push(mul(R_, (-f.lat * 3.2 - lv * 1.7) * dt)); else if ((S0 === 'soft' || S0 === 'card' && T.P[c.idx].y > 9 || this.gate(c.idx)) && f.h > -1.5 && f.h < 4) { let w = f.w; for (let k = 4; k < 22; k += 4) w = Math.min(w, T.W[(c.idx + k) % T.n]); const over = Math.abs(f.lat) - (w / 2 - 1.7), sg = Math.sign(f.lat); if (over > 0 && over < 6 && !(this.roam && this.roam.beside(c, R_, sg))) c.push(mul(R_, -sg * (Math.min(over, 2.4) * 24 + Math.max(0, lv * sg) * 5) * dt)); }
+      const S0 = T.St[c.idx], R_ = T.R[c.idx], lv = dot(c.v, R_); if (S0 === 'air' && c.speed > 12 && Math.abs(f.lat) < 14) c.push(mul(R_, (-f.lat * 3.2 - lv * 1.7) * dt)); else if ((S0 === 'soft' || S0 === 'bone' || S0 === 'card' && T.P[c.idx].y > 9 || this.gate(c.idx)) && f.h > -1.5 && f.h < 4) { let w = f.w; for (let k = 4; k < 22; k += 4) w = Math.min(w, T.W[(c.idx + k) % T.n]); const over = Math.abs(f.lat) - (w / 2 - 1.7), sg = Math.sign(f.lat); if (over > 0 && over < 6 && !(this.roam && this.roam.beside(c, R_, sg))) c.push(mul(R_, -sg * (Math.min(over, 2.4) * 24 + Math.max(0, lv * sg) * 5) * dt)); }
     }
   }
   // the lines count. A wheel on the tape is free; past it the car slows, more the further out it is. All four wheels outside for too long, or further along the course than it has driven out there, and it goes back to where it left

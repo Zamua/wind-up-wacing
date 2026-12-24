@@ -1,5 +1,5 @@
 // Turns the packed room into meshes, and looks up the baked light for anything that moves.
-import * as T from 'three'; import { Movers } from './movers.js';
+import * as T from 'three'; import { Movers } from './movers.js'; import './farmovers.js';
 const SKYFN = `vec3 skyAt(vec3 p){ vec3 d=normalize(p-vec3(-40.,40.,0.)); float h=clamp((p.y-30.)/70.,0.,1.); vec3 c=mix(vec3(.11,.17,.32),vec3(.035,.06,.15),h); vec2 g=floor(p.zy*3.2+p.xx*3.2); float s=hash(g); c+=step(.988,s)*vec3(.5,.6,.8)*(.6+.4*sin(uT*2.+s*900.)); vec2 m=vec2(p.z+p.x*0.+4.,p.y-78.); float r=length(m); c+=vec3(.9,.92,.85)*smoothstep(5.2,4.8,r)*1.6+vec3(.10,.13,.2)*exp(-r*.09); float roof=step(p.y-41.,6.*abs(fract(p.z/22.+p.x/22.)-.5)+3.*hash(floor(vec2(p.z/22.+p.x/22.,1.)))); c=mix(c,vec3(.012,.016,.03),roof);
  for(int i=0;i<3;i++){ float k=float(i); vec2 q=vec2(p.z+p.x,p.y)*(.35+.18*k); q.y+=uT*(1.1+.3*k); q.x+=sin(uT*.4+k*2.+floor(q.y)*1.7)*.4; vec2 id=floor(q); vec2 f=fract(q)-.5-(vec2(hash(id+k),hash(id+k+7.))-.5)*.6; c+=vec3(.55,.62,.75)*smoothstep(.07,.02,length(f))*step(.45,hash(id+k*3.)); } return c*1.5; }\n`;
 const YARDSKY = `float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y); } float fb(vec2 p){ return vn(p)*.5+vn(p*2.03+7.)*.25+vn(p*4.1+3.)*.125+vn(p*8.3)*.0625; }
@@ -28,7 +28,7 @@ export class RoomView {
     const { nx, ny, zs } = this.gr, nz = this.nz, b = this.J.bounds, fx = Math.min(nx - 1.001, Math.max(0, (p.x - b[0]) / (b[1] - b[0]) * nx - .5)), fy = Math.min(ny - 1.001, Math.max(0, (-p.z - b[2]) / (b[3] - b[2]) * ny - .5)); let k = 0; while (k < nz - 2 && p.y > zs[k + 1]) k++; const tz = Math.min(1, Math.max(0, (p.y - zs[k]) / (zs[k + 1] - zs[k]))), ix = fx | 0, iy = fy | 0, tx = fx - ix, ty = fy - iy; for (let s = 0; s < 6; s++) out[s].set(0, 0, 0);
     for (let c = 0; c < 8; c++) { const x = c & 1, y = c >> 1 & 1, z = c >> 2, w = (x ? tx : 1 - tx) * (y ? ty : 1 - ty) * (z ? tz : 1 - tz); if (w < 1e-4) continue; const j = ((((k + z) * ny + iy + y) * nx) + ix + x) * 18; for (let s = 0; s < 6; s++) { const o = out[s], q = j + s * 3; o.x += this.pr[q] * w; o.y += this.pr[q + 1] * w; o.z += this.pr[q + 2] * w; if (hall > .001 && this.ph) { o.x += this.ph[q] * w * hall; o.y += this.ph[q + 1] * w * hall; o.z += this.ph[q + 2] * w * hall; } } } return out;
   }
-  movers(buf, tex, world) { this.mv = new Movers(this.core, this, this.J, buf, tex, world); }
+  movers(buf, tex, world, kit) { this.mv = new Movers(this.core, this, this.J, buf, tex, world, kit); }
   tick(t, dt, hall, lead) { this.mv?.tick(t, dt, hall, lead); const U = this.core.U; U.uFlick.value = this.fire ? (Math.sin(t * 7.3) * .5 + Math.sin(t * 13.1 + 1) * .3 + Math.sin(t * 23.7 + 2) * .2) * .28 : 0; }
   dispose() { this.mv?.dispose(); this.core.scene.remove(this.g); this.core.drop(this.mine); this.mine.forEach(m => m.dispose()); this.geos.forEach(g => g.dispose()); }
 }

@@ -1,5 +1,5 @@
 // Every sound is made here: little electric motors, a ratchet, tin and wood, and a music box that somebody left running.
-import { save } from './save.js';
+import { save } from './save.js'; import { FAR, FARHUM } from './farsound.js';
 let C, out, mus, fxb, rev, noise; const R = Math.random; export const A = { on: false };
 const env = (g, t, a, d, v = 1) => { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); };
 export function start() {
@@ -39,6 +39,7 @@ export function sfx(n, o = {}) {
     case 'motor': tone(t, 92, 1.5, .16, 'sawtooth', b, 128, .08); nz(t, 1.4, 700, 1.4, .10, 'bandpass', b, 1100); nz(t + .02, .04, 1700, 3, .4, 'bandpass', b); nz(t + 1.4, .05, 1300, 3, .4, 'bandpass', b); break; case 'set': for (let i = 0; i < 6; i++) { nz(t + i * .012, .02, 1500 + R() * 600, 3, .35, 'bandpass', b); tone(t + i * .012, 620 + R() * 200, .05, .16, 'triangle', b); } nz(t, .1, 300, 1, .4, 'lowpass', b); break;
     case 'splash': nz(t, .5, 2600, .8, .55, 'bandpass', b, 900); nz(t + .03, .3, 700, 1, .3, 'lowpass', b); break; case 'puck': tone(t, 1650, .05, .5, 'triangle', b, 900); nz(t, .03, 3200, 2, .7, 'bandpass', b); tone(t, 420, .08, .35, 'sine', b, 240); break; case 'claw': [784, 988, 1175].forEach((f, i) => tone(t + i * .09, f, .10, .22, 'square', b)); tone(t, 70, 1.1, .16, 'sawtooth', b, 96, .06); nz(t, 1.0, 900, 1.6, .10, 'bandpass', b, 1300); break; case 'winch': tone(t, 210, .34, .22, 'sawtooth', b, 90); nz(t, .32, 1500, 1.8, .22, 'bandpass', b, 600); break; case 'clunk': nz(t, .05, 1900, 3, .8, 'bandpass', b); tone(t, 330, .10, .4, 'square', b, 210); tone(t, 120, .16, .7, 'sine', b, 70); break;
     case 'limp': tone(t, 700, .5, .16, 'triangle', b, 130); for (let i = 0; i < 6; i++) nz(t + i * .05 * (1 + i * .25), .01, 2600 - i * 250, 7, .3, 'bandpass', b); break; case 'meow': { const q = tone(t, 520, .55, .16, 'sawtooth', b, 380, .08); break; } case 'purr': for (let i = 0; i < 26; i++) nz(t + i * .042, .03, 190, 2, .35 * Math.sin(i / 26 * 3.14), 'lowpass', b); break;
+    default: if (FAR[n]) FAR[n](t, b, k, { tone, nz });
   }
 }
 // ---- one motor per car that is near, plus the noise its tyres make
@@ -47,7 +48,7 @@ class Motor { constructor(tone_) { const o = this.o = C.createOscillator(), p = 
   stop() { this.g.gain.setTargetAtTime(0, C.currentTime, .05); this.ng.gain.setTargetAtTime(0, C.currentTime, .05); const { o, p, n } = this; setTimeout(() => { o.stop(); p.stop(); n.stop(); }, 300); } }
 const motors = new Map(); export function motor(id, o) { if (!C || C.state !== 'running') return; let m = motors.get(id); if (!o) { if (m) { m.stop(); motors.delete(id); } return; } if (!m) motors.set(id, m = new Motor(o.tone || 1)); m.set(o.sp, o.gas, o.slide, o.v, o.pan, o.surf, o.boost, o.off); } export const hush = () => { for (const [k] of motors) motor(k, null); };
 // ---- something that goes on by itself: a heavy ball rolling, water. One of each kind, as loud as the nearest
-const HUM = { roll: { f: 150, q: .7, type: 'lowpass', g: 1.5, wet: .35 }, water: { f: 3200, q: .5, type: 'bandpass', g: .5, wet: .1 }, air: { f: 900, q: .6, type: 'bandpass', g: .22, wet: .2 } }, hums = new Map();
+const HUM = { roll: { f: 150, q: .7, type: 'lowpass', g: 1.5, wet: .35 }, water: { f: 3200, q: .5, type: 'bandpass', g: .5, wet: .1 }, air: { f: 900, q: .6, type: 'bandpass', g: .22, wet: .2 }, ...FARHUM }, hums = new Map();
 export function hum(k, v, pan = 0, rate = 1) { if (!C || C.state !== 'running') return; let h = hums.get(k); const K = HUM[k], t = C.currentTime; if (!h) { if (v < .02) return; const s = C.createBufferSource(), f = C.createBiquadFilter(), g = C.createGain(), p = C.createStereoPanner(), w = C.createGain(); s.buffer = noise; s.loop = true; f.type = K.type; f.Q.value = K.q; g.gain.value = 0; w.gain.value = K.wet; s.connect(f).connect(g).connect(p); p.connect(fxb); p.connect(w).connect(rev); let l = null; if (k === 'roll') { l = C.createOscillator(); const lg = C.createGain(); l.frequency.value = 3; lg.gain.value = 40; l.connect(lg).connect(f.frequency); l.start(); } s.start(0, R()); hums.set(k, h = { s, f, g, p, l }); } h.f.frequency.setTargetAtTime(K.f * rate, t, .08); h.g.gain.setTargetAtTime(v * K.g, t, .07); h.p.pan.setTargetAtTime(Math.max(-1, Math.min(1, pan)), t, .06); if (h.l) h.l.frequency.setTargetAtTime(3.2 * rate, t, .1); }
 export const unhum = () => { for (const [k, h] of hums) { h.g.gain.setTargetAtTime(0, C.currentTime, .05); setTimeout(() => { h.s.stop(); h.l && h.l.stop(); }, 300); hums.delete(k); } };
 // ---- music: a music box for the menus, brushes and a walking bass for the race
