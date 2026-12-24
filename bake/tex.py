@@ -1,6 +1,7 @@
 # Tileable surface pictures made from numbers: <name>_a = colour, <name>_n = bump direction (rg) and shine (b, 128 = as given)
 import numpy as np, os
 from PIL import Image
+FLAT=('check','hex','wtile')     # nearly flat: a lossy picture leaves blocks that lean one way or another, seen as patches on the floor
 O='/home/user/race/game/public/tex/'; R=np.random.RandomState
 def pn(n,lo,hi,seed,ax=1.,ay=1.,beta=1.):     # periodic noise from a band of frequencies, -1..1
     r=R(seed); f=np.fft.fftfreq(n)*n; fx,fy=np.meshgrid(f,f); k=np.hypot(fx*ax,fy*ay); a=np.where((k>=lo)&(k<=hi),1/np.maximum(k,1e-6)**beta,0); s=np.fft.ifft2(a*np.exp(2j*np.pi*r.rand(n,n))*n*n).real; s-=s.mean(); return s/(np.abs(s).max()+1e-9)
@@ -12,7 +13,7 @@ def save(name,col,h,st,rough=None,n2=None,q=88):
     r=np.full(h.shape,.5) if rough is None else np.broadcast_to(np.clip(rough,0,1),h.shape); N=np.stack([nx*.5+.5,ny*.5+.5,r],-1); col=np.broadcast_to(np.asarray(col),(n,n,3)); d=(R(3).rand(n,n,1)-.5)/255
     Image.fromarray((np.clip(col+d,0,1)*255).round().astype(np.uint8)).save(O+name+'_a.webp',quality=q,method=6); m=Image.fromarray((np.clip(N,0,1)*255).round().astype(np.uint8))
     if n2: m=m.resize((n2,n2),Image.LANCZOS)
-    m.save(O+name+'_n.webp',quality=90,method=6); print('TEX',name,n,os.path.getsize(O+name+'_a.webp')//1024,os.path.getsize(O+name+'_n.webp')//1024,'mean','#%02x%02x%02x'%tuple(int(255*x) for x in col.mean((0,1))))
+    m.save(O+name+'_n.webp',**(dict(lossless=True,quality=90) if name in FLAT else dict(quality=90)),method=6); print('TEX',name,n,os.path.getsize(O+name+'_a.webp')//1024,os.path.getsize(O+name+'_n.webp')//1024,'mean','#%02x%02x%02x'%tuple(int(255*x) for x in col.mean((0,1))))
 g=lambda n:np.meshgrid(np.arange(n)/n,np.arange(n)/n)
 def planks(n=2048):
     x,y=g(n); rows=10; row=np.floor(y*rows).astype(int); fy=y*rows-row; r=R(5); off=r.rand(rows); ln=r.randint(1,3,rows); xs=x+off[row]; cell=np.floor(xs*ln[row]).astype(int)%ln[row]; fx=xs*ln[row]%1; id_=row*3+cell; tone=r.rand(64)[id_]; hue=r.rand(64)[id_+17 if False else id_]; sh=(r.rand(64)*n).astype(int)[id_]
