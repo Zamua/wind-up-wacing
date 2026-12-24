@@ -1,0 +1,21 @@
+// The white duck of the park on the pavement in front of your house: everything she can do, in pictures, and whether a car stands on her back. node build.mjs --mock; node dev/play.mjs dev/s/duck.mjs 951x585t /tmp/duck_    PART=still,move,check
+import { street, look, strip, tools } from '../cast.mjs';
+export default async ({ open, log }) => {
+  const bad = [], ok = (v, m) => { log(v ? 'ok  ' : 'BAD ', m); if (!v) bad.push(m); }, part = (process.env.PART || 'still,move,check').split(','), p = await street({ open }, ['park/duck.js']); await tools(p);
+  await p.evaluate(async () => { const s = await CAST_.beast('park_duck'); W.k = new CAST_.Duck(W.S.core, W.S.rv, s, { x: W.at.x + 14, y: 6, z: W.at.z - 22, yaw: 0 }); W.M.extra.push(W.k); W.tris = s.G.index.count / 3; W.bones = s.B.length; W.L.push(dt => { W.k.act(dt); if (W.on) W.M.carry(W.S.me, ...W.k.seat()); }); });
+  const now = (o = {}, t = 2, f) => p.evaluate(([o, t, f]) => { const k = W.k; k.set({ up: 1, ahead: 0, wing: 0, low: 0, ramp: 0, beak: 0, preen: 0, hy: 0, hp: 0, hr: 0, dab: 0, lid: 0, beat: 0 }); if (o.swim !== undefined) k.swim(o.swim); else k.walk(o.walk || 0); delete o.swim; delete o.walk; k.set(o); W.go(t); if (f) eval(f); }, [o, t, f]), side = [14, 16, 26], mid = [14, 11, -22];
+  if (part.includes('still')) {
+    await now(); await look(p, 'side', side, mid, 45); await look(p, 'car', [-7, 2.6, 5], [14, 13, -22], 62); await look(p, 'face', [40, 22, -8], [22, 22, -22], 42); await now({ wing: 1, up: 1.3 }); await look(p, 'spread', [44, 30, 12], mid, 60); await now({ ramp: 1 }, 3, 'k.look({ x: W.at.x + 10, y: 6, z: W.at.z - 60 }); W.go(1)'); await look(p, 'ramp', [2, 7, -66], [11, 8, -26], 55);
+    await now({ low: 1, up: .25, lid: .6 }); await look(p, 'sits', side, mid, 45); await now({ ahead: 1, beak: .6 }); await look(p, 'ahead', side, mid, 45); await now({ preen: 1 }); await look(p, 'preen', [6, 24, 18], mid, 45); await now({}, 1, 'k.look(W.S.me.v.mid)'); await p.evaluate(() => W.go(1)); await look(p, 'oneeye', [-2, 4, 4], [18, 20, -22], 60);
+    await p.evaluate(() => { W.on = 1; }); await now({ swim: 6 }); await look(p, 'rides', [-6, 20, -2], [11, 12, -22], 45); await p.evaluate(() => { W.on = 0; W.S.me.c.ride = null; W.M.put(W.S.me, { ...W.at, yaw: 0 }); });
+  }
+  if (part.includes('move')) {
+    await now({ walk: 12 }, 1.2); await strip(p, 'walk', 8, .075, [52, 14, -4], [14, 12, -22], 45); await now({ swim: 9 }, 1.2); await strip(p, 'swim', 8, .1, [14, 2, 16], [14, 6, -22], 45); await now({ swim: 0 }, 1, 'k.set({ dab: 1 })'); await strip(p, 'dab', 8, .16, side, [14, 8, -22], 45); await now({}, 1, 'k.flap(1)'); await strip(p, 'flap', 12, .055, [44, 18, 10], mid, 58); await now({}, 1, 'k.quack()'); await strip(p, 'quack', 8, .04, [38, 22, 2], [20, 20, -22], 42); await now({}, 1, 'k.shake()'); await strip(p, 'shake', 8, .05, [44, 20, 8], mid, 48); await now({}, 1, 'k.set({ ramp: 1 })'); await strip(p, 'down', 8, .2, [-14, 18, -62], [11, 8, -24], 50);
+  }
+  if (part.includes('check')) {
+    const s = await p.evaluate(() => ({ t: W.tris, b: W.bones })); ok(s.t <= 14000 && s.b <= 24, `${s.t} triangles, ${s.b} bones`);
+    for (const [n, o] of Object.entries({ stands: {}, swims: { swim: 8 }, waddles: { walk: 10 }, sits: { low: 1 }, 'gives a hand': { ramp: 1 } })) { await now(o, 3); const r = await p.evaluate(() => { let lo = 9, hi = -9, sane = true; for (let i = 0; i < 24; i++) { W.go(.05); const [q, t] = W.k.seat(0), V = __sh.toys.T.Vector3, u = new V(0, 1, 0).applyQuaternion(t), top = Math.max(...W.skin(W.k, [q.x, q.z], 1.2).map(v => new V(...v).sub(q).dot(u)).filter(h => h > -2 && h < 6)); lo = Math.min(lo, top); hi = Math.max(hi, top); sane &&= W.sane(W.k); } return { lo, hi, sane }; }); ok(r.sane && r.hi < .3 && r.lo > -.35, `she ${n}: the feathers under a car reach from ${r.lo.toFixed(2)} to ${r.hi.toFixed(2)} of where its wheels are`); }
+    await now({ ramp: 1 }, 3); const q = await p.evaluate(() => { const { a, b, w } = W.k.plank(); return { up: a.y - 6, top: b.y - 6, out: a.z - W.k.p.z, w, deg: Math.atan2(b.y - a.y, Math.hypot(b.x - a.x, b.z - a.z)) * 57.3 }; }); ok(q.up > -.3 && q.up < 1.2 && q.deg < 36, `the wing begins ${q.up.toFixed(2)} above the ground, ends at ${q.top.toFixed(1)}, ${q.deg.toFixed(0)} degrees`);
+  }
+  log(bad.length ? `${bad.length} BAD` : 'all right');
+};

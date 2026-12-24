@@ -30,6 +30,7 @@ A white park duck with an orange beak, about 34 long, round, soft, a little vain
 - `ramp` 0..1: she sits, stretches one wing to the ground on her left, and it is a ramp to her back.
 - `seat()`: [place, turn] in the world of a car on her back. The back is broad and nearly flat between the folded wings, a car stands there without sinking in.
 - `bill`: where something lies that she holds in her beak.
+- **Made.** `new Duck(core, rv, shapes.duck, { x, y, z, yaw })`. Wings: `wing` both, `wr`, `wl` one, `beat` 0..1. Also `lid` (half shut suits her), `preen` 0..1, and by themselves `quack()`, `flap(seconds)`, `shake()`. `look(p, k, front)`: `front` 1 is beak first. `S.held = () => S.duck.seat()` carries a car. `plank()`: `{ a, b, w }`, from where to where the wing is a way up and how broad, for the physics; she comes up it from her left. `billq`: how something in her beak is turned. The water stands 7.1 above her soles. Test: `dev/s/duck.mjs`.
 ### Pigeon, `../pigeon.js`, `data/bird_pigeon`
 A town pigeon, about 20 long, 16 high to the top of its head, grey with green and purple on the neck (vertex colours), dark bars on the wing, pink feet, round orange eyes that never quite agree with each other.
 - `walk(v)`: struts, and the head goes with it the way pigeons do: thrown ahead, then it stays where it is while the body catches up. `peck`, `coo` (neck blown up, a bow, a turn), startled.
