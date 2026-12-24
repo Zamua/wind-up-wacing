@@ -5,7 +5,7 @@ precision highp float; precision highp int;
 #define NL ${NL}
 uniform int uNL; uniform vec3 uCp[NL], uCf[NL], uCu[NL], uCr[NL]; uniform vec4 uCh[NL]; uniform vec4 uCl[NL];   // place, axes, half size + lamp x, lamps/boost/brake/ghost
 uniform vec3 uCo[NL], uCw[NL], uCv[NL], uCx[NL];   // where the headlights are and where they look: ahead, up, right. In the story they turn, for there they are eyes
-uniform float uT, uHall, uFlick; uniform vec3 uFire, uMoon, uEye; uniform vec4 uHallBeam;
+uniform float uT, uHall, uFlick; uniform vec3 uFire, uMoon, uEye; uniform vec4 uHallBeam, uHaze;
 uniform sampler2D tEnv; uniform vec3 uPano, uB0, uB1; uniform float uEnvK;
 uniform sampler2D tSh; uniform mat4 uShM; uniform float uShOn;
 vec3 dec(vec3 c){ return pow(c, vec3(LMP))*LMR; }
@@ -39,7 +39,7 @@ const VS = /* glsl */`
 #ifdef INST
  attribute vec3 iTop, iSide; attribute vec4 iTint; varying vec3 vTop, vSide; varying vec4 vTint; varying vec3 vO, vOn;
 #endif
-varying vec3 vP, vN; varying vec2 vU; uniform vec4 uClip; varying float vClip;
+varying vec3 vP, vN, vE; varying vec2 vU; uniform vec4 uClip; uniform vec3 uEye; varying float vClip;
 #ifdef WAVE
  uniform float uT, uWind; uniform vec4 uLine;
 #endif
@@ -57,9 +57,9 @@ void main(){ vec4 p=vec4(position,1.); vec3 n=normal; vU=uv;
 #ifdef WAVE
  { float d=clamp((uLine.x-(uLine.x-uLine.y)*(p.x*.003+.5)-uLine.w-p.y)/44.,0.,1.3), k=pow(d,1.4); p.z+=k*(uWind*24.+sin(uT*1.7+p.x*.09)*1.3+sin(uT*11.+p.x*.45+p.y*.16)*(.3+uWind*2.6)); p.y+=k*k*uWind*9.; }
 #endif
- vP=p.xyz; vN=normalize(mat3(modelMatrix)*n); vClip=dot(p,uClip); gl_Position=projectionMatrix*viewMatrix*p; }`;
+ vP=p.xyz; vE=vP-uEye; vN=normalize(mat3(modelMatrix)*n); vClip=dot(p,uClip); gl_Position=projectionMatrix*viewMatrix*p; }`;
 const FS = /* glsl */`
-varying vec3 vP, vN; varying vec2 vU; varying float vClip; uniform vec4 uClip;
+varying vec3 vP, vN, vE; varying vec2 vU; varying float vClip; uniform vec4 uClip;   // vE: seen from the eye. Far from the middle of the world the differences between two neighbouring pixels of vP get lost in rounding
 uniform sampler2D tA, tN; uniform vec3 uTint; uniform vec3 uPbr; uniform float uNs, uEmit; uniform vec4 uFog; uniform int uSelf;
 #ifdef STATIC
  varying vec2 vL; uniform sampler2D tL, tH;
@@ -78,7 +78,7 @@ uniform sampler2D tA, tN; uniform vec3 uTint; uniform vec3 uPbr; uniform float u
 #ifdef INST
  varying vec3 vTop, vSide; varying vec4 vTint; varying vec3 vO, vOn;
 #endif
-vec3 bump(vec3 n, vec2 uv, vec3 p, out float r){ vec3 t=texture2D(tN,uv).xyz; r=t.z*2.; vec2 b=(t.xy*2.-1.)*uNs*mix(.38,1.,smoothstep(5.,30.,length(uEye-p))); vec3 q0=dFdx(p), q1=dFdy(p); vec2 s0=dFdx(uv), s1=dFdy(uv); vec3 T=cross(q1,n)*s0.x+cross(n,q0)*s1.x, B=cross(q1,n)*s0.y+cross(n,q0)*s1.y; float m=max(dot(T,T),dot(B,B)); if(m<1e-12) return n; float k=inversesqrt(m); return normalize(n+(T*b.x+B*b.y)*k); }
+vec3 bump(vec3 n, vec2 uv, vec3 p, out float r){ vec3 t=texture2D(tN,uv).xyz; r=t.z*2.; vec2 b=(t.xy*2.-1.)*uNs*mix(.38,1.,smoothstep(5.,30.,length(p))); vec3 q0=dFdx(p), q1=dFdy(p); vec2 s0=dFdx(uv), s1=dFdy(uv); vec3 T=cross(q1,n)*s0.x+cross(n,q0)*s1.x, B=cross(q1,n)*s0.y+cross(n,q0)*s1.y; float m=max(dot(T,T),dot(B,B)); if(m<1e-12) return n; float k=inversesqrt(m); return normalize(n+(T*b.x+B*b.y)*k); }
 #ifdef CAR
 float stripe(float x,float a,float b){ float w=fwidth(x)*.8+.002; return smoothstep(a-w,a+w,x)*(1.-smoothstep(b-w,b+w,x)); }
 vec3 paint(vec3 o, vec3 n, inout float ro, inout float me){ vec3 c=uA; float az=abs(o.z), top=smoothstep(.55,.75,n.y), sd=smoothstep(.55,.75,abs(n.z));
@@ -113,7 +113,7 @@ void main(){
  #ifdef ALPHA
  if(tx.a<.42) discard; if(dist<6.) discard;
  #endif
- alb=tx.rgb*uTint; float rm; n=bump(n,vU,vP,rm); ro=clamp(ro*rm,.03,1.);
+ alb=tx.rgb*uTint; float rm; n=bump(n,vU,vE,rm); ro=clamp(ro*rm,.03,1.);
 #endif
 #ifdef DUST
  if(uDustY.x>0.&&abs(vP.y-uDustY.x)<.06&&vN.y>.9){ vec2 du=(vP.xz-uDustR.xy)/uDustR.zw; if(all(greaterThan(du,vec2(0.)))&&all(lessThan(du,vec2(1.)))){ vec2 e=vec2(1.)/vec2(textureSize(tDust,0)); float m=texture2D(tDust,du).r, mx=texture2D(tDust,du+vec2(e.x,0.)).r-texture2D(tDust,du-vec2(e.x,0.)).r, my=texture2D(tDust,du+vec2(0.,e.y)).r-texture2D(tDust,du-vec2(0.,e.y)).r; float gr=hash(floor(vP.xz*46.)), g2=hash(floor(vP.xz*17.)+3.); float edge=smoothstep(0.,.06,min(min(du.x,1.-du.x)*4.4,min(du.y,1.-du.y))); m*=edge*uDustY.y; float fl=m*(.80+.20*gr); vec3 dc=vec3(.60,.585,.555)*(.86+.2*g2); alb=mix(alb,dc,clamp(fl*.74,0.,1.)); ro=mix(ro,1.,m); n=normalize(n+vec3(-mx,0.,-my)*.75*edge+vec3(gr-.5,0.,g2-.5)*.10*m); } }
@@ -142,6 +142,9 @@ void main(){
  float gs=1.-ro; vec3 c=alb*(1.-me)*(irr+dl)+ev*F*(.35+.65*gs)*mix(1.,occ,.5)+sl*mix(vec3(1.),alb,me);
  if(coat>0.){ float fc=.04+.96*pow(1.-nv,5.); fc*=coat; c=c*(1.-min(fc,.9))+envAt(vP,rd,.02)*fc*mix(.4,1.,spk)*1.3; }
  c+=em+alb*uEmit*(1.+uFlick*1.4);
+#ifndef SKY
+ if(uHaze.w>0.){ float hz=1.-exp(-max(0.,dist-70.)*uHaze.w); c=mix(c,mix(uHaze.rgb,vec3(1.5,.72,.30),pow(max(0.,dot(v,uMoon)),5.)*.85),hz); }
+#endif
 #ifdef GLOWR
  { float q=fract(uT*.21-vU.x/11.), k=.62+1.05*exp(-q*7.); float cs=carShade(vP,normalize(vN),-1,0.); float g=0.; for(int i=0;i<NL;i++){ if(i>=uNL) break; vec3 d=vP-uCp[i]; g+=uCl[i].w*exp(-dot(d,d)/90.); } c+=alb*uEmit*(k-1.+min(g,1.2)*1.1)*1.; c*=mix(.30,1.,cs); }
 #endif

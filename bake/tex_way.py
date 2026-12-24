@@ -1,0 +1,17 @@
+# more tileable surfaces, for the long way home (same conventions as bake/tex.py)
+import sys; sys.path.insert(0,'/home/user/race/game/bake')
+from tex import *
+def tarmac(n=1024): a=pn(n,1,16,201); b=pn(n,90,480,202,beta=.1); d=pn(n,30,200,203,beta=.3); c=mix(hx('#4a4d52'),hx('#3a3c41'),ss(-.4,.5,a)); c=mix(c,hx('#8d8f92'),ss(.30,.5,b)*.55); c=mix(c,hx('#1f2023'),ss(.30,.6,-b)*.6); save('tarmac',c,b*1.5+d*.5,1.5,.5+a*.08)
+def sand(n=1024): a=pn(n,2,14,211); w=pn(n,3,9,212); x,y=g(n); rip=.5+.5*np.sin((y*22+w*1.8+a*.5)*2*np.pi); b=pn(n,120,480,213,beta=.1); c=mix(hx('#d9bb82'),hx('#c39f63'),1-rip); c=c*(1+b*.35+a*.08)[...,None]; save('sand',c,rip*3.0+b*.8+a*1.5,1.6,.5)
+def slabs(n=1024):      # square pavement slabs, 4 x 4, no two alike
+    x,y=g(n); k=4; off=(np.floor(y*k)%2)*.5/k; X=(x+off)%1; i=np.floor(X*k).astype(int); j=np.floor(y*k).astype(int); fx=X*k-i; fy=y*k-j; r=R(221); t=r.rand(k*k)[i+j*k]; u=r.rand(k*k)[(i*3+j*5)%(k*k)]; e=np.minimum(np.minimum(fx,1-fx),np.minimum(fy,1-fy)); m=ss(.010,.030,e); a=pn(n,2,40,222); b=pn(n,60,460,223,beta=.25); cr=pn(n,3,26,224); c=mix(hx('#a3a29d'),hx('#8b8c8b'),t); c=mix(c,hx('#a8998a'),(u>.7)*.4); c=c*(1+b*.22+a*.12)[...,None]; crack=(np.abs(cr)<.006)*(t>.9); c=mix(c,hx('#4a4844'),crack*.7); c=mix(hx('#3d3c36')*(1+b*.4)[...,None],c,m); save('slabs',c,m*2.6+b*.7+a*.6-crack*1.5,1.6,.5)
+def shopfloor(n=1024):  # big pale speckled tiles, waxed
+    x,y=g(n); k=4; i=np.floor(x*k).astype(int); j=np.floor(y*k).astype(int); fx=x*k-i; fy=y*k-j; r=R(231); t=r.rand(k*k)[i+j*k]; e=np.minimum(np.minimum(fx,1-fx),np.minimum(fy,1-fy)); m=ss(.004,.010,e); b=pn(n,80,480,232,beta=.1); a=pn(n,1,10,233); c=mix(hx('#dcdad2'),hx('#d0cec6'),t); c=mix(c,hx('#8f9296'),ss(.34,.5,b)*.5); c=mix(c,hx('#b9a992'),ss(.36,.5,-b)*.4); c=c*(1+a*.04)[...,None]; c=mix(hx('#8a8780'),c,m); save('shopfloor',c,m*.7,.6,.5+a*.10,None,90)
+def roofpaint(n=1024):  # painted sheet metal with long ribs along u, dew on it
+    x,y=g(n); rib=ss(.44,.47,np.abs((y*6)%1-.5)); a=pn(n,2,24,241); b=pn(n,60,480,242,beta=.2); d=ss(.30,.46,pn(n,50,240,243,beta=.1)); c=np.ones((n,n,3))*(.93+a*.06+b*.05)[...,None]; c=mix(c,hx('#7d7568'),ss(.15,.6,a)*.35); c=mix(c,hx('#6a6052'),rib*.22); save('roofpaint',c,rib*3+d*1.0+b*.2,1.1,.5+a*.12-d*.22)
+def waves(n=512): a=pn(n,2,7,261); b=pn(n,4,16,262); c=pn(n,10,34,263); save('waves',np.ones((n,n,3)),a*2.2+b*1.5+c*.5,2.2,.5)
+def concrete(n=1024): a=pn(n,1,12,251); b=pn(n,40,460,252,beta=.35); s=pn(n,1,60,253,8.,.35,1.); h=ss(.30,.42,pn(n,60,240,254,beta=.05)); c=mix(hx('#a4a29b'),hx('#83827c'),ss(-.4,.5,a)); c=mix(c,hx('#5a5c50'),ss(.05,.5,s)*.55); c=c*(1+b*.2)[...,None]; c=mix(c,hx('#4c4b46'),h*.6); save('concrete',c,-h*2.2+b*.7+a*.8,1.5,.5-ss(.05,.5,s)*.12)
+if __name__=='__main__':
+    W=sys.argv[1:]
+    for k,f in dict(tarmac=tarmac,sand=sand,slabs=slabs,shopfloor=shopfloor,roofpaint=roofpaint,concrete=concrete).items():
+        if not W or k in W: f()

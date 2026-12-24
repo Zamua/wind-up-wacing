@@ -351,6 +351,7 @@ def finish(s,pano=(0,0,14),floorsize=2048,nearsize=2048,farsize=1024,spp=96):
             mid=np.concatenate([np.full(len(G[k][0])//3,i) for i,k in enumerate(ks)]); a,ok=bake(s,o,size//scale,sp if lm!='far' else sp//2,[k[1] for k in ks],mid); a=np.minimum(a,LMR*2); a=oidn.denoise(grow(a,ok,6)); a=np.maximum(grow(a,ok,6),0); savehdr(a,f'{OUT}{s.name}_{lm}{tag}.webp',93 if not tag else 85)
         if os.environ.get('NEARONLY'): return keep[1 if tag else 0]
         return pack_probe(bake(s,po,ps,sp*4,['white'],np.zeros(len(F),int))[0])
+    if os.environ.get('RESUME'): pr=np.load(f'/tmp/{s.name}_probe.npy'); write(s,G,layers,pr,None,(nx,ny,nz,zs),pano); print('DONE again',s.name,flush=True); return
     for l in s.hall: l.hide_render=True
     pr=pas('',1,spp); NO=os.environ.get('NEARONLY'); NO or np.save(f'/tmp/{s.name}_probe.npy',pr)
     if s.hall and not os.environ.get('NOHALL'):
@@ -383,10 +384,11 @@ def write(s,G,layers,pr,ph_,gr,pano):
     x0,x1,y0,y1,_=s.B; tot=0
     for k,(P,Nn,U) in G.items():
         lm,name=k; Pq=yup(P); Nq=yup(Nn)
+        if name in os.environ.get('DROP','-').split(','): continue
         if lm=='share': L=np.stack([(P[:,0]-x0)/(x1-x0),(P[:,1]-y0)/(y1-y0)],1); lmn='floor'
         elif lm in layers: L=uvl[lm][k]; lmn=lm
         else: L=np.zeros((len(P),2)); lmn='none'
-        us=max(1e-3,float(np.abs(U).max()))/32766; sq=100 if np.abs(Pq).max()<327 else 25; q=np.concatenate([np.round(Pq*sq),np.round(Nq*127),np.round(U/us),np.round(np.clip(L,0,1)*65535)],1).astype(np.int32); u,ix,inv=np.unique(q,axis=0,return_index=True,return_inverse=True); inv=inv.reshape(-1); T=inv.reshape(-1,3); T=T[(T[:,0]!=T[:,1])&(T[:,1]!=T[:,2])&(T[:,0]!=T[:,2])]; n=len(u)
+        us=max(1e-3,float(np.abs(U).max()))/32766; far_=np.abs(Pq).max(); sq=100 if far_<327 else 50 if far_<655 else 25; q=np.concatenate([np.round(Pq*sq),np.round(Nq*127),np.round(U/us),np.round(np.clip(L,0,1)*65535)],1).astype(np.int32); u,ix,inv=np.unique(q,axis=0,return_index=True,return_inverse=True); inv=inv.reshape(-1); T=inv.reshape(-1,3); T=T[(T[:,0]!=T[:,1])&(T[:,1]!=T[:,2])&(T[:,0]!=T[:,2])]; n=len(u)
         T=T[np.argsort(T.min(1),kind='stable')]; r=dict(m=name,lm=lmn,v=n,i=T.size,us=us,**({} if sq==100 else {'q':1/sq})); z=np.zeros((n,1),np.int32); r['p']=put(np.concatenate([u[:,:3],z],1).astype('<i2').tobytes()); r['n']=put(np.concatenate([u[:,3:6],z],1).astype('i1').tobytes()); r['u']=put(u[:,6:8].astype('<i2').tobytes()); r['l']=put(u[:,8:10].astype('<u2').tobytes()); r['x']=put(T.astype('<u4' if n>65535 else '<u2').tobytes()); J['meshes'].append(r); tot+=len(T)
     C={}
     for q in s.o:

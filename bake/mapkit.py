@@ -49,5 +49,5 @@ def wallpic(s,k,c,w,h,facing,m='art2',t=.4): rz={'+x':0,'-x':math.pi,'+y':math.p
 def bend(P,y0): return P
 def carpark(s): pass
 def main(s,pano,**k):
-    if os.environ.get('LOOK'): [look(s,f'/tmp/look{i}.png',*e) for i,e in enumerate(eval(os.environ['LOOK']))]
+    if os.environ.get('LOOK'): [look(s,f'/tmp/look_{s.name}_{i}.png',*e) for i,e in enumerate(eval(os.environ['LOOK']))]
     else: finish(s,pano,**k)

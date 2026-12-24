@@ -6,10 +6,11 @@ export const ITEMS = {   // odds: out of a hundred, for 1st | 2nd and 3rd | 4th 
   marbles: { name: 'Marbles', say: 'a dozen, right behind you', odds: [50, 25, 0, 0] }, bubble: { name: 'Soap bubble', say: 'blocks the next thing that hits you', odds: [50, 20, 0, 0] }, balloon: { name: 'Balloon', say: 'one big push', odds: [0, 25, 20, 0] },
   magnet: { name: 'Magnet', say: 'drags you up to the car ahead', odds: [0, 15, 20, 0] }, band: { name: 'Rubber band', say: 'flings you past the car ahead', odds: [0, 15, 20, 0] }, sock: { name: 'Sock', say: 'over the windscreen of the car ahead', odds: [0, 0, 15, 15] },
   balloon3: { name: 'Three balloons', say: 'three big pushes', n: 3, odds: [0, 0, 20, 35] }, vacuum: { name: 'Robot vacuum', say: 'hunts whoever is first', odds: [0, 0, 5, 20] }, train: { name: 'Express train', say: 'all aboard', odds: [0, 0, 0, 30] },
+  pigeon: { name: 'Homing pigeon', say: 'knows the way to the others', odds: [0, 0, 0, 0] },   // only where there is no second lap, and only for somebody far behind: see draw
 };
 export const GIFTS = Object.keys(ITEMS);
 export const SHUT = [3.3, 4.4, 9.5], ROLL = .95, WIND = 4.6;                    // seconds from taken to out again (soon while most of the others have yet to come by, or only the leaders would ever get any), for the wrapping to come off, and of winding with a tune before it pops
-export const REACH = { band: 45, magnet: 90, sock: 160 }, VAC = 4.2, FLOAT = 10, BLIND = 4.2, RIDE_T = 5;   // how far things reach; the vacuum's radius; seconds a bubble, a sock and a train last
+export const REACH = { band: 45, magnet: 90, sock: 160 }, VAC = 4.2, FLOAT = 10, BLIND = 4.2, RIDE_T = 5, LOST = 150;   // how far things reach; the vacuum's radius; seconds a bubble, a sock and a train last; how far behind the next car somebody has to be for the pigeon
 const SOLID = (1 << 16) | 4, LOOSE = (2 << 16) | 1, CARS = (2 << 16) | 0xffff, UP = .98;
 export function column(pos, n) { if (pos <= 1) return 0; const p = n >= 8 ? pos : 1 + (pos - 1) / (n - 1) * 7; return p < 3.5 ? 1 : p < 6.5 || n < 4 && pos < n ? 2 : 3; }   // which odds: the last one always counts as the last of eight
 export class Gifts {
@@ -50,7 +51,9 @@ export class Gifts {
   // ---- handing out
   place(c) { const i = this.rank.indexOf(c); return i < 0 ? this.rank.length : i + 1; }
   busy(k) { return this.w.cars.some(c => c.gift && c.gift.k === k || c.ride && c.ride.k === k) || this.things.some(o => o.k === k); }
-  draw(c) { const q = column(this.place(c), this.rank.length); let sum = 0; const L = GIFTS.map(k => { const v = ['vacuum', 'train'].includes(k) && this.busy(k) ? 0 : ITEMS[k].odds[q]; sum += v; return v; }); let x = this.r() * sum; for (let i = 0; i < L.length; i++) if ((x -= L[i]) < 0) return GIFTS[i]; return 'balloon'; }
+  draw(c) { const q = column(this.place(c), this.rank.length); let sum = 0; const L = GIFTS.map(k => { const v = ['vacuum', 'train', 'pigeon'].includes(k) && this.busy(k) ? 0 : k === 'pigeon' ? this.alone(c) > LOST ? 70 : 0 : ITEMS[k].odds[q]; sum += v; return v; }); let x = this.r() * sum; for (let i = 0; i < L.length; i++) if ((x -= L[i]) < 0) return GIFTS[i]; return 'balloon'; }
+  // how far it is to the next car ahead, on the way without a second lap
+  alone(c) { const T = this.w.track; if (!T.open) return 0; const i = this.rank.indexOf(c), j = i < 0 ? null : this.rank.slice(0, i).reverse().find(o => !o.done && !(o.ride && o.ride.k === 'pigeon')); return j ? j.prog - c.prog : 0; }
   give(b, c) { this.emit('give', b.i, b.round, c.id, this.draw(c), this.shut(b, c)); }
   shut(b, c) { const n = this.rank.length, p = this.place(c); return Math.round((SHUT[p <= n * .45 ? 0 : p <= n * .8 ? 1 : 2] + this.dice(b.i, b.round + 1) * 1.6) * 10) / 10; }
   out(b) { return this.t >= b.at && b.pend < this.t - 1.5; }
@@ -68,7 +71,7 @@ export class Gifts {
   // whom it is for. Nobody ahead: a sock flies back at the next one behind
   mark(c, k) { const o = this.ahead(c, REACH[k]); if (o || k !== 'sock') return o; const b = this.rank[this.rank.indexOf(c) + 1]; return b && b.p && !b.ride && !b.done && c.prog - b.prog < 70 ? b : null; }
   // can it do anything now? The button is dimmed when it can not
-  good(c) { const k = c.gift && c.gift.k; return k === 'vacuum' ? this.place(c) > 1 : k === 'sock' ? !!this.mark(c, k) : true; }
+  good(c) { const k = c.gift && c.gift.k; return k === 'vacuum' ? this.place(c) > 1 : k === 'sock' ? !!this.mark(c, k) : k === 'pigeon' ? this.alone(c) > 0 : true; }
   use(c) {
     if (!this.ready(c) || c.limp > 0 || !this.good(c)) return false; const k = c.gift.k; if (k === 'marbles' && (this.w.track.St[c.idx] === 'loop' || c.u.y < .5)) return false;
     let d = 0; if (REACH[k]) { const o = this.mark(c, k); d = o ? o.id : -1; } else if (k === 'marbles') d = [Math.round(c.s * 10) / 10, Math.round(c.lat * 10) / 10, Math.round(c.speed), Math.floor(this.r() * 999)]; else if (k === 'vacuum') d = [Math.round((c.prog + 8) * 10) / 10, c.id * 1000 + ++this.id]; this.emit('use', c.id, k, d); return true;
@@ -79,7 +82,7 @@ export class Gifts {
     if (k === 'bubble') c.bubble = FLOAT; if (k === 'magnet' || k === 'band') { c.pull = { k, to: d, t: 0 }; if (mine && d >= 0) c.helped = true; if (k === 'magnet') { const o = this.car(d); if (o) o.held = 2.6; } }
     if (k === 'sock') { const o = this.car(d), gap = o ? o.prog - c.prog : 40; this.things.push({ k, by: i, to: d, t: 0, T: clamp(Math.abs(gap) / 62, .45, 2.4), s: c.prog, lat: c.lat }); }
     if (k === 'marbles') this.spill(c, d); if (k === 'vacuum') this.things.push({ k, id: d[1], by: i, prog: d[0], lat: c.lat, v: 40, ph: 'hunt', to: -1, t: 0, y: 0 });
-    if (k === 'train') { this.board(c, 'train'); if (mine) c.helped = true; }
+    if (k === 'train' || k === 'pigeon') { this.board(c, k); if (mine) c.helped = true; }
   }
   // ---- being hit
   do_hit([, i, what, by, saved]) {
@@ -114,19 +117,25 @@ export class Gifts {
   most(prog, far) { const T = this.w.track; let c = .004; for (let k = 0; k < far; k += 3) c = Math.max(c, Math.abs(T.C[T.idx(prog + k)])); return Math.sqrt(58 / c); }
   // ---- riding: the car does not drive, it is carried
   board(c, k) {
-    if (c.ride) this.leave(c); const T = this.w.track; c.ride = { k, t: 0, prog: c.prog, v: Math.max(12, c.speed || 0), lat: c.lat, y: 0, from: c.p ? { p: { ...c.p }, q: { ...c.q } } : null, pos: this.rank.indexOf(c) }; c.gift = k === 'vacuum' ? null : c.gift; c.pull = null; c.boost = 0; c.drift = 0; c.wind = c.level = 0; c.sock = 0; c.limp = 0; for (const q of c.cols) q.setCollisionGroups(LOOSE);
+    if (c.ride) this.leave(c); c.via = null; const T = this.w.track; c.ride = { k, t: 0, prog: c.prog, v: Math.max(12, c.speed || 0), lat: c.lat, y: 0, from: c.p ? { p: { ...c.p }, q: { ...c.q } } : null, pos: this.rank.indexOf(c) }; c.gift = k === 'vacuum' ? null : c.gift; c.pull = null; c.boost = 0; c.drift = 0; c.wind = c.level = 0; c.sock = 0; c.limp = 0; for (const q of c.cols) q.setCollisionGroups(LOOSE);
     if (k === 'train') c.ride.plow = this.plow(c, 4.0, 1.5, 1.25);
   }
-  leave(c) { const r = c.ride; if (!r) return; c.ride = null; for (const q of c.cols) q.setCollisionGroups(CARS); if (r.plow) this.w.w.removeRigidBody(r.plow); if (!c.remote && c.p) { const T = this.w.track, a = T.at(c.prog); c.hurt = 1; c.cut = null; c.out = c.offK = 0; c.lost = 0; c.air = 0; c.at = null; c.stuck = 0; if (r.k === 'train') { const v = this.most(c.prog, 50); c.body.setLinvel(mul(a.t, Math.min(r.v, 48, v)), true); if (v > 46) { c.boost = .7; c.boostK = 1.15; } c.ghost = Math.max(c.ghost, .8); } else { let s = c.prog - VAC - 1.6; const y = this.floor(s, 0), b = T.at(s); c.place(add(b.p, b.u, Math.max(0, y)), b.t, b.u); c.body.setLinvel(mul(b.t, 11), true); this.set(c, s); c.ghost = 1.8; } } }
+  leave(c) { const r = c.ride; if (!r) return; c.ride = null; for (const q of c.cols) q.setCollisionGroups(CARS); if (r.plow) this.w.w.removeRigidBody(r.plow); if (!c.remote && c.p) { const T = this.w.track, a = T.at(c.prog); c.hurt = 1; c.cut = null; c.out = c.offK = 0; c.lost = 0; c.air = 0; c.at = null; c.stuck = 0; if (r.k !== 'vacuum') { const v = this.most(c.prog, 50); c.body.setLinvel(mul(a.t, Math.min(r.v, 48, v)), true); if (v > 46) { c.boost = .7; c.boostK = 1.15; } c.ghost = Math.max(c.ghost, .8); } else { let s = c.prog - VAC - 1.6; const y = this.floor(s, 0), b = T.at(s); c.place(add(b.p, b.u, Math.max(0, y)), b.t, b.u); c.body.setLinvel(mul(b.t, 11), true); this.set(c, s); c.ghost = 1.8; } } }
   // it pushes loose toys out of its way
   plow(c, hx, hy, hz) { const R = this.w.R, b = this.w.w.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(0, 90, 0)); this.w.w.createCollider(R.ColliderDesc.cuboid(hx, hy, hz).setTranslation(0, hy + .2, 0).setCollisionGroups(LOOSE), b); return b; }
   set(c, prog) { const T = this.w.track, L = T.len; c.prog = prog; c.s = ((prog % L) + L) % L; c.idx = T.idx(c.s); c.safe = prog; c.lost = 0; c.stuck = 0; c.at = null; c.cut = null; c.out = c.offK = 0; }
   // instead of Car.step, for a car of our own
   drive(c, dt) {
     const o = c.ride; o.t += dt; let q; if (o.k === 'train') { const stop = this.still && o.t > .5 ? 0 : 60; o.v += clamp(stop - o.v, -70 * dt, 55 * dt); if (!stop) o.t -= dt; o.prog += o.v * dt; o.lat += clamp(this.lane(o.prog) - o.lat, -16 * dt, 16 * dt); const y = this.floor(o.prog, o.lat); o.y = Math.max(y, o.y - 9 * dt); q = this.seat(o.prog, o.lat, o.y + UP); if (o.t > RIDE_T && this.easy(o.prog) && (o.t > RIDE_T + 1.5 || this.most(o.prog, 45) > 42) || o.t > RIDE_T + 5) { c.ride.done = true; } }
+    else if (o.k === 'pigeon') q = this.fly(c, o, dt);
     else { const b = this.things.find(b => b.id === o.id); if (b) { o.prog = b.prog; o.lat = b.lat; o.y = b.y; o.v = b.v; } q = this.seat(o.prog, o.lat, o.y + .3); const now = this.rank.indexOf(c), need = Math.min(3, this.rank.filter(x => !x.done).length - 1); if (o.t > 1.5 && now - o.pos >= need && this.easy(o.prog - 6) || o.t > 3.1 && this.easy(o.prog - 6) || o.t > 6 || !b) c.ride.done = true; }
     const f = basis(q.t, q.u), p = add(q.p, q.u, .62), k = o.from ? sat(o.t / .3) : 1; let P = p, Q = f; if (k < 1) { const e = k * k * (3 - 2 * k), a = o.from.q, s = a.x * f.x + a.y * f.y + a.z * f.z + a.w * f.w < 0 ? -1 : 1; P = V(lerp(o.from.p.x + q.t.x * o.v * o.t, p.x, e), lerp(o.from.p.y, p.y, e) + Math.sin(k * Math.PI) * 1.2, lerp(o.from.p.z + q.t.z * o.v * o.t, p.z, e)); Q = { x: lerp(a.x, f.x * s, e), y: lerp(a.y, f.y * s, e), z: lerp(a.z, f.z * s, e), w: lerp(a.w, f.w * s, e) }; const l = Math.hypot(Q.x, Q.y, Q.z, Q.w) || 1; Q = { x: Q.x / l, y: Q.y / l, z: Q.z / l, w: Q.w / l }; }
-    const B = c.body; B.setTranslation(P, true); B.setRotation(Q, true); B.setLinvel(mul(q.t, o.v), true); B.setAngvel(V(), true); c.read(); c.speed = o.v; c.ground = 4; c.air = 0; c.flip = 0; c.steer = lerp(c.steer, 0, .1); c.slipA = 0; c.boost = 0; c.surf = 'wood'; for (const w of c.wheels) { w.x = lerp(w.x, 0, .1); w.on = false; } this.set(c, o.prog); c.lat = o.lat; c.w_ = this.w.track.W[c.idx]; if (o.done) { if (o.k === 'train') this.emit('off', c.id, 'ride'); else this.emit('spit', o.id, c.id); }
+    const B = c.body; B.setTranslation(P, true); B.setRotation(Q, true); B.setLinvel(mul(q.t, o.v), true); B.setAngvel(V(), true); c.read(); c.speed = o.v; c.ground = 4; c.air = 0; c.flip = 0; c.steer = lerp(c.steer, 0, .1); c.slipA = 0; c.boost = 0; c.surf = 'wood'; for (const w of c.wheels) { w.x = lerp(w.x, 0, .1); w.on = false; } this.set(c, o.prog); if (o.k === 'pigeon') c.ground = 0; c.lat = o.lat; c.w_ = this.w.track.W[c.idx]; if (o.done) { if (o.k !== 'vacuum') this.emit('off', c.id, 'ride'); else this.emit('spit', o.id, c.id); }
+  }
+  // by air: high over the road, or as high as the ceiling lets it, and down again a little way behind the others
+  fly(c, o, dt) {
+    const T = this.w.track, gap = Math.min(this.alone(c) - 24, T.goal - 110 - o.prog), g = this.floor(o.prog, 0); if (o.t > 1 && gap < o.v * .5 || o.t > 8) o.land = true; o.v += clamp((o.land ? 44 : clamp(gap * 1.1, 70, 180)) - o.v, -120 * dt, 110 * dt); o.prog += o.v * dt; o.lat += clamp((o.land ? this.lane(o.prog) : 0) - o.lat, -9 * dt, 9 * dt);
+    let top = 10; for (const k of [0, .12, .24, .4]) { const a = T.at(o.prog + o.v * k), h = this.w.w.castRay(new this.w.R.Ray(add(a.p, a.u, 1.2), a.u), 22, true, undefined, SOLID); if (h) top = Math.min(top, h.timeOfImpact + 1.2 - 8.4); } o.room = clamp((top + 1) / 5, 0, 1); const down = o.land && this.easy(o.prog + o.v * .3), to = down ? g : Math.max(g + .8, top); o.y += clamp(to - o.y, -13 * dt, 15 * dt); o.y = Math.max(o.y, g); if (down && o.y < g + .12 || o.t > 13) o.done = true; return this.seat(o.prog, o.lat, o.y + UP);
   }
   // where the engine is: one car length and a half before the wagon
   engine(c, q) { const o = c.ride, s = c.prog + 6.9, i = this.lane(s); return this.seat(s, o.t < .6 ? lerp(c.lat, i, sat(o.t / .6)) : i, Math.max(0, this.floor(s, i)), q); }
@@ -154,7 +163,7 @@ export class Gifts {
   // ---- magnet and rubber band. With nobody to catch (or once that car got away) they give no push at all: wasted
   haul(c, dt) {
     const o = c.pull; o.t += dt; const j = this.car(o.to), T = this.w.track, end = o.to < 0 ? .85 : o.k === 'band' ? 1.25 : 2.8; o.gap = j && j.p ? j.prog - c.prog : 30; const near = j && !j.ride && !j.done; if (o.idle = !near) { if (o.t > end) { c.pull = null; this.ev.push(['slack', c.id]); } return; } if (c.remote) { if (o.t > end + .1 || o.gap < (o.k === 'band' ? 3.4 : -1)) { c.pull = null; } return; }
-    let cv = .004; for (let k = 2; k < 30; k += 4) cv = Math.max(cv, Math.abs(T.C[T.idx(c.s + k)])); const most = Math.sqrt(66 / cv), t = T.T[c.idx], v = c.speed, i = Math.sign(c.lat - j.lat) || 1; if (o.k === 'band') { const k = sat((o.t - .22) / .7), fast = Math.min(most, j.speed + 26); if (o.t > .22 && v < fast && c.ground) c.push(mul(t, (18 + 62 * k) * dt)); if (o.gap < 13 && Math.abs(c.lat - j.lat) < 2.3) c.push(mul(T.R[c.idx], i * 26 * dt)); if (o.t > end || o.gap < 3.4) { c.pull = null; c.boost = Math.max(c.boost, 1.15); c.boostK = 1.25; c.push(mul(c.f, 8)); this.ev.push(['twang', c.id]); c.events.push(['boost', 3]); } }
+    let cv = .004; for (let k = 2; k < 30; k += 4) cv = Math.max(cv, Math.abs(T.C[T.idx(c.s + k)])); const most = Math.sqrt(66 / cv), t = c.via ? c.f : T.T[c.idx], v = c.speed, i = Math.sign(c.lat - j.lat) || 1; if (o.k === 'band') { const k = sat((o.t - .22) / .7), fast = Math.min(most, j.speed + 26); if (o.t > .22 && v < fast && c.ground) c.push(mul(t, (18 + 62 * k) * dt)); if (!c.via && o.gap < 13 && Math.abs(c.lat - j.lat) < 2.3) c.push(mul(T.R[c.idx], i * 26 * dt)); if (o.t > end || o.gap < 3.4) { c.pull = null; c.boost = Math.max(c.boost, 1.15); c.boostK = 1.25; c.push(mul(c.f, 8)); this.ev.push(['twang', c.id]); c.events.push(['boost', 3]); } }
     else { if (o.gap > 5.2 && v < Math.min(most, j.speed + clamp(o.gap * .55, 7, 32)) && c.ground) c.push(mul(t, 44 * dt)); if (o.t > end || o.gap < 1) c.pull = null; }
   }
   // ---- before every step of the world
@@ -163,7 +172,7 @@ export class Gifts {
     this.aside(dt); for (const o of this.things) { o.t += dt; if (o.k === 'marbles') this.marbles(o, dt); else if (o.k === 'vacuum') this.vacuum(o, dt); else if (o.k === 'sock') this.sock(o, dt); }
     if (this.things.some(o => o.dead)) { for (const o of this.things) if (o.dead) this.drop(o); this.things = this.things.filter(o => !o.dead); }
     for (const c of w.cars) {
-      if (c.done && c.gift) c.gift = null; if (this.still && c.pull) c.pull = null; if (c.puff > 0) c.puff -= dt; if (c.bubble > 0 && (c.bubble -= dt) <= 0) { c.bubble = 0; this.ev.push(['pop', c.id]); } if (c.dusty > 0) c.dusty -= dt; if (c.held > 0) c.held -= dt; if (c.pull) this.haul(c, dt); if (c.ride && c.remote && !c.ride.by) { const o = c.ride; o.t += dt; o.lat = c.lat; o.prog = c.prog; if (o.t > RIDE_T + 7) this.leave(c); }
+      if (c.done && c.gift) c.gift = null; if (this.still && c.pull) c.pull = null; if (c.puff > 0) c.puff -= dt; if (c.bubble > 0 && (c.bubble -= dt) <= 0) { c.bubble = 0; this.ev.push(['pop', c.id]); } if (c.dusty > 0) c.dusty -= dt; if (c.held > 0) c.held -= dt; if (c.pull) this.haul(c, dt); if (c.ride && c.remote && !c.ride.by) { const o = c.ride; o.t += dt; o.lat = c.lat; o.prog = c.prog; if (o.t > RIDE_T + (o.k === 'pigeon' ? 10 : 7)) this.leave(c); }
       if (c.ride && c.ride.k === 'train' && c.p) { const e = this.engine(c, c.ride.e || (c.ride.e = {})); c.ride.plow.setNextKinematicTranslation(e.p); c.ride.plow.setNextKinematicRotation(basis(e.t, e.u)); this.shove(c.prog, c.lat, 3, 22, 1.35, 'train', -1, .5, c.id); }
       if (c.remote) { if (c.sock > 0) c.sock = Math.max(.05, c.sock - dt); if (c.sock > 0 && (c.sockT += dt) > BLIND + 1) c.sock = 0; continue; }
       if (c.hurt > 0) c.hurt -= dt; c.pace = (c.held > 0 ? .86 : 1) * (c.pull && !c.pull.idle ? 1.35 : 1); if (c.held > 0 && c.speed > 14) c.push(mul(c.f, -5 * dt)); this.grab(c);
@@ -177,7 +186,7 @@ export class Gifts {
   plan(c, dt) {
     const g = c.gift, T = this.w.track; if (!this.ready(c)) { g.w = undefined; return; } if (g.w === undefined) { g.w = .5 + this.r() * 3.5; g.age = 0; } g.age += dt; if ((g.w -= dt) > 0 && !(g.k === 'bubble' && this.things.some(o => o.to === c.id && (o.k === 'sock' || o.gap < 24)))) return; if (c.limp > 0 || c.ground < 3) return; let ok = true; const st = i => T.St[T.idx(c.s + i)];
     if (g.k === 'balloon' || g.k === 'balloon3' || g.k === 'band') { const far = g.k === 'band' ? 45 : 75; for (let i = 0; i < far; i += 5) if (Math.abs(T.C[T.idx(c.s + i)]) > (i < 40 ? .022 : .034) || ['air', 'loop', 'bowl'].includes(st(i))) ok = false; if (g.age > 14) { ok = true; for (let i = 0; i < 40; i += 5) if (Math.abs(T.C[T.idx(c.s + i)]) > .03 || ['air', 'loop', 'bowl'].includes(st(i))) ok = false; } } if (REACH[g.k] && !this.ahead(c, REACH[g.k] * .8) && (g.k !== 'sock' || g.age < 16)) ok = false; if (g.k === 'bubble' && g.age < 9) ok = false;
-    if (g.k === 'marbles') { const i = this.rank.indexOf(c), b = this.rank[i + 1]; ok = !!b && c.prog - b.prog < 32 && c.prog - b.prog > 6 || g.age > 18; if (st(0) === 'air' || st(0) === 'loop') ok = false; } if (g.k === 'train' && !this.easy(c.prog)) ok = false; if (ok && this.use(c)) g.w = g.k === 'balloon3' ? 1.6 + this.r() * 2 : 1; else g.w = .2;
+    if (g.k === 'marbles') { const i = this.rank.indexOf(c), b = this.rank[i + 1]; ok = !!b && c.prog - b.prog < 32 && c.prog - b.prog > 6 || g.age > 18; if (st(0) === 'air' || st(0) === 'loop') ok = false; } if (g.k === 'train' && !this.easy(c.prog)) ok = false; if (g.k === 'pigeon' && g.age < 18 && this.alone(c) < 60) ok = false; if (ok && this.use(c)) g.w = g.k === 'balloon3' ? 1.6 + this.r() * 2 : 1; else g.w = .2;
   }
   // where a driver would like to be: at an open present, and not among the marbles. at: the place on the racing line, now: how far off it they want to be
   lure(c, at, now) {
