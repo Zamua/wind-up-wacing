@@ -304,7 +304,7 @@ def tree_(x,y,H,R,cr,n,ms,seed,k=(6,10.5),col='prop',zb=KH-.5):
 RED,YEL,GRN=('aut0','aut1','aut2'),('ly0','ly1','aut1'),('lg0','lg1','ly1')
 TREES=[(1080,300,RED,3),(1740,290,YEL,5),(1020,540,YEL,8),(1906,632,RED,11)]
 for x,y,c,sd in TREES:      # each stands in a square of earth with an iron grid round it
-    tree_(x,y,104,7,62,1500,c,sd,(5.4,9)); bx(x-24,x+24,y-24,y+24,KH-.3,KH+.35,'grate','tile',.2); bx(x-15,x+15,y-15,y+15,KH,KH+.6,'mud','rug',.2)
+    tree_(x,y,104,7,62,1500,c,sd,(5.4,9)); bx(x-24,x+24,y-24,y+24,KH-.3,KH+.35,'grate','tile',.2,'share'); bx(x-15,x+15,y-15,y+15,KH,KH+.6,'mud','rug',.2,'share')
 def bench_(x,y,rz): 
     C,Sn=math.cos(rz),math.sin(rz); P=lambda a,b,c:(x+a*C-b*Sn,y+a*Sn+b*C,KH+c); [s.box(P(-9+q*6,0,25),(5.2,76,1.8),'timber','prop',.3,(0,0,rz)) for q in range(4)]; [s.box(P(-14-q*1.2,0,34+q*7),(1.6,76,5.4),'timber','prop',.3,(0,-.18,rz)) for q in range(3)]
     for b in(-30,30): s.box(P(6,b,12),(2.2,2.8,24.6),'iron','prop',.3,(0,0,rz)); s.box(P(-13,b,26),(2.2,2.8,52),'iron','prop',.3,(0,-.12,rz)); s.box(P(-4,b,23),(20,2.8,1.8),'iron',None,.2,(0,0,rz))
@@ -337,7 +337,7 @@ postbox(1570,136)
 def lie(k,x,y,w,rz): X,Y=np.meshgrid(np.linspace(-.5,.5,10),np.linspace(-.5,.5,10),indexing='ij'); h=w*ASQ[k][3]/ASQ[k][2]; C,Sn=math.cos(rz),math.sin(rz); o=s.sheet(x+X*w*C-Y*h*Sn,y+X*w*Sn+Y*h*C,KH+.22+.3*np.maximum(0,np.sin(X*5+1)*np.sin(Y*4)),'sq',None,'share'); uv=o.data.uv_layers.new(name='uv0'); a_=ASQ[k]; [setattr(uv.data[li],'uv',(a_[0]+(X.ravel()[o.data.loops[li].vertex_index]+.5)*a_[2],a_[1]+(Y.ravel()[o.data.loops[li].vertex_index]+.5)*a_[3])) for li in range(len(o.data.loops))]
 lie('paper',1204,380,22,.5); lie('paper',1700,560,22,-1.1)
 def strew(n,x0,x1,y0,y1,seed,m=RED,k=(1.5,2.9),z=KH,lm='share'): qz=np.random.RandomState(seed); L=[(qz.uniform(x0,x1),qz.uniform(y0,y1),z+qz.uniform(.12,.6)) for _ in range(n)]; [leaves(s,L[i::len(m)],c,k,seed*3+i,lm,.22) for i,c in enumerate(m)]
-for i,(x,y,c,_) in enumerate(TREES): qz=np.random.RandomState(i); P=[(x+a_*math.cos(t),y+a_*math.sin(t),KH+qz.uniform(.4,1.)) for a_,t in zip(np.abs(qz.normal(0,70,300))+8,qz.uniform(0,6.28,300))]; [leaves(s,P[j::3],m,(1.6,3.),i*9+j,'share',.22) for j,m in enumerate(c)]
+for i,(x,y,c,_) in enumerate(TREES): qz=np.random.RandomState(i); P=[(x+a_*math.cos(t),y+a_*math.sin(t),KH+qz.uniform(.4,1.)) for a_,t in zip(np.abs(qz.normal(0,70,300))+8,qz.uniform(0,6.28,300))]; P=[p for p in P if not(1834<p[0]<1866 and p[1]>618) and p[1]<SY-2]; [leaves(s,P[j::3],m,(1.6,3.),i*9+j,'share',.22) for j,m in enumerate(c)]
 strew(500,980,2030,92,109,7,z=0); strew(260,900,2030,-109,-92,8,YEL,z=0); strew(260,960,1980,-90,90,9,z=0); strew(300,960,2040,112,188,1,('ly1','aut1','aut0')); strew(360,900,2040,-190,-114,2,YEL); strew(200,980,1960,640,698,3); strew(120,980,1230,712,950,4,z=LZ,lm='near',m=YEL); strew(120,1380,1660,712,950,5,z=PZ,lm='near'); strew(110,1680,1960,712,950,6,z=TZ,lm='near',m=YEL); strew(50,1250,1360,712,950,12,z=CZ,lm='near')
 def puddle(x,y,a,b,seed=1,z=KH): s.add(mesh('pud',[(x,y,z+.05)]+[(x+a*math.cos(t)*(1+.16*math.sin(3*t+seed)),y+b*math.sin(t)*(1+.2*math.sin(2*t+seed)),z+.05) for t in np.linspace(0,2*np.pi,40,endpoint=False)],[(0,1+i,1+(i+1)%40) for i in range(40)],None,False),'puddle',None,'share')
 for i,(x,y,a,b,z) in enumerate(((1330,540,24,11,KH),(1522,400,16,22,KH),(1050,-98,46,7,0),(1500,99,50,7,0),(1240,40,30,14,0),(1650,-96,40,8,0))): puddle(x,y,a,b,i,z)
@@ -373,5 +373,5 @@ for q_ in range(2):
     for b in range(15): c=s.P[0]+s.T[0]*(q_*1.3)+s.R[0]*((b-7)*17/15); (q_+b)%2 and s.box((c[0],c[1],KH+.07),(1.25,17/15*.96,.06),'chalk',None,0,lm='share')
 for k,x,y in(('can',1690,110-8),('can',1260,-104),('cork',1400,652),('cork',1560,560),('can',1820,320),('crayon',1716,642),('ball',1886,640),('duck',1240,500),('marble',1770,650),('marble',1776,646),('can',1210,672)): s.prop(k,x,y,KH if abs(y)>RY else 0,x*.1)
 s.meta['lamps']=[[x,KH+208,-y] for x,y in LAMPS]
-dome(s,"day",SUN,"#a9c4e6"); s.dome.location=(1470/8.,380/8.,0); s.meta.update(title="Button Street East",walls=[X0+8,X1,Y0,Y1,700],dome=8.,far=3600,haze=[.93,.72,.52,.00036])
+dome(s,"day",SUN,"#a9c4e6"); s.dome.location=(1470/8.,380/8.,0); s.meta.update(title="Button Street East",walls=[X0+8,X1,Y0,Y1,700],dome=8.,far=3600,near=.3,haze=[.93,.72,.52,.00036])
 if __name__=='__main__': main(s,(1420,300,20),nearsize=int(os.environ.get('NEAR',4096)),floorsize=int(os.environ.get('FLOOR',2048)),farsize=int(os.environ.get('FAR',2048)))
