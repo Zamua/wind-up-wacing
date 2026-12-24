@@ -35,7 +35,7 @@ ss=lambda t:(lambda u:u*u*(3-2*u))(np.clip(t,0,1))
 GX,GYM=930,108.; DIP=-8.
 def dip(x,y): return DIP*ss((26-np.abs(x-GX))/12)*ss((y-66)/28)
 X,Y=np.meshgrid(np.linspace(896,964,35),np.linspace(60,RY+1.5,27),indexing='ij'); s.sheet(X,Y,dip(X,Y),'asphalt','tile','floor')
-flat(X0,896,-RY,RY,0,'asphalt','floor','tile',4); flat(964,X1,-RY,RY,0,'asphalt','floor','tile',10); flat(896,964,-RY,60,0,'asphalt','floor','tile',4)
+flat(X0,896,-RY,RY,0,'asphalt','floor','tile',4); flat(964,2043,-RY,RY,0,'asphalt','floor','tile',10); flat(896,964,-RY,60,0,'asphalt','floor','tile',4)
 RAMP=((1120,1180),(1800,1860))      # where the kerb comes down to the road: the crossing in front of the gate, and a drive for deliveries
 def kerbs(sg,x0,x1,holes):
     f=lambda a,b:tuple(sorted((sg*a,sg*b))); u=x0
@@ -43,7 +43,7 @@ def kerbs(sg,x0,x1,holes):
         if a>u: bx(u,a,*f(RY-.5,RY+4.5),-9 if sg>0 and u<950 else 0,KH+.24,'kerb','prop',.8); flat(u,a,*f(RY+4,PV),KH,'slabs','floor','tile',6)
         if k==1:
             X,Y=np.meshgrid(np.linspace(a,b,7),np.linspace(sg*(RY-1),sg*(RY+24),10),indexing='ij'); t=(np.abs(Y)-RY+1)/25.; s.sheet(X,Y,.03+(KH-.03)*t*t*(3-2*t),'drive','tile','floor'); flat(a,b,*f(RY+24,PV),KH,'slabs','floor','tile',4)
-            for e,x in((-1,a),(1,b)): s.box((x+e*1.4,sg*(RY+13),KH/2-.02),(3.6,17,KH+.2),'kerb','prop',.6)
+            for e,x in((-1,a),(1,b)): s.box((x+e*1.4,sg*(RY+14.6),KH/2-.02),(3.6,21,KH+.2),'kerb','prop',.6); y0_,y1_=f(RY-.5,RY+4.5); x_=x-e*13; o=s.add(mesh('low',[(x,y0_,-1),(x_,y0_,-1),(x_,y1_,-1),(x,y1_,-1),(x,y0_,KH+.2),(x_,y0_,.25),(x_,y1_,.25),(x,y1_,KH+.2)],[g[::-e] for g in((0,1,5,4),(1,2,6,5),(2,3,7,6),(4,5,6,7))],None,False),'kerb','prop')
         u=b
 kerbs(1,884,X1,[(GX-17,GX+17,2),(*RAMP[0],1),(*RAMP[1],1)]); kerbs(-1,884,X1,[(*RAMP[0],1)])
 # the gully: the gutter dips down to a black mouth in the kerb. Behind the plane three units inside the storm drain begins
@@ -54,36 +54,41 @@ bx(GX-13,GX+13,RY-1,RY+44,DIP-3,DIP-.02,'black','tile',0); bx(GX-13.2,GX+13.2,RY
 flat(884,960,PV,SY,KH,'slabs','floor','tile',8); WS=(1262,1340,636,684)
 for a,b,c,d in((960,X1,PV,WS[2]),(960,WS[0],WS[2],WS[3]),(WS[1],X1,WS[2],WS[3]),(960,X1,WS[3],SY+4)): flat(a,b,c,d,KH,'plaza','floor','tile',10)
 flat(X0,X1,GY,-PV,KH,'slabs','floor','tile',6)
-def grooves(P,d,w=.55,hw=.86):      # two wheel tracks pressed into something soft; d how deep
+def grooves(P,d,w=.68,hw=.86):      # two wheel tracks pressed into something soft; d how deep
     P=np.array(P,float); Q=[]
     for a,b in zip(P,P[1:]): n=max(2,int(np.linalg.norm(b-a)/.4)); Q+=[a+(b-a)*i/n for i in range(n)]
     Q=np.array(Q); T=np.gradient(Q,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True); N=np.stack([-T[:,1],T[:,0]],1); from scipy.spatial import cKDTree; K=cKDTree(np.r_[Q+N*hw,Q-N*hw])
-    return lambda X,Y:(lambda q:-d*np.exp(-(q/w)**4)+d*.55*np.exp(-((q-w*1.75)/(w*.55))**2))(K.query(np.stack([X.ravel(),Y.ravel()],1))[0].reshape(X.shape))
+    return lambda X,Y:(lambda q:-d*np.exp(-(q/w)**4)+d*.32*np.exp(-((q-w*1.9)/(w*.95))**2))(K.query(np.stack([X.ravel(),Y.ravel()],1))[0].reshape(X.shape))
 gx,gy=np.meshgrid(np.linspace(WS[0],WS[1],196),np.linspace(WS[2],WS[3],121),indexing='ij'); qs=np.random.RandomState(4); lump=sum(a*np.sin(gx*k1+p1)*np.sin(gy*k2+p2) for a,k1,k2,p1,p2 in((.10,.21,.17,1,2),(.06,.43,.51,3,.4),(.03,1.1,.9,0,1))); edge=ss(np.minimum(np.minimum(gx-WS[0],WS[1]-gx),np.minimum(gy-WS[2],WS[3]-gy))/3.)
-s.sheet(gx,gy,KH-.35*edge+edge*(lump+grooves([(1270,630),(1278,646),(1292,664),(1301,690)],.16)(gx,gy)+grooves([(1306,690),(1312,668),(1326,650),(1338,632)],.62)(gx,gy)),'wetsand','rug','near')
+s.sheet(gx,gy,KH-.35*edge+edge*(lump+grooves([(1270,630),(1278,646),(1292,664),(1301,690)],.16)(gx,gy)+grooves([(1306,690),(1312,668),(1326,650),(1338,632)],.5)(gx,gy)),'wetsand','rug','near')
 FAR=2600
 def frame_(x0,x1,y0,y1,z,m,n=6): flat(x0,x1,y0,y1,z,m,'far',None,n)
 # outside: the road in both directions, Chestnut Road, the lawns
 frame_(880-FAR,680,-RY,RY,0,'asphalt'); frame_(680,X0,-2400,2400,0,'asphalt',8); [flat(X0,885,*q_,0,'asphalt','floor',None,2) for q_ in((RY,SY),(GY,-RY))]; frame_(X1,X1+FAR,-RY,RY,0,'asphalt'); frame_(X1,X1+FAR,RY,PV,KH,'slabs'); frame_(X1,X1+FAR,-PV,-RY,KH,'slabs')
 for sg in(1,-1):
     f=lambda a,b:tuple(sorted((sg*a,sg*b))); frame_(880-FAR,600,*f(RY+4,PV),KH,'slabs'); frame_(600,680,*f(RY,2300),KH,'slabs'); frame_(880-FAR,600,*f(PV,2300),KH,'lawn',8); bx(880-FAR,680,*f(RY-.5,RY+4.5),0,KH+.24,'kerb',None,0,'far'); bx(X1,X1+FAR,*f(RY-.5,RY+4.5),0,KH+.24,'kerb',None,0,'far'); bx(677,682,*f(RY,2300),0,KH+.24,'kerb',None,0,'far')
-frame_(884,960,SY,2300,KH,'slabs'); frame_(960,X1+FAR,962,2300,KH,'lawn',8); frame_(X1,X1+FAR,PV,962,KH,'lawn'); bx(880,885,RY,2300,0,KH+.24,'kerb',None,0,'far'); bx(880,885,-2300,-RY,0,KH+.24,'kerb',None,0,'far'); bx(880,885,RY-.5,SY,0,KH+.24,'kerb','prop',.8); bx(880,885,GY,-RY,0,KH+.24,'kerb','prop',.8)
+frame_(884,960,SY,2300,KH,'slabs'); frame_(960,X1+FAR,962,2300,KH,'lawn',8); frame_(X1,X1+FAR,PV,962,KH,'lawn'); bx(880,885,SY,2300,0,KH+.24,'kerb',None,0,'far'); bx(880,885,-2300,GY,0,KH+.24,'kerb',None,0,'far'); flat(1960,X1,684,964,KH-.02,'slabs','far',None,4); bx(880,885,RY-.5,SY,0,KH+.24,'kerb','prop',.8); bx(880,885,GY,-RY,0,KH+.24,'kerb','prop',.8)
 def line_(x,y,a,b,lm='share',m='winf'): s.box((x,y,.03),(a,b,.12),m,None,0,lm=lm)
 for x in range(980,2030,130): (x<1100 or x>1200) and line_(x+20,0,64,5)
 for x in [*range(-1500,600,130),*range(2130,3600,130)]: line_(x,0,64,5,'far')
 for y in range(-2015,2000,130): abs(y)>200 and line_(780,y,5,64,'far')
 for i in range(8): line_(1150,-92+i*26,52,13); line_(697+i*24,150,13,48,'far'); line_(697+i*24,-150,13,48,'far')
 # nobody drives out on the east side: a grid of iron bars lies across the road, a big wheel rolls over it, a small one drops in
-for x in np.arange(2046,2071,4.4): s.box((x,0,.25),(1.5,2*RY-4,.7),'grate',None,.1); 
-flat(2042,2074,-RY+2,RY-2,.06,'black','share',None); solid(2042,2076,-RY,RY,0,80); solid(2050,2076,-GY and -240,-RY,0,120); solid(2060,2076,RY,240,0,120)
+for x in np.arange(2046,2071,4.4): s.box((x,0,.1),(1.5,2*RY-1,.8),'grate','tile',.1)
+bx(2043,X1,-RY,RY,-3.2,-2.6,'black','tile',0); [bx(x-.4,x+.4,-RY,RY,-2.7,-.02,'kerb','tile',0) for x in(2042.7,X1-.4)]; solid(X1-1,X1+6,-RY,RY,0,80); solid(2050,2076,-240,-RY,0,120); solid(2060,2076,RY,240,0,120)
+def closed(x,y0,y1):      # red and white boards across a pavement
+    for y in(y0+9,y1-9): bx(x-9,x+9,y-2,y+2,KH,KH+3,'drK','prop',.4); bx(x-1.2,x+1.2,y-1.6,y+1.6,KH+2,KH+38,'drK','prop',.3)
+    for z,h in((KH+3.4,9),(KH+26,11)):
+        n=max(2,round((y1-y0)/13)); [bx(x-2.6,x-1.2,y0+(y1-y0)*i/n,y0+(y1-y0)*(i+1)/n,z,z+h,('awnR','awnW')[i%2],'prop',0) for i in range(n)]
+closed(2049,-PV+2,-RY-8); closed(2058,RY+8,PV+18)
 # ---------------------------------------------------------------- the wall of the park, its hedge and the gate
 def leafbox(x0,x1,y0,y1,z0,z1,seed,per=30,k=(3.2,5.4)):
     bx(x0+3,x1-3,y0+3,y1-3,z0,z1-3,'hedg','prop',3,'far'); q=np.random.RandomState(seed); a,b,h=x1-x0,y1-y0,z1-z0; n=int((a*h*2+b*h*2+a*b)/per); P=[]; w=np.array([b*h,b*h,a*h,a*h,a*b]); w=w/w.sum()
     for _ in range(n): u,v,c=q.uniform(x0,x1),q.uniform(y0,y1),q.uniform(z0,z1); g=q.choice(5,p=w); P.append(((x0,x1,u,u,u)[g],(v,v,y0,y1,v)[g],z1 if g==4 else c))
     leaves(s,P[::2],'hedg2',k,seed*5,'far'); leaves(s,P[1::2],'hedg',k,seed*5+1,'far')
 for a,b in((X0,1114),(1186,X1)):
-    bx(a,b,GY-9,GY,KH-4,KH+37,'bkA','prop',0); bx(a,b,GY-11,GY+2,KH+37,KH+41,'step','prop',1.); [bx(x-7,x+7,GY-10,GY+2.6,KH-1,KH+37,'bkA','prop',.4) for x in np.arange(a+40,b-20,180)]; leafbox(a,b,GY-26,GY-2,KH+38,KH+104,int(a)%97)
-solid(X0,1120,GY-44,GY,0,150); solid(1180,X1,GY-44,GY,0,150); solid(1120,1180,GY-44,GY+1,KH-4,KH,'tile')
+    bx(a,b,GY-9,GY,KH-4,KH+37,'bkA','prop',0); bx(a,b,GY-11,GY+2,KH+37,KH+41,'step','prop',1.); [bx(x-7,x+7,GY-10,GY+2.6,KH-1,KH+37,'bkA','prop',.4) for x in np.arange(a+40,b-20,180)]; leafbox(a+(14 if a>1150 else 0),b-(14 if a<1150 else 0),GY-26,GY-4,KH+42,KH+104,int(a)%97)
+solid(X0,1120,GY-44,GY,0,150); solid(1180,X1,GY-44,GY,0,150); flat(1120,1180,GY-44,GY,KH,'slabs','floor','tile',4)
 for e in(1,-1): x=1150+e*36; bx(x-7,x+7,GY-11,GY+3,KH-2,KH+92,'bkA','prop',.5); bx(x-9,x+9,GY-13,GY+5,KH+66,KH+71,'step',None,1.)
 a=np.linspace(0,math.pi,17); AR=[(1150+36*math.cos(t),KH+92+18*math.sin(t)) for t in a]
 s.tube([(x,GY-4,z) for x,z in AR],7.,'bkA',res=8); s.tube([(x,GY+4,z+1) for x,z in AR],1.2,'iron')
@@ -92,7 +97,7 @@ for e in(1,-1):      # the two wings of the gate stand open against the piers
     for q in range(8): z=KH+3; s.cyl((1150+e*29.4,GY-8-q*3.7,KH+36),.7,66,'iron','Z',None,8,.1); ball(s,(1150+e*29.4,GY-8-q*3.7,KH+70.4),1.3,'brass',n=8)
     for z in(12,40,64): s.box((1150+e*29.4,GY-21,KH+z),(1.2,29,2),'iron',None,.2)
     solid(*sorted((1150+e*28.4,1150+e*30.4)),GY-36,GY-6,KH,KH+68)
-pich('street',(1086,GY+1.4,KH+24),54,math.pi/2,m='sqg',back='steelw')
+pich('street',(1064,GY+1.4,KH+24),54,math.pi/2,m='sqg',back='steelw')
 # ---------------------------------------------------------------- the shops
 def wallN(x0,x1,z0,z1,m,y=SY,lm='near'): return s.add(mesh('w',[(x0,y,z0),(x1,y,z0),(x1,y,z1),(x0,y,z1)],[(0,1,2,3)],None,False),m,None,lm) if x1-x0>.01 and z1-z0>.01 else None
 def win(x,z,w,h,y=SY,cur=None,lm='near',f=-1,sill=True):
@@ -188,7 +193,7 @@ def planks(p0,p1,w,z0,z1,n=6,m='timber',t=1.4,j=1.2):      # boards laid as a wa
     for i in range(n): c=(p0+p1)/2+N_*((i+.5)/n-.5)*w; s.box((c[0],c[1],(z0+z1)/2-t/2+(i%2)*.06),(math.hypot(L,z1-z0)+(i%3)*j,w/n-.25,t),m,'wood',.2,(0,-k,rz))
 def over(x,y,zh,zl,w,a=40,b=74):      # over the low wall between two roofs, up on boards and down on a sheet of tin. x: the outside of that wall, zh and zl the two roofs
     t_=zh+PAR+2.3; planks((x+8.4+a,y),(x+8.4,y),w,zh-.15,t_+.02,j=0); planks((x+8.4,y),(x-3,y),w,t_,t_,6,j=0); u=np.linspace(0,1,15); n=61; X,Y=np.meshgrid(x-3-b*u,np.linspace(y-w/2,y+w/2,n),indexing='ij'); Z=(t_+.1)+(zl+.25-t_-.1)*(.5*u+.5*ss(u))[:,None]*np.ones(n); s.sheet(X[:,::-1],Y[:,::-1],Z,None,'steel','phys',.6); s.sheet(X[:,::-1],Y[:,::-1],Z+.32*np.sin((Y-y)*2*math.pi/3.75),'tin',None,'near',.5)
-    for f_ in(.34,.7): i=int(f_*14); s.box((x-3-b*u[i],y,(zl+Z[i,0]-.6)/2),(4,w-6,Z[i,0]-.6-zl),'timber',None,.3)
+    for f_ in(.34,.7): i=int(f_*14); zt=np.interp(u[i]+2.4/b,u,Z[:,0])-.5; s.box((x-3-b*u[i],y,(zl+zt)/2),(4,w-6,zt-zl),'timber','prop',.3)
 over(1670,850,TZ,PZ,32); over(1370,790,PZ,CZ,30,40,60); over(1238,868,CZ,LZ,28,40,60)
 bx(1868,1942,SY-3,SY+9,TZ-1.4,TZ+.05,'timber','wood',.3)      # where the lift arrives
 for x in(1874,1936): s.tube([(x,SY+40,TZ),(x,SY+40,TZ+44),(x,SY+30,TZ+54),(x,SY-14,TZ+54)],1.9,'drY',False,None,8); s.tube([(x,SY+40,TZ+30),(x,SY+14,TZ+54)],1.1,'drY',res=6); solid(x-2,x+2,SY+38,SY+42,TZ,TZ+46); bx(x-10,x+10,SY+34,SY+56,TZ,TZ+5,'concr','prop',.6)
@@ -240,7 +245,7 @@ q_=np.array(IB[0])+d*L*.60; bx(q_[0]-9,q_[0]+9,q_[1]-9,q_[1]+9,LZ,LZ+8.4,'timber
 o=s.lathe((1170,752,LZ),[(0,0),(13,0),(15,14),(14,14),(12.4,1.5)],'wickr','prop',22); [ball(s,(1170+a_,752+b_,LZ+13),6.4,m,(1.1,1,.7),n=14) for a_,b_,m in((-4,2,'awnW'),(5,-2,'sidA'),(1,5,'sockr'))]
 # ---------------------------------------------------------------- the cinema at the east end
 QX=2000.; solid(QX,QX+80,232,660,0,372); wq=lambda y0,y1,z0,z1,m,x=QX,lm='near':s.add(mesh('w',[(x,y0,z0),(x,y1,z0),(x,y1,z1),(x,y0,z1)],[(3,2,1,0)],None,False),m,None,lm); wq(232,660,KH,372,'stuc'); bx(QX+.5,QX+300,232.4,659.6,0,371,'stuc',None,0,'far'); bx(QX-4,QX+6,226,666,366,378,'drR',None,1.)
-for y in(250,316,564,630): bx(QX-6,QX+1,y-9,y+9,KH,340,'trim',None,1.); s.cyl((QX-3.6,y,340),9,5,'brass','X',None,28,.6)
+for y in(250,316,564,630): bx(QX-6,QX+1,y-9,y+9,KH,340,'trim','prop',1.); s.cyl((QX-3.6,y,340),9,5,'brass','X',None,28,.6)
 for i in range(5): bx(QX-2-i*1.3,QX+1,440-70+i*12,440+70-i*12,300-i*0,340+i*9,('trim','drR')[i%2],None,.6)
 bx(QX-2,QX+1,334,546,KH,134,'drR',None,0); [bx(QX-3.6,QX+1,y-19,y+19,KH+2,KH+112,'brass' if 0 else 'drK',None,.6) for y in(354,398,482,526)]; [bx(QX-4.4,QX,y-14,y+14,KH+30,KH+104,'glassd',None,0) for y in(354,398,482,526)]; [s.cyl((QX-6.6,y+(12 if i%2==0 else -12),KH+52),1.2,22,'brass','Z',None,12,.4) for i,y in enumerate((354,398,482,526))]
 bx(QX-34,QX,425,455,KH,KH+34,'drR','prop',1.); bx(QX-32,QX,427,453,KH+34,KH+88,'glassd',None,0); bx(QX-36,QX,423,457,KH+88,KH+96,'brass','prop',1.); [bx(QX-35,QX-33,y-1,y+1,KH+34,KH+88,'brass',None,.2) for y in(425,455)]; solid(QX-34,QX,425,455,KH,KH+96)
@@ -284,7 +289,7 @@ for x,m in zip(PSX,('awnR','awnG')):      # parasols between the tables
     ball(s,(x,650,KH+135),2.4,'brass',n=12)
 FL=[(1410+120*t,650,KH+101-44*t*(1-t)) for t in np.linspace(0,1,17)]; s.tube(FL,.3,'awnW',res=5); [thin(s,[(p[0]-3.4,650,p[2]),(p[0]+3.4,650,p[2]-0),(p[0],650,p[2]-9)],('awnR','mumY','awnB','awnG')[i%4],.25) for i,p in enumerate(FL[1:-1])]
 def present_(x,y,z,a_,m,m2,rz): s.box((x,y,z+a_/2),(a_,a_*.9,a_),m,'prop',.3,(0,0,rz)); s.box((x,y,z+a_/2),(a_*.16,a_*.92,a_*1.02),m2,None,0,(0,0,rz)); s.box((x,y,z+a_/2),(a_*1.02,a_*.16,a_*1.02),m2,None,0,(0,0,rz)); [ball(s,(x+math.cos(rz+e)*a_*.18,y+math.sin(rz+e)*a_*.18,z+a_*1.08),a_*.13,m2,(1.4,.8,.7),n=10) for e in(0,math.pi)]
-present_(1512,656,KH,15,'awnB','mumY',.3); present_(1500,670,KH,11,'awnR','awnW',1.1); present_(1524,672,KH,9,'awnG','mumY',.7)
+present_(1505,657,KH,15,'awnB','mumY',.3); present_(1492,671,KH,11,'awnR','awnW',1.1); present_(1524,672,KH,9,'awnG','mumY',.7)
 # the edge of a pizza nobody wanted, under a chair at the far end
 CRU=(1630,652); s.tube([(CRU[0]+7*math.cos(t),CRU[1]+7*math.sin(t),KH+.9) for t in np.linspace(.2,1.9,9)],[.6,1.,1.15,1.2,1.2,1.2,1.1,.9,.5],'coir',res=9) if False else None      # drawn in the page, one can take it along
 # ---------------------------------------------------------------- what else stands about
@@ -292,7 +297,7 @@ def lamppost(x,y): s.lathe((x,y,KH),[(0,0),(9,0),(9,4),(6,8),(5,30),(3.4,34),(2.
 LAMPS=[(1000,130),(1300,130),(1600,130),(1900,130),(1250,-130),(1560,-130),(1870,-130),(1190,560),(1700,470)]
 for x,y in LAMPS: lamppost(x,y)
 pich('wanted',(1300,130-4.7,KH+40),17,S_); pich('wanted',(1190,560-4.7,KH+42),17,S_); pich('sock',(1000,130-4.7,KH+42),15,S_); pich('clean',(1900,130-4.9,KH+60),19,S_,back='steelw'); pich('clean',(1600,130-4.9,KH+60),19,S_,back='steelw')
-def tree_(x,y,H,R,cr,n,ms,seed,k=(6,10.5),col='prop',zb=KH-.5):
+def tree_(x,y,H,R,cr,n,ms,seed,k=(6,10.5),col='prop',zb=KH-.5,cut=None):
     q=np.random.RandomState(seed); a=np.linspace(0,2*np.pi,20 if col else 9,endpoint=False); P=[]; zc=zb+H+cr*.36
     for z in (np.r_[np.linspace(0,8,5),np.linspace(14,H,9)] if col else np.linspace(0,H,4)): w=R*(1-.55*z/H)+R*.8*math.exp(-z/4.); P.append([(x+w*(1+.10*math.sin(5*t+z*.05))*math.cos(t)+math.sin(z*.03+seed)*1.5,y+w*(1+.10*math.sin(5*t+z*.05))*math.sin(t),z+zb) for t in a])
     v,f=grid(np.array(P),True); s.add(mesh('trunk',v,[g[::-1] for g in f],None,True),'barkt',col,'near' if col else 'far')
@@ -300,11 +305,11 @@ def tree_(x,y,H,R,cr,n,ms,seed,k=(6,10.5),col='prop',zb=KH-.5):
     for j,m in enumerate(ms):
         c=[]
         for _ in range(n//len(ms)): d=q.normal(0,1,3); d/=np.linalg.norm(d); w=q.uniform(.35,1)**.45; c.append((x+d[0]*w*cr*1.25,y+d[1]*w*cr*1.25,zc+d[2]*w*cr*.8+3*math.sin(d[0]*7)))
-        leaves(s,c,m,k,seed*7+j,'far')
+        leaves(s,[p for p in c if not(cut and cut(p))],m,k,seed*7+j,'far')
 RED,YEL,GRN=('aut0','aut1','aut2'),('ly0','ly1','aut1'),('lg0','lg1','ly1')
 TREES=[(1080,300,RED,3),(1740,290,YEL,5),(1020,540,YEL,8),(1912,590,RED,11)]
 for x,y,c,sd in TREES:      # each stands in a square of earth with an iron grid round it
-    tree_(x,y,104,7,62 if sd<11 else 48,1500 if sd<11 else 1000,c,sd,(5.4,9)); bx(x-24,x+24,y-24,y+24,KH-.3,KH+.35,'grate','tile',.2,'share'); bx(x-15,x+15,y-15,y+15,KH,KH+.6,'mud','rug',.2,'share')
+    tree_(x,y,104,7,62 if sd<11 else 48,1500 if sd<11 else 1000,c,sd,(5.4,9),cut=lambda p:p[0]>1926 and p[1]<564 and 128<p[2]<206); bx(x-24,x+24,y-24,y+24,KH-.3,KH+.35,'grate','tile',.2,'share'); bx(x-15,x+15,y-15,y+15,KH,KH+.6,'mud','rug',.2,'share')
 def bench_(x,y,rz): 
     C,Sn=math.cos(rz),math.sin(rz); P=lambda a,b,c:(x+a*C-b*Sn,y+a*Sn+b*C,KH+c); [s.box(P(-9+q*6,0,25),(5.2,76,1.8),'timber','prop',.3,(0,0,rz)) for q in range(4)]; [s.box(P(-14-q*1.2,0,34+q*7),(1.6,76,5.4),'timber','prop',.3,(0,-.18,rz)) for q in range(3)]
     for b in(-30,30): s.box(P(6,b,12),(2.2,2.8,24.6),'iron','prop',.3,(0,0,rz)); s.box(P(-13,b,26),(2.2,2.8,52),'iron','prop',.3,(0,-.12,rz)); s.box(P(-4,b,23),(20,2.8,1.8),'iron',None,.2,(0,0,rz))
@@ -337,7 +342,7 @@ postbox(1570,136)
 def lie(k,x,y,w,rz): X,Y=np.meshgrid(np.linspace(-.5,.5,10),np.linspace(-.5,.5,10),indexing='ij'); h=w*ASQ[k][3]/ASQ[k][2]; C,Sn=math.cos(rz),math.sin(rz); o=s.sheet(x+X*w*C-Y*h*Sn,y+X*w*Sn+Y*h*C,KH+.22+.3*np.maximum(0,np.sin(X*5+1)*np.sin(Y*4)),'sq',None,'share'); uv=o.data.uv_layers.new(name='uv0'); a_=ASQ[k]; [setattr(uv.data[li],'uv',(a_[0]+(X.ravel()[o.data.loops[li].vertex_index]+.5)*a_[2],a_[1]+(Y.ravel()[o.data.loops[li].vertex_index]+.5)*a_[3])) for li in range(len(o.data.loops))]
 lie('paper',1204,380,22,.5); lie('paper',1700,560,22,-1.1)
 def strew(n,x0,x1,y0,y1,seed,m=RED,k=(1.5,2.9),z=KH,lm='share'): qz=np.random.RandomState(seed); L=[(qz.uniform(x0,x1),qz.uniform(y0,y1),z+qz.uniform(.12,.6)) for _ in range(n)]; [leaves(s,L[i::len(m)],c,k,seed*3+i,lm,.22) for i,c in enumerate(m)]
-for i,(x,y,c,_) in enumerate(TREES): qz=np.random.RandomState(i); P=[(x+a_*math.cos(t),y+a_*math.sin(t),KH+qz.uniform(.4,1.)) for a_,t in zip(np.abs(qz.normal(0,70,300))+8,qz.uniform(0,6.28,300))]; P=[p for p in P if not(1834<p[0]<1866 and p[1]>618) and p[1]<SY-2]; [leaves(s,P[j::3],m,(1.6,3.),i*9+j,'share',.22) for j,m in enumerate(c)]
+for i,(x,y,c,_) in enumerate(TREES): qz=np.random.RandomState(i); P=[(x+a_*math.cos(t),y+a_*math.sin(t),KH+qz.uniform(.4,1.)) for a_,t in zip(np.abs(qz.normal(0,70,300))+8,qz.uniform(0,6.28,300))]; P=[p for p in P if not(1834<p[0]<1866 and p[1]>618) and p[1]<SY-2 and p[0]<1992]; [leaves(s,P[j::3],m,(1.6,3.),i*9+j,'share',.22) for j,m in enumerate(c)]
 strew(500,980,2030,92,109,7,z=0); strew(260,900,2030,-109,-92,8,YEL,z=0); strew(260,960,1980,-90,90,9,z=0); strew(300,960,2040,112,188,1,('ly1','aut1','aut0')); strew(360,900,2040,-190,-114,2,YEL); strew(200,980,1960,640,698,3); strew(120,980,1230,712,950,4,z=LZ,lm='near',m=YEL); strew(120,1380,1660,712,950,5,z=PZ,lm='near'); strew(110,1680,1960,712,950,6,z=TZ,lm='near',m=YEL); strew(50,1250,1360,712,950,12,z=CZ,lm='near')
 def puddle(x,y,a,b,seed=1,z=KH): s.add(mesh('pud',[(x,y,z+.05)]+[(x+a*math.cos(t)*(1+.16*math.sin(3*t+seed)),y+b*math.sin(t)*(1+.2*math.sin(2*t+seed)),z+.05) for t in np.linspace(0,2*np.pi,40,endpoint=False)],[(0,1+i,1+(i+1)%40) for i in range(40)],None,False),'puddle',None,'share')
 for i,(x,y,a,b,z) in enumerate(((1330,540,24,11,KH),(1522,400,16,22,KH),(1050,-98,46,7,0),(1500,99,50,7,0),(1240,40,30,14,0),(1650,-96,40,8,0))): puddle(x,y,a,b,i,z)
@@ -359,10 +364,10 @@ def row(x0,y0,n,step,seed,dy=0,dx=1):      # roofs further off
     for i in range(n): x,y=(x0+i*step+q.uniform(-30,30),y0+q.uniform(-30,30)) if dx else (x0+q.uniform(-30,30),y0+i*step+q.uniform(-30,30)); w,d,h,rs=q.uniform(240,320),q.uniform(220,300),q.uniform(180,250),q.uniform(90,140); m=('sidA','sidB','sidD','sidE','bkA','bkS','stuc')[q.randint(7)]; s.box((x,y,h/2),(w,d,h),m,None,0,lm='far'); s.add(mesh('fr',[(x-w/2-14,y-d/2-14,h-12),(x+w/2+14,y-d/2-14,h-12),(x+w/2+14,y,h+rs),(x-w/2-14,y,h+rs),(x-w/2-14,y+d/2+14,h-12),(x+w/2+14,y+d/2+14,h-12)],[(0,1,2,3),(3,2,5,4)],None,False),('rfA','rfB','rfC','rfD')[q.randint(4)],None,'far'); [s.add(mesh('gb',[(x+e*w/2,y-d/2,h),(x+e*w/2,y+d/2,h),(x+e*w/2,y,h+rs-10)],[(0,1,2) if e>0 else (2,1,0)],None,False),m,None,'far') for e in(1,-1)]; [s.box((x+u_*w,y-d/2-1,h*z_),(46,3,46),'glassd',None,0,lm='far') for u_ in(-.28,.28) for z_ in(.36,.76)]
 row(1080,1330,6,390,3); row(-700,1240,4,430,7); row(1300,1760,4,460,9); row(2520,520,3,430,11); row(-900,-1300,4,430,5)
 qf=np.random.RandomState(8)
-FT=[(560,300),(-210,300),(210,640),(-640,300),(540,-300),(210,-290),(-210,-300),(-640,-310),(1000,1120),(1500,1120),(2050,1100),(2350,330),(2620,300),(2350,-280),(2700,-300),(3000,260)]
+FT=[(560,300),(-210,300),(210,640),(-640,300),(540,-300),(210,-290),(-210,-300),(-640,-310),(1000,1120),(1500,1120),(2050,1100),(2470,330),(2620,300),(2350,-280),(2700,-300),(3000,260)]
 PK=[(980,-330),(1310,-300),(1480,-420),(1700,-310),(1950,-330),(2120,-520),(1080,-620),(1330,-760),(1830,-700),(1600,-900),(2000,-980),(1100,-1040),(1420,-1200),(1760,-1240),(2300,-820),(2260,-1200)]      # the trees of the park, over the hedge
 for x,y in FT+PK: tree_(x,y,150*qf.uniform(.85,1.2),9,95*qf.uniform(.9,1.15),540,(RED,YEL,GRN)[qf.randint(3)],qf.randint(99),(13,22),None,KH)
-frame_(884,X1+FAR,-2300,GY-44,KH,'lawn',10); frame_(X0,1120,GY-44,GY-9,KH,'lawn',3); frame_(1180,X1+FAR,GY-44,GY-9,KH,'lawn',3); s.cyl((1640,-560,KH+.4),150,.6,'puddle','Z',None,40,0,lm='far'); strip(s,[(1150,-250),(1160,-340),(1230,-460),(1380,-600),(1400,-800),(1300,-1000)],46,'slabs',KH+.3,'far')
+frame_(884,X1+FAR,-2300,GY-44,KH,'lawn',10); frame_(X0,1120,GY-44,GY-9,KH,'lawn',3); frame_(1180,X1+FAR,GY-44,GY-9,KH,'lawn',3); s.cyl((1640,-560,KH+.4),150,.6,'puddle','Z',None,40,0,lm='far'); strip(s,[(1150,-238),(1160,-340),(1230,-460),(1380,-600),(1400,-800),(1300,-1000)],46,'slabs',KH+.3,'far')
 s.lathe((-1700,620,0),[(6,0),(6,520),(0,520)],'drY',None,4,'far'); s.box((-1640,620,520),(420,12,14),'drY',None,0,lm='far')      # the crane of the building site, a long way west
 # ---------------------------------------------------------------- the race against the shiny cars: under the three tables, past the laundromat, round the fountain
 Z=KH+.05

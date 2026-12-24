@@ -33,7 +33,7 @@ export class Square extends Place {
     this.lock({ id: 'cellar', at: P(1028, 672, 6), from: P(1028, 694, 6.6), item: 'candle', toy: 'octopus', near: 17, up: 14, home: [[1060, -600], [1110, -430], [1130, -250], ...home.slice(2)], open: ACT.cellar, was: () => { X.eyes.m.visible = false; } });
     const c = P(1980, 273, 9, H + .5), a = P(1935.6, 372, 193.2, PI); sits(this.lock({ id: 'cage', at: P(1952, 274, 6), from: c, item: 'key', toy: 'dachs', near: 18, up: 24, home: [[1880, -262], [1760, -236], ...home], open: ACT.cage, was: () => { X.cage.m.rotation.y = 1.5; X.shut.m.position.set(1962, 7.0, -258); X.shut.m.rotation.set(1.5, .6, 0); X.shut.light(); } }), c);
     sits(this.ape = this.lock({ id: 'sign', at: P(1950, 380, 187.2), from: a, item: 'umbrella', toy: 'ape', near: 26, see: 420, tall: 400, up: 18, home: [[1946, -404], [1944, -431]], open: ACT.sign }), a);
-    this.poster('beetle', P(1695.0, 470, 46), PI, 11); this.poster('plane', P(948, 697.4, 40), -H, 13); this.poster('penguin', P(1040, -195.6, 21), H, 10); this.poster('frog', P(1985, 681.6, 42), -H, 13);
+    this.poster('beetle', P(1695.0, 470, 46), PI, 11); this.poster('plane', P(948, 697.4, 40), -H, 13); this.poster('penguin', P(1020, -195.6, 21), H, 10); this.poster('frog', P(1985, 681.6, 42), -H, 13);
   }
   // the ape from the roof over the cinema's doors waits by the letter until you go over the edge, and then it wants to come too
   along(dt) {
