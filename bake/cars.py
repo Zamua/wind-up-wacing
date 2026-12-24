@@ -1,5 +1,5 @@
-# The eight toys. Exports merged low-ish poly bodies per material, one wheel per car, and a wind-up key.
-import sys; sys.path.insert(0,'/home/user/race')
+# The eight toys (car.py makes a car, this file says what is different about each). Exports merged low-ish poly bodies per material, one wheel per car, and a wind-up key.
+import sys; sys.path.append('/home/user/race')
 from car import *
 import json,struct
 T=dict(rally=False,toy=True,driver=False,dirt=0,flare=.09,wr=.37)
@@ -10,7 +10,7 @@ CARS={
  'picnic':dict(ws=(.70,.12),wh=(-1.62,-1.84),roof=1.40,wing='none',spokes=10,flare=.05),
  'dozer':dict(ws=(.70,.18),wh=(-.42,-.58),roof=1.50,zb=.33,zn=.86,zc=.98,zr=.98,wr=.45,flare=.13,wing='none',blind=True,spokes=6,nose=1.95),
  'sundae':dict(nose=1.86,tail=-1.86,ws=(1.52,1.18),wh=(-1.74,-1.82),roof=1.96,rw=.68,zn=.80,zc=.90,wing='none',blind=True,spokes=5,flare=.05),
- 'zip':dict(nose=2.22,tail=-1.95,zb=.16,zn=.50,zc=.74,zr=.86,w=.88,ws=(.78,-.10),wh=(-.70,-1.40),roof=1.10,rw=.50,flare=.10,wr=.36,wing='big',spokes=5,pop=True),
+ 'zip':dict(nose=2.22,tail=-1.95,zb=.16,zn=.50,zc=.84,zr=.86,w=.88,ws=(.78,-.10),wh=(-.70,-1.40),roof=1.10,rw=.50,flare=.10,wr=.36,wing='big',spokes=5,pop=True),
  'nickel':dict(ws=(.66,.10),wh=(-.86,-1.22),roof=1.40,wing='none',spokes=8,flare=.045),
 }
 def extras(k,B,S):
