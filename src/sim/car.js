@@ -26,7 +26,7 @@ export class Car {
   push(v) { this.body.applyImpulse(mul(v, this.m), true); }
   release(pop) { if (this.level > 0) { const k = this.level; this.boost = [0, .55, 1.0, 1.55][k] * this.h.wind; this.boostK = [0, .8, 1, 1.15][k]; this.push(mul(this.f, [0, 4, 6, 8][k])); this.events.push(['boost', k]); } this.wind = this.level = 0; }
   step(dt) {
-    this.read(); if (this.slick > 0) this.slick -= dt; if (this.sticky > 0) this.sticky -= dt; if (this.calm > 0) this.calm -= dt; const { R, world, m, f, u, r, p } = this, inp = this.limp > 0 ? { steer: 0, gas: 0, brake: .25, drift: false } : this.input; if (this.limp > 0) this.limp -= dt;
+    this.read(); if (this.slick > 0) this.slick -= dt; if (this.sticky > 0) this.sticky -= dt; if (this.calm > 0) this.calm -= dt; const { R, world, m, f, u, r, p } = this, inp = this.limp > 0 ? { steer: 0, gas: 0, brake: .25, drift: false } : this.runup > 0 && this.input.brake > 0 ? { steer: this.input.steer * .3, gas: 1, brake: 0, drift: false } : this.input; if (this.limp > 0) this.limp -= dt; if (this.runup > 0) this.runup -= dt;
     // ---- wheels: four rays
     const q0 = .30, reach = q0 + this.wr + .20; let nG = 0, nx = 0, ny = 0, nz = 0, wet = 0; const down = mul(u, -1), K = 92 * m / this.h.soft, C = 5.2 * m;
     for (let i = 0; i < 4; i++) {

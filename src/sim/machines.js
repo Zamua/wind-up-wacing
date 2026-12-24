@@ -87,6 +87,7 @@ class Arcade extends Machine {
   tick(dt, t) {
     const M = this.M, Q = this.puckAt(t); this.move(this.puck, Q.p, null, dt); this.mal.forEach((m, e) => this.move(m, this.mallet(e, t), null, dt)); this.once('s', Q.n, () => this.say('puck', Q.p, 1)); if (Q.bank !== null) this.once('b', Q.n + (Q.u > Q.bank ? .5 : 0), () => Q.u > Q.bank && this.say('puck', Q.p, .6));
     this.cars(o => { if (Math.abs(o.p.y - M.hz) < 2.4 && Math.abs(o.p.x - Q.p.x) < 7 && Math.abs(o.p.z - Q.p.z) < 7) { const k = knock(o, V(Q.p.x, o.p.y, Q.p.z), this.puck.v, PR, dt, { max: 30, e: .85, up: .1 }); if (k > 5) this.say('puck', Q.p, 1); } });
+    { const T = this.w.track; this.cars(o => { if (o.idx >= 0 && T.St[o.idx] === 'skee' && T.P[o.idx].y > 7.6 && o.input.gas > .3 && o.speed > -4 && o.speed < 32 && o.ground >= 2 && dot(o.f, T.T[o.idx]) > .7) o.push(mul(T.T[o.idx], 30 * dt)); }); }   // whoever stopped halfway up still gets through the ring
     this.claw(dt, t); this.bt = t;
   }
   // The claw follows the cars and not the clock: it wants the next one that comes through the ring. Each player's own machine decides whether his own car was caught; when somebody else's car goes up, the claw is wherever that car is

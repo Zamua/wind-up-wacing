@@ -1,7 +1,8 @@
 // A cup, a single race or an evening with friends. One player (the host, or you alone) decides; everybody applies the same messages.
 import { Session, slotsOf, PIECES } from './session.js'; import { loadRoom, dropRoom } from './load.js'; import { net } from './net.js'; import { save, keep } from './save.js'; import { music, sfx, A } from './audio.js'; import { input } from './input.js';
 export const ROOMS = { living: { name: 'Living room', champs: ['biscuit', 'nickel'], laps: 3 }, kitchen: { name: 'Kitchen', champs: ['picnic', 'sundae'], laps: 3 }, bedroom: { name: 'Bedroom', champs: ['dozer', 'zip'], laps: 3 }, bathroom: { name: 'Bathroom', champs: ['midnight'], laps: 3 },
-  bowling: { name: 'Bowling alley', champs: ['zip'], laps: 3, out: true } };   // out: not in the house, these make up the other cup
+  bowling: { name: 'Bowling alley', champs: ['zip'], laps: 3, out: true },
+  arcade: { name: 'Pizza arcade', champs: ['sundae'], laps: 3, out: true } };   // out: not in the house
 export const TOUR = Object.keys(ROOMS).filter(r => !ROOMS[r].out), OUT = Object.keys(ROOMS).filter(r => ROOMS[r].out), isOut = set => set.cup && set.rooms[0] === OUT[0], KINDS = ['captain', 'biscuit', 'midnight', 'picnic', 'dozer', 'sundae', 'zip', 'nickel'], NAMES = { captain: 'Captain', biscuit: 'Biscuit', midnight: 'Midnight', picnic: 'Picnic', dozer: 'Dozer', sundae: 'Sundae', zip: 'Zip', nickel: 'Nickel', gold: 'Goldie' };
 export const PTS = [10, 8, 6, 5, 4, 3, 2, 1], TOYS = Object.keys(PIECES), SKILL = [.86, .955, 1.03], INTRO = 4.6;
 const pick = (L, n) => { L = [...L]; const o = []; while (n-- > 0 && L.length) o.push(L.splice(Math.floor(Math.random() * L.length), 1)[0]); return o; };
