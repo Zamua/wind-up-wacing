@@ -2,10 +2,10 @@
 // Online every machine drives its own car and says what that car did; whoever is host decides the rest: who holds the timer, when it rings, how much paint counts, who has won.
 import { V, add, clamp, sat, rng } from './math.js'; import { DT } from './world.js';
 export const VS = {   // c: the middle of the field, h: half its size, pace: how fast cars get, hit: how hard a bump sends you off, time: the longest a round lasts
-  sumo: { room: 'ptable', name: 'Last car on the table', say: 'Shove the others off the table. The last one up there wins.', c: [-31, 39.1, 18], h: [47, 28], pace: .60, hit: .62, time: 100, late: [32, 70, 2.6] },
-  potato: { room: 'ptown', name: 'Hot potato', say: 'Whoever has the egg timer when it rings is out. Touch another car to pass it on.', c: [8, .1, 24], h: [68, 49.4], pace: .66, hit: .22, time: 1e9, fuse: [11, 18] },
-  paint: { room: 'ppaint', name: 'Paint the paper', say: 'Your wheels are full of paint. Most of the paper in your color wins.', c: [8, .1, 24], h: [62, 44], pace: .70, hit: .5, time: 60 },
-  bowl: { room: 'pbowl', name: 'Car bowling', say: 'Push your ball, let it go, and race it down the lane. Most pins after three throws wins.', c: [0, 0, 0], h: [60, 60], pace: .97, hit: .2, time: 1e9, throws: 3 },   // its rules are in bowl.js
+  sumo: { room: 'ptable', name: 'Last car on the table', c: [-31, 39.1, 18], h: [47, 28], pace: .60, hit: .62, time: 100, late: [32, 70, 2.6] },
+  potato: { room: 'ptown', name: 'Hot potato', c: [8, .1, 24], h: [68, 49.4], pace: .66, hit: .22, time: 1e9, fuse: [11, 18] },
+  paint: { room: 'ppaint', name: 'Paint the paper', c: [8, .1, 24], h: [62, 44], pace: .70, hit: .5, time: 60 },
+  bowl: { room: 'pbowl', name: 'Car bowling', c: [0, 0, 0], h: [60, 60], pace: .97, hit: .2, time: 1e9, throws: 3 },   // its rules are in bowl.js
 };
 export const PAINTS = ['#d8281f', '#1f7fd0', '#f2b21c', '#1fa05a', '#8a4bd0', '#ee6a1f', '#e8559a', '#17a2a8'];
 const WHO = { captain: 0, midnight: 1, dozer: 2, picnic: 3, nickel: 4, zip: 5, sundae: 6, biscuit: 7 };

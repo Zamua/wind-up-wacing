@@ -1,0 +1,19 @@
+// the few words that are left on the screens: Settings (with a garage code and without, the picture of the keys only without a touch screen), the map of a free run, the loading screen and the title of a party game, the hints of the first race. INS=84,34 for an iPhone Duo, ONLY=set,free,party,race
+const [R, B] = (process.env.INS || '0,0').split(',').map(Number), ONLY = (process.env.ONLY || 'set,free,party,race').split(',');
+export default async ({ open, log }) => {
+  let bad = 0; const ok = (n, a, x = '') => { if (!a) bad++; log(a ? 'ok ' : 'NOT', n, x); }, start = async (n, s) => { const p = await open(n, { vol: 0, ...s }); await p.addStyleTag({ content: (R || B ? `:root{--r:${R}px!important;--b:${B}px!important}` : '') + '.scr,.scr *{animation:none!important;transition:none!important}' }); await p.scr('home'); await p.evaluate(() => __sh.freeze(true)); return p; }, text = (p, q) => p.evaluate(q => document.querySelector(q)?.innerText ?? null, q);
+  if (ONLY.includes('set')) for (const [n, s] of [['new', {}], ['code', { races: 4, best: { living: 31.2 } }]]) {
+    const p = await start('Robin', s); if (n === 'code') await p.evaluate(() => { __sh.cloud.status = { ...__sh.cloud.status, code: 'WXYZ-2345-WXYZ-2345' }; }); await p.click('#mSet'); await p.shot('set_' + n); const t = await text(p, '#set'), touch = await p.evaluate(() => __sh.input.touch);
+    ok(`Settings, ${n}`, t.includes(n === 'code' ? 'Use this code on your other device. Keep it private.' : 'Finish a race to get your code')); ok('  the keys ' + (touch ? 'stay away from a phone' : 'are there'), !!await p.evaluate(() => !!document.querySelector('.kbs')) === !touch); await p.context().close();
+  }
+  if (ONLY.includes('free')) { const p = await start('Fee', { races: 4 }); await p.click('#mRace'); await p.click('#mFree'); await p.scr('tours'); await p.waitForTimeout(500); await p.shot('free'); await p.context().close(); }
+  if (ONLY.includes('party')) {
+    const p = await start('Pia', { races: 2, seen: { start: 1 } }); await p.click('#mNet'); await p.click('[data-mode=party]'); await p.click('[data-g=potato]'); await p.waitForTimeout(700); ok('loading a party game: only its name', await p.evaluate(() => [document.querySelector('#load h1').textContent, document.querySelector('#load p').textContent].join('|')) === 'Hot potato|'); await p.shot('load');
+    await p.till(() => { const S = __sh.sess; __sh.step(1 / 30, 2); return S && S.P && S.phase === 'count'; }); await p.evaluate(() => __sh.step(1 / 60, 20)); await p.waitForTimeout(500); ok('its title before the start', (await text(p, '.vs-card')) === 'Hot potato', await text(p, '.vs-card')); await p.shot('title'); await p.context().close();
+  }
+  if (ONLY.includes('race')) for (const gas of ['self', 'thumb']) {
+    const p = await start('Gus', { races: 0, gas }); await p.evaluate(() => { __sh.app.single('living'); }); await p.till(() => { const S = __sh.sess; if (S && !S.qd) { S.qd = S.draw; S.draw = () => { }; } __sh.step(1 / 30, 4); return __sh.sess && __sh.sess.phase === 'race'; }); await p.evaluate(() => { const S = __sh.sess; __sh.step(1 / 60, 10); S.draw = S.qd; __sh.step(1 / 60); }); await p.waitForTimeout(400); const t = await text(p, '#subT'), touch = await p.evaluate(() => __sh.input.touch); if (touch) ok('the first hint, gas ' + gas, t === (gas === 'self' ? 'Drift through turns' : 'Hold Gas to drive. Drift through turns'), t); await p.shot('hint_' + gas);
+    await p.evaluate(() => { const M = __sh.app.match; M.sess.say('wind'); __sh.step(1 / 60, 3); }); await p.waitForTimeout(300); ok('the hint of the spring', (await text(p, '#subT')) === 'Let go to boost', await text(p, '#subT')); await p.shot('spring_' + gas); await p.context().close();
+  }
+  log(bad ? bad + ' NOT RIGHT' : 'all right'); if (bad) process.exitCode = 1;
+};
