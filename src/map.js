@@ -1,8 +1,8 @@
 // The fold-out map: four tours side by side on cut paper, a road of masking tape through sixteen photos. It is where you choose a tour, a single place, a free run, and (in a lobby) what everybody races.
-import { save, keep } from './save.js'; import { ROOMS } from './rooms.js'; import { NAMES, champOf } from './match.js'; import { TOURS, stops, built, ready, done, isOpen, roomOpen, before, placeName, current, news } from './tours.js'; import { at } from './load.js'; import { sfx } from './audio.js'; import { fmt } from './ui.js';
+import { save, keep } from './save.js'; import { ROOMS } from './rooms.js'; import { NAMES, champOf } from './match.js'; import { TOURS, stops, built, ready, done, isOpen, roomOpen, before, placeName, current, news } from './tours.js'; import { at } from './load.js'; import { sfx } from './audio.js'; import { fmt } from './ui.js'; import { MODES } from './modes.js';
 const img = n => at(`img/${n}.webp`), $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], TILT = [-2.6, 1.8, -1.2, 2.4, 1.4, -2, 2.6, -1.6], wait = ms => new Promise(r => setTimeout(r, ms));
 export const howMany = n => ['no races', 'one race', 'two races', 'three races', 'four races'][n] || n + ' races', nth = n => n + (['', 'st', 'nd', 'rd'][n] || 'th');
-export const pictures = () => { for (const n of ['tour_map', 'tour_road', 'tour_cover', 'tour_rose']) { const i = new Image(); i.src = img(n); } };   // fetched while the title is on, so the map is there at once
+export const pictures = () => { for (const n of ['tour_map', 'tour_road', 'tour_cover', 'tour_rose', 'pick_tours', 'room_living', 'room_kitchen', ...MODES.map(o => o.pic).filter(Boolean)]) { const i = new Image(); i.src = img(n); } };   // fetched while the title is on, so the next pages are there at once
 const HEAD = { tour: 'Tours', one: 'Where to?', free: 'Free run', pick: 'Where do you race?' };
 // kind: tour, one (single race), free, pick (the host chooses for a lobby). o.back, o.got: { t, place, better } right after a tour, o.now: what the lobby has chosen, o.choose(set)
 export function mapScreen(ui, kind, o = {}) {
@@ -22,7 +22,7 @@ export function mapScreen(ui, kind, o = {}) {
   const el = ui.screen('tours', `<div class="col g6 mp"><div class="row g16"><button class="btn sm back" id="bk">Back</button><h2>${HEAD[kind]}</h2><span class="sp"></span>${kind === 'tour' || kind === 'one' ? `<span class="dark row g10"><span class="small">Drivers</span>${ui.seg('sk', [[0, 'Drowsy'], [1, 'Awake'], [2, 'Wide awake']], save.skill ?? 1)}</span>` : `<span class="small">${all ? 'Everything is open when friends are over.' : 'Just you, the place and your best lap.'}</span>`}</div><div class="fr"><div class="sheet" style="background-image:url(${img('tour_map')})">${TOURS.map(panel).join('')}</div></div></div>`, 'dim mid');
   ui.segOn('sk', v => { save.skill = +v; keep(); });
   const tour = id => { const t = TOURS.find(t => t.id === id); if (all) o.choose({ cup: true, tour: t.id, rooms: built(t) }); else ui.app.cup(t.id); };
-  ui.on({ '#bk': () => o.back ? o.back() : ui.home(), '.go': (b, e) => { e.stopPropagation(); tour(b.dataset.t); }, '.pan.tap': p => { sfx('ui'); tour(p.dataset.p); }, 'button.ph': b => all ? o.choose({ cup: false, tour: undefined, rooms: [b.dataset.r] }) : kind === 'one' ? ui.app.single(b.dataset.r) : ui.app.free(b.dataset.r) });
+  ui.on({ '#bk': () => o.back ? o.back() : ui.races(), '.go': (b, e) => { e.stopPropagation(); tour(b.dataset.t); }, '.pan.tap': p => { sfx('ui'); tour(p.dataset.p); }, 'button.ph': b => all ? o.choose({ cup: false, tour: undefined, rooms: [b.dataset.r] }) : kind === 'one' ? ui.app.single(b.dataset.r) : ui.app.free(b.dataset.r) });
   if (fresh.length || o.got) show(ui, el, fresh, o.got);
   return el;
 }

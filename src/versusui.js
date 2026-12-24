@@ -28,11 +28,10 @@ export const hud = {
 };
 export function loading(sp) { const g = VS[sp.vs.game], L = $('#load'); $('h1', L).textContent = g.name; $('p', L).textContent = g.say; const p = $('.pic', L); p.style.backgroundImage = `url(${img('room_' + g.room)})`; p.style.opacity = 1; }
 // ---- alone, against the computer drivers
-const first = s => { const b = $(s); if (b && document.body.classList.contains('keys')) b.focus(); };   // with keys or a gamepad: start on the button most people want
 export function menu(app) {
   const ui = app.ui, go = game => app.start({ mode: 'party', game, rooms: [], need: NEED, skill: save.skill ?? 1, cars: 8 }).start();
   ui.screen('vsm', `<div class="col g16" style="width:min(1000px,100%)"><div class="row g16"><button class="btn sm back" id="bk">Back</button><h2 style="font-size:36px">Party games</h2><span class="sp"></span><span class="dark row g10"><span class="small">Drivers</span>${ui.seg('sk', [[0, 'Drowsy'], [1, 'Awake'], [2, 'Wide awake']], save.skill ?? 1)}</span></div><div class="vs-pick">${ORDER.map((k, i) => `<button data-g="${k}" style="--a:${[-1, .7, -.5][i]}deg"><img src="${img('room_' + VS[k].room)}" alt=""><h3>${VS[k].name}</h3><p>${VS[k].say}</p></button>`).join('')}</div><div class="row g16"><button class="btn red" id="all" style="--a:-.6deg">All three, in turn</button><span class="small" style="font-size:16px">Win a round and one of your candles is lit. Three candles win the party.</span></div></div>`, 'dim mid');
-  ui.segOn('sk', v => { save.skill = +v; keep(); }); ui.on({ '#bk': () => ui.home(), '.vs-pick button': b => go(b.dataset.g), '#all': () => go('') }); first('#all');
+  ui.segOn('sk', v => { save.skill = +v; keep(); }); ui.on({ '#bk': () => ui.together(), '.vs-pick button': b => go(b.dataset.g), '#all': () => go('') }); ui.first('#all');
 }
 // ---- between two rounds
 export function board(m, r) {
@@ -41,5 +40,5 @@ export function board(m, r) {
     <div class="col g10" style="align-items:flex-end">${m.auth && !r.last ? `<div class="card col g6" style="--a:0deg;padding:10px 14px"><span class="small">Next game</span>${ui.seg('gm', [['', 'In turn'], ['sumo', 'Table'], ['potato', 'Potato'], ['paint', 'Paint']], m.set.game || '')}</div>` : ''}${m.auth ? `<button class="btn red" id="nx">${r.last ? m.online ? 'Back to the lobby' : 'Another party' : 'Next round'}</button>${m.online && !r.last ? '<button class="btn sm" id="lb">Back to the lobby</button>' : ''}` : `<span class="tape">${r.last ? 'The host opens the lobby again' : 'The next round starts in a moment'}</span>`}<button class="btn sm back" id="out">${m.online ? 'Leave' : 'Menu'}</button></div></div>`, 'dimr');
   setTimeout(() => { if (ui.cur === 'vsb' && w) vsfx('light'); }, 650); if (r.last) { music('menu'); if (S && w) S.confetti(S.cars[w.i]); }
   if (m.auth && !r.last) ui.segOn('gm', v => { m.cast(['set', { ...m.set, game: v }]); m.autoT = Math.max(m.autoT, 7); });
-  ui.on({ '#nx': b => { b.disabled = true; if (r.last && !m.online) ui.app.again(); else m.forward(); }, '#lb': () => { m.toLobby = true; m.forward(); }, '#out': () => ui.app.leave() }); first('#nx');
+  ui.on({ '#nx': b => { b.disabled = true; if (r.last && !m.online) ui.app.again(); else m.forward(); }, '#lb': () => { m.toLobby = true; m.forward(); }, '#out': () => ui.app.leave() }); ui.first('#nx');
 }
