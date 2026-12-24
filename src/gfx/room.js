@@ -23,6 +23,7 @@ vec3 skyAt(vec3 p){ vec3 d=normalize(p-uEye), sd=-uMoon; float az=atan(d.z,d.x),
  c+=vec3(1.5,.62,.20)*exp(-m*5.5)*.8+vec3(2.2,1.2,.5)*exp(-m*20.); c=mix(c,vec3(9.,5.4,2.5),smoothstep(.052,.046,m));
  vec3 hz=hor*1.02+vec3(.9,.36,.10)*exp(-m*4.)*.7; vec4 a=town(az,el,15.,.17,3.); c=mix(c,mix(hz,vec3(.20,.14,.26),.42)+a.y*vec3(.9,.55,.22)*.35,a.x); a=town(az,el,8.5,.115,11.); c=mix(c,mix(hz,vec3(.10,.08,.17),.70)+a.y*vec3(1.2,.72,.28)*.6,a.x); c=mix(c,hz,smoothstep(.012,-.03,el)); return c*1.05; }\n`;
 const SKIES = { yard: YARDSKY.replace('HZ', '.30+.17'), park: YARDSKY.replace('HZ', '.04+.11'), field: YARDSKY.replace('HZ', '-.05+.17'), dawn: DAWNSKY, street: STREETSKY };
+const HL = Array.from({ length: 6 }, () => new T.Vector3());
 export class RoomView {
   constructor(core, J, buf, tex, mats) {   // J.off: a place that is one of several lies somewhere else in the world than in its own file (gfx/way.js)
     this.core = core; this.J = J; this.buf = buf; this.K = mats; const g = this.g = new T.Group(), M = J.meta, [ox, oz] = this.off = J.off || [0, 0]; this.mine = []; this.geos = []; this.wear = []; core.scene.add(g); g.position.set(ox, 0, oz); core.lm = { r: J.lmr, p: J.lmp }; this.fire = !!M.fire; this.tex = tex; if (M.panos) this.envs = M.panos.map((p, i) => ({ t: tex['env' + i], p: new T.Vector3(p[0], p[2], -p[1]), b: M.boxes[i] })); this.on();
@@ -46,7 +47,9 @@ export class RoomView {
   light(p, hall, out) {
     const F = this.film, hr = hall + (F ? F.x : 0), hg = hall + (F ? F.y : 0), hb = hall + (F ? F.z : 0);
     const { nx, ny, zs } = this.gr, nz = this.nz, b = this.J.bounds, [ox, oz] = this.off, fx = Math.min(nx - 1.001, Math.max(0, (p.x - ox - b[0]) / (b[1] - b[0]) * nx - .5)), fy = Math.min(ny - 1.001, Math.max(0, (oz - p.z - b[2]) / (b[3] - b[2]) * ny - .5)); let k = 0; while (k < nz - 2 && p.y > zs[k + 1]) k++; const tz = Math.min(1, Math.max(0, (p.y - zs[k]) / (zs[k + 1] - zs[k]))), ix = fx | 0, iy = fy | 0, tx = fx - ix, ty = fy - iy; for (let s = 0; s < 6; s++) out[s].set(0, 0, 0);
-    for (let c = 0; c < 8; c++) { const x = c & 1, y = c >> 1 & 1, z = c >> 2, w = (x ? tx : 1 - tx) * (y ? ty : 1 - ty) * (z ? tz : 1 - tz); if (w < 1e-4) continue; const j = ((((k + z) * ny + iy + y) * nx) + ix + x) * 18; for (let s = 0; s < 6; s++) { const o = out[s], q = j + s * 3; o.x += this.pr[q] * w; o.y += this.pr[q + 1] * w; o.z += this.pr[q + 2] * w; if (hg > .001 && this.ph) { o.x += this.ph[q] * w * hr; o.y += this.ph[q + 1] * w * hg; o.z += this.ph[q + 2] * w * hb; } } } if (this.J.meta.glow) this.under(p, out); return out;
+    const L = this.lift, on = hg > .001 && this.ph, up = on && L && hall > .001; if (up) for (const h of HL) h.set(0, 0, 0);
+    for (let c = 0; c < 8; c++) { const x = c & 1, y = c >> 1 & 1, z = c >> 2, w = (x ? tx : 1 - tx) * (y ? ty : 1 - ty) * (z ? tz : 1 - tz); if (w < 1e-4) continue; const j = ((((k + z) * ny + iy + y) * nx) + ix + x) * 18; for (let s = 0; s < 6; s++) { const o = out[s], q = j + s * 3; o.x += this.pr[q] * w; o.y += this.pr[q + 1] * w; o.z += this.pr[q + 2] * w; if (up) { const h = HL[s]; h.x += this.ph[q] * w; h.y += this.ph[q + 1] * w; h.z += this.ph[q + 2] * w; } else if (on) { o.x += this.ph[q] * w * hr; o.y += this.ph[q + 1] * w * hg; o.z += this.ph[q + 2] * w * hb; } } }
+    if (up) for (let s = 0; s < 6; s++) { const h = HL[s], k = hall * L[0] / (1 + Math.max(h.x, h.y, h.z) * L[1]); out[s].x += h.x * (k + hr - hall); out[s].y += h.y * (k + hg - hall); out[s].z += h.z * (k + hb - hall); } if (this.J.meta.glow) this.under(p, out); return out;
   }
   // the road shines on whatever drives over it
   under(p, out) {

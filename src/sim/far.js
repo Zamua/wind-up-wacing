@@ -45,15 +45,15 @@ class Museum extends Machine {
   walker(k, t) { const g = this.M.walk[k], a = Math.sin(t * TAU / g[5] + g[6] * TAU) * g[4]; return V(g[0] + g[2] * a, 0, g[1] + g[3] * a); }
   torch(t) { const c = this.M.torch; return V(c.c[0] + c.a[0] * Math.sin(t * .53 + 2.1), 0, c.c[1] + c.a[1] * Math.sin(t * .97 + .6)); }   // where the light falls
   stone(k, t) { const g = this.M.stones[k], c = mod(t + g[5] * 3.6, 3.6), e = ss(0, .45, c) - ss(1.2, 1.9, c); return { p: V(g[0] + g[3] * g[4] * e, g[1], g[2]), e, c }; }
-  dead(o, t, time, k) { if (o.limp > 0 || o.safe_ > t && o.safe_ < t + 9 || o.ride || o.hurt > 1.2) return false; o.safe_ = t + time + 2.4; o.limp = time; o.boost = 0; o.drift = 0; o.wind = o.level = 0; o.push(mul(o.v, -k)); o.events.push(['limp', 1]); return true; }
+  dead(o, t, time, why) { if (o.limp > 0 || o.safe_ > t && o.safe_ < t + 9 || o.ride || o.hurt > 1.2) return false; o.safe_ = t + time + 2.4; o.limp = o.firm = time; o.boost = 0; o.drift = 0; o.wind = o.level = 0; o.events.push(['limp', why]); return true; }
   tick(dt, t) {
     const M = this.M; this.bt = t; this.alarm = Math.max(0, this.alarm - dt); this.trip = this.trip.map(v => Math.max(0, v - dt));
     this.cars(o => {
       const q = this.was.get(o.id), jump = !q || Math.hypot(o.p.x - q.x, o.p.z - q.z) > 4; this.was.set(o.id, { x: o.p.x, z: o.p.z }); if (jump || o.p.y > 4.2) return; let hit = -1;
       M.gates.forEach((g, k) => { const a = (q.x - g[0]) * g[2] + (q.z - g[1]) * g[3], b = (o.p.x - g[0]) * g[2] + (o.p.z - g[1]) * g[3], h = o.half * .9; if (Math.abs((o.p.x - g[0]) * -g[3] + (o.p.z - g[1]) * g[2]) < g[4] && this.on(k, t) && a + h < 0 !== b + h < 0 || Math.abs(b) < h && Math.abs((o.p.x - g[0]) * -g[3] + (o.p.z - g[1]) * g[2]) < g[4] && this.on(k, t) && !this.on(k, t - dt)) hit = k; });
       M.walk.forEach((g, k) => { const p = this.walker(k, t), d = sub(p, o.p), f = dot(d, o.f), r = dot(d, o.r); if (Math.abs(f) < o.half && Math.abs(r) < 1.05) hit = 3 + k; });
-      if (hit >= 0 && this.dead(o, t, .7, .45)) { this.alarm = 2.2; this.trip[hit] = .5; this.say('alarm', o.p, 1); }
-      const c = this.torch(t); if (o.speed > 5 && Math.hypot(o.p.x - c.x, o.p.z - c.z) < M.torch.r - .6 && o.p.y < 3 && this.dead(o, t, .8, .5)) this.say('huh', V(M.torch.hand[0], M.torch.hand[1], M.torch.hand[2]), 1);
+      if (hit >= 0 && this.dead(o, t, .8, 'beam')) { this.alarm = 2.2; this.trip[hit] = .5; this.say('alarm', o.p, 1); }
+      const c = this.torch(t); if (o.speed > 5 && Math.hypot(o.p.x - c.x, o.p.z - c.z) < M.torch.r - .6 && o.p.y < 3 && this.dead(o, t, .9, 'torch')) this.say('huh', V(M.torch.hand[0], M.torch.hand[1], M.torch.hand[2]), 1);
     });
     M.stones.forEach((g, k) => { const s = this.stone(k, t); this.move(this.bodies[k], s.p, null, dt); const n = Math.floor((t + g[5] * 3.6) / 3.6); this.once('s' + k, n, () => this.say('grind', s.p, .8)); this.cars(o => { if (o.p.y < 6 && Math.abs(o.p.z - s.p.z) < 3 + 1.2 && Math.abs(o.p.x - s.p.x) < 4.4 + 1.6 && this.bodies[k].v.x * g[3] > 1) o.hurt = Math.max(o.hurt || 0, .5); }); });
   }
