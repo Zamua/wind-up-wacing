@@ -36,7 +36,7 @@ for k,(t,f,bg,fg,fn,au) in enumerate(B):
     w,h=420,560; i,d=new(w,h,bg); fn(d,w,h); d.rectangle([10,10,w-11,h-11],outline=fg,width=4); T(d,(w/2,h*.2),t,ft(f,64),fg,maxw=w-60); T(d,(w/2,h-34),au,ft('n',24,700),fg); put(f'book{k}',i.rotate(90,expand=True),1)
     i,d=new(560,72,bg); d.rectangle([14,0,20,72],fill=fg); d.rectangle([540,0,546,72],fill=fg); T(d,(250,34),t.replace('\n',' '),ft(f,40),fg,maxw=400); T(d,(496,36),au[:12],ft('n',14,700),fg,maxw=70); put(f'spine{k}',i,1)
 # ---- letter blocks: they spell things if you look for it
-for k,(ch,c) in enumerate(zip('SMALHOUR',['#c8402c','#2f6fa0','#dba32c','#4b8f58']*2)):
+for k,(ch,c) in enumerate(zip('WACINGUP',['#c8402c','#2f6fa0','#dba32c','#4b8f58']*2)):
     i,d=new(180,180,'#dcbc8c'); [d.line([(0,q),(180,q+r.uniform(-6,6))],fill='#d2b07e',width=2) for q in range(0,180,7)]; d.rounded_rectangle([12,12,168,168],16,outline=c,width=12); T(d,(90,88),ch,ft('s',104),c); put(f'blk{k}',i,1)
 # ---- tins and boxes
 def can(n,bg,fg,ac,t,sub,pic):

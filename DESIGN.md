@@ -1,4 +1,4 @@
-# SMALL HOURS (contains every spoiler)
+# WIND-UP WACING (first called Small Hours; contains every spoiler)
 Toy cars race through the house while everyone sleeps. three.js + Rapier, baked light from Blender (bpy). Up to 8 online, bots fill.
 Units: a car is 4 units long, forward +x, up +y, right +z in the game; Blender files are z-up and converted at export (x, z, -y).
 **Signature move:** every car has a wind-up key. Sliding winds the spring; let go of the slide and it fires. Holding brake during the countdown winds it for the start.

@@ -46,13 +46,13 @@ export class Car {
     // ---- the slide
     if (!this.drift && inp.drift && nG >= 2 && vf > 11 && Math.abs(inp.steer) > .25) { this.drift = Math.sign(inp.steer); this.driftT = 0; this.events.push(['slide']); }
     if (this.drift) {
-      this.driftT += dt; const sl = Math.abs(this.slipA); if (nG >= 2 && sl > .12) { const old = this.level; this.wind += dt * (0.55 + sat((sl - .12) / .4) * .75) * this.h.wind; this.level = this.wind > LEVELS[2] ? 3 : this.wind > LEVELS[1] ? 2 : this.wind > LEVELS[0] ? 1 : 0; if (this.level > old) this.events.push(['wind', this.level]); }
+      this.driftT += dt; const sl = Math.abs(this.slipA); if (nG >= 2 && sl > .12) { const old = this.level; this.wind += dt * (0.55 + sat((sl - .12) / .4) * .75) * this.h.wind * (1 - (this.offK || 0)); this.level = this.wind > LEVELS[2] ? 3 : this.wind > LEVELS[1] ? 2 : this.wind > LEVELS[0] ? 1 : 0; if (this.level > old) this.events.push(['wind', this.level]); }
       if (!inp.drift || vf < 7) { this.release(); this.drift = 0; }
     }
     const boosting = this.boost > 0; if (boosting) this.boost -= dt;
     // ---- drive and tyres
     if (nG) {
-      const S = SURF[this.wheels.reduce((a, w) => w.on ? w.surf : a, this.surf)] || SURF.wood; this.surf = this.wheels.reduce((a, w) => w.on ? w.surf : a, this.surf); const share = nG / 4, vmax = 44 * this.h.top * (1 + .07 * (this.tow || 0)) * (this.pace || 1) * (boosting ? 1 + .30 * this.boostK : 1), ff = norm(flat(f, n)), rr = norm(cross(ff, n));
+      const S = SURF[this.wheels.reduce((a, w) => w.on ? w.surf : a, this.surf)] || SURF.wood; this.surf = this.wheels.reduce((a, w) => w.on ? w.surf : a, this.surf); const share = nG / 4, vmax = 44 * this.h.top * (1 + .07 * (this.tow || 0)) * (this.pace || 1) * (boosting ? 1 + .30 * this.boostK : 1) * (1 - .6 * (this.offK || 0)), ff = norm(flat(f, n)), rr = norm(cross(ff, n));
       let a = 0; if (inp.gas > 0) a += inp.gas * (vf < vmax ? 27 * this.h.acc * (1 - Math.pow(Math.max(0, vf) / vmax, 2.2)) : -7 * (vf / vmax - 1) * 4); if (boosting) a += 24 * this.boostK * sat((vmax - vf) / 6 + .1);
       if (inp.brake > 0) a += vf > 1 ? -36 * inp.brake * Math.min(1, S.mu + .1) : vf > -12 ? -15 * inp.brake : 0; if (!inp.gas && !inp.brake) a -= clamp(vf, -1, 1) * 3.2; a -= vf * (.06 + S.drag); if (vf > vmax) a -= (vf - vmax) * 1.4; if (inp.drift && !this.drift) a -= clamp(vf, -1, 1) * 14;
       this.imp(mul(ff, a * m * share * dt), add(this.body.worldCom(), u, -.10));

@@ -16,7 +16,7 @@ export class Core {
     this.rt = new T.WebGLRenderTarget(W, H, { type: ty, samples: this.q.msaa, depthTexture: new T.DepthTexture(W, H, T.UnsignedIntType) }); this.rt.texture.minFilter = T.LinearFilter; this.rr = this.q.refl ? new T.WebGLRenderTarget(Math.round(W * this.q.refl), Math.round(H * this.q.refl), { type: ty, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }) : null; this.U.tR.value = this.rr ? this.rr.texture : null; this.bl = []; let a = W, b = H; for (let i = 0; i < this.q.bloom; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); this.bl.push(new T.WebGLRenderTarget(a, b, { type: ty, depthBuffer: false })); } this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
   }
   mat(o = {}, defs = {}) {
-    const m = new T.ShaderMaterial({ vertexShader: VS, fragmentShader: COMMON + (o.pre || '') + FS, defines: { LMR: this.lm.r.toFixed(3), LMP: this.lm.p.toFixed(4), SHN: this.q.sh + '.', ...defs }, side: o.side ?? T.FrontSide, polygonOffset: !!o.off, polygonOffsetFactor: -2 * (o.off || 0), polygonOffsetUnits: -2 * (o.off || 0) });
+    const m = new T.ShaderMaterial({ vertexShader: VS, fragmentShader: COMMON + (o.pre || '') + FS, defines: { LMR: this.lm.r.toFixed(3), LMP: this.lm.p.toFixed(4), SHN: this.q.sh + '.', ...defs }, side: o.side ?? T.FrontSide, polygonOffset: !!o.off, polygonOffsetFactor: -.1 * (o.off || 0), polygonOffsetUnits: -2 * (o.off || 0) });
     m.uniforms = { ...this.U, tA: { value: this.white }, tN: { value: this.flat }, uTint: { value: new T.Color(1, 1, 1) }, uPbr: { value: new T.Vector3(.6, 0, 0) }, uNs: { value: 1 }, uEmit: { value: 0 }, uSelf: { value: -1 }, ...(o.u || {}) }; this.mats.push(m); return m;
   }
   drop(ms) { const s = new Set(ms); this.mats = this.mats.filter(m => !s.has(m)); }

@@ -2,7 +2,7 @@
 import { V, add, sub, dot, cross, len, norm, lerp, mixv, clamp } from './math.js';
 export class Track {
   constructor(J, buf) {
-    const t = J.track; let n = this.n = t.n; const f = o => new Float32Array(buf.slice(o, o + n * 12)), v = (a, i) => V(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]), p = f(t.p), u = f(t.u); this.P = []; this.U = []; for (let i = 0; i < n; i++) { this.P.push(v(p, i)); this.U.push(norm(v(u, i))); }
+    this.name = J.name; const t = J.track; let n = this.n = t.n; const f = o => new Float32Array(buf.slice(o, o + n * 12)), v = (a, i) => V(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]), p = f(t.p), u = f(t.u); this.P = []; this.U = []; for (let i = 0; i < n; i++) { this.P.push(v(p, i)); this.U.push(norm(v(u, i))); }
     this.W = new Float32Array(buf.slice(t.w, t.w + n * 4)); const st = new Uint8Array(buf.slice(t.st, t.st + n)); this.St = Array.from(st, i => t.styles[i]); this.fill(); n = this.n; this.S = new Float32Array(n + 1); for (let i = 0; i < n; i++) this.S[i + 1] = this.S[i] + len(sub(this.P[(i + 1) % n], this.P[i])); this.len = this.S[n];
     this.T = this.P.map((_, i) => norm(sub(this.P[(i + 1) % n], this.P[(i + n - 1) % n]))); this.R = this.T.map((t, i) => norm(cross(t, this.U[i]))); this.U = this.U.map((u, i) => cross(this.R[i], this.T[i])); this.line();
   }

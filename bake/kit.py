@@ -145,6 +145,8 @@ class Room:
                 for sd in(1,-1):
                     i=0
                     while i<n-4: k=min(n-1,i+r.randint(16,26)); r.uniform(0,1); r.uniform(0,1); r.random(); i=k-1 if r.random()<.6 else k+r.randint(1,4)
+        for i in range(len(s.P)):     # where a slide or a cardboard road comes down on a rug it lies on top of the rug, else the rug hides its end
+            if s.over and s.St[i] in('card','cardw','plastic') and s.lies(*s.P[i][:2]): s.P[i,2]+=max(0,max(s.lies(*q[:2])+.015-q[2] for q in(s.P[i]+s.R[i]*e*(s.Wd[i]/2+.8) for e in(-1,0,1))))
         for idx in s.segs(('card','cardw')):     # corrugated cardboard with a marker road on it
             s.sweep(idx,lambda w:[(-w/2-.8,0),(w/2+.8,0),(w/2+.8,-.55),(-w/2-.8,-.55)][::1],'road','paper',uvs=[(0.02,.98),(.0,.02),(.02,.98),(0,.02)])
             for sd in(1,-1): s.sweep(idx,lambda w:[(sd*(w/2+.8)-.18,-.55),(sd*(w/2+.8)-.18,1.1),(sd*(w/2+.8)+.18,1.1),(sd*(w/2+.8)+.18,-.55)],'card','paper')
