@@ -22,10 +22,15 @@ export class WayView {
   face(p) { this.V.forEach((v, i) => { const on = this.open || i === p; v.g.visible = on; if (v.mv) v.mv.g.visible = on; if (v.gl) v.gl.m.visible = on; v.lit = i === p; }); this.sets?.forEach((q, i) => { q.g.visible = this.open || i === p; }); this.pane.forEach(m => { m.visible = !!m.on && p === this.at; }); this.V[p].on(); this.frames.sky(p); }
   // everything at once, for the one picture behind the loading screen that makes it all ready
   all(on) { this.open = on; this.face(this.at); }
-  want(k, later) { const t = this.tex[k]; if (t && !t.then) { if (!later) this.up(k); return; } if (!later && t) t.now = true; if (!t) { const p = this.tex[k] = loadPart(this.core, this.J, this.mats, k, undefined, true); p.now = !later; p.then(x => { if (this.dead || this.tex[k] !== p) return; this.tex[k] = x; if (p.now || k === this.at) this.up(k); }).catch(() => { if (this.tex[k] === p) { this.tex[k] = null; setTimeout(() => { if (!this.dead && Math.abs(k - this.at - 1) <= 1) this.want(k, !p.now); }, 1200); } }); } }
-  // one picture or shape each frame, so that nothing stutters; the place you stand in at once
-  up(k) { const x = this.tex[k]; if (!x || x.then || x.up) return; x.q ||= [...Object.values(x.t), ...Object.values(x)].filter(t => t && t.isTexture); if (k === this.at) while (!this.one(k)); else if (!this.jobs.includes(k)) this.jobs.push(k); }
-  one(k) { const x = this.tex[k]; if (!x || !x.q) return true; const t = x.q.shift(); if (t) { this.core.r.initTexture(t); return false; } if (x.shapes && !this.V[k].feed(x.shapes)) return false; x.q = null; x.up = true; this.V[k].dress(x); return true; }
+  want(k, later) { const t = this.tex[k]; if (t && !t.then) { if (!later) this.up(k); return; } if (!later && t) t.now = true; if (!t) { const p = this.tex[k] = loadPart(this.core, this.J, this.mats, k, undefined, true); p.now = !later; p.then(x => { if (this.dead || this.tex[k] !== p) return; this.tex[k] = x; if (p.now || k === this.at) this.up(k); }).catch(() => { if (this.tex[k] === p) { this.tex[k] = null; this.again(k, !p.now); } }); } }
+  // one strip of a picture or one shape each frame, so that nothing stutters; the place you stand in as fast as it goes
+  up(k) { const x = this.tex[k]; if (!x || x.then || x.up) return; x.q ||= [...Object.values(x.t), ...Object.values(x)].filter(t => t && t.isTexture); if (!this.jobs.includes(k)) this.jobs.push(k); if (k === this.at) { this.jobs.sort((a, b) => (b === k) - (a === k)); this.work(); } }
+  work() { let r = false; while (this.jobs.length && r === false) { const k = this.jobs[0]; r = this.one(k); if (r) this.jobs.shift(); if (k !== this.at) break; } }
+  one(k) {   // true: all there, false: there is more, null: it is still being unpacked
+    const x = this.tex[k]; if (!x || !x.q) return true; const t = x.q[0]; if (t) { let r = true; if (t.pour) try { r = t.pour(); } catch { this.tex[k] = null; this.again(k); return true; } else this.core.r.initTexture(t); if (r) x.q.shift(); return r === null ? null : false; }
+    if (x.shapes && !this.V[k].feed(x.shapes)) return false; x.q = null; x.up = true; this.V[k].dress(x); return true;
+  }
+  again(k, later) { setTimeout(() => { if (!this.dead && Math.abs(k - this.at - 1) <= 1) this.want(k, later); }, 1200); }
   // which place a point belongs to
   part(p) { const L = this.J.parts; for (let i = 0; i < L.length; i++) { const { bounds: b, off: [x, z] } = L[i]; if (p.x > x + b[0] - 15 && p.x < x + b[1] + 15 && p.z > z - b[3] - 15 && p.z < z - b[2] + 15) return i; } return this.at; }
   here(p) { const k = this.part(p); return k === this.at || k === this.nb; }
@@ -69,7 +74,7 @@ export class WayView {
   // everything that is a piece of one of the places, to which it belongs anyway
   mine(S) { this.V.forEach((v, i) => { S.add(v.g); if (v.mv) S.add(v.mv.g); if (v.gl) S.add(v.gl.m); if (this.sets) S.add(this.sets[i].g); }); for (const m of [...this.pane, this.veil]) S.add(m); return S; }
   movers(buf, tex, world, kit) { this.V.forEach((v, k) => v.movers(buf, this.tex[k] || { t: {} }, null, kit)); this.face(this.at); }
-  tick(t, dt, hall, lead) { if (this.jobs.length && this.one(this.jobs[0])) this.jobs.shift(); this.frames.tick(this.open || this.at === 3 || this.nb === 3); if (this.nb !== null) this.V[this.nb].tick(t, dt, hall, lead); this.V[this.at].tick(t, dt, hall, lead); }
+  tick(t, dt, hall, lead) { this.work(); this.frames.tick(this.open || this.at === 3 || this.nb === 3); if (this.nb !== null) this.V[this.nb].tick(t, dt, hall, lead); this.V[this.at].tick(t, dt, hall, lead); }
   // the loose things, one set for each place
   props(make) { this.sets = this.V.map((_, k) => make(k)); this.sets.forEach((p, k) => { p.g.visible = k === this.at; }); return { sets: this.sets, tick: (dt, hall, all) => { this.sets[this.at].tick(dt, hall, all); if (this.nb !== null) this.sets[this.nb].tick(dt, hall, all); }, dispose: () => this.sets.forEach(p => p.dispose()) }; }
   dispose() { this.dead = true; for (const m of [...this.pane, this.veil]) { this.core.scene.remove(m); m.geometry.dispose(); m.material.dispose(); } this.frames.dispose(); for (const v of this.V) { v.gl?.dispose(); v.dispose(); } dropParts(this.J, this.mats, [0, 1]); }

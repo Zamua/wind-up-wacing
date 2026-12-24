@@ -1,5 +1,5 @@
 // Fetching and unpacking, with progress.
-import * as T from 'three';
+import * as T from 'three'; import { unpack } from './unpack.js';
 const cache = new Map(); export const base = document.baseURI.replace(/[#?].*$/, '').replace(/[^/]*$/, ''), at = u => base + (__ASSETS[u] || u);   // at() is for pictures on the page (img/), what lies in data/ and tex/ comes through load() and tex()
 // Small files travel together (build.mjs, packs.mjs): __ASSETS[u] is then [file, from, length]. A file stays at hand for half a minute after the last piece was taken out of it.
 const open = new Map(), type = u => u.endsWith('.webp') ? 'image/webp' : ''; let flow = null;
@@ -21,17 +21,34 @@ const picture = async (u, mx) => {
   const k = mx / Math.max(im.width, im.height); if (k >= 1) return im; const c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return c;
 };
 // Once the graphics card has a picture, the unpacked one is let go: a room is 200 to 400 MB of them, and a phone would have to hold it twice.
-const TC = new Map(); export function tex(core, u, o = {}) {
+const TC = new Map(), suit = (t, core, o) => { t.wrapS = t.wrapT = o.clamp ? T.ClampToEdgeWrapping : T.RepeatWrapping; if (o.wrapS) t.wrapS = o.wrapS; t.colorSpace = o.srgb ? T.SRGBColorSpace : T.NoColorSpace; t.anisotropy = o.an ?? core.aniso; t.minFilter = o.nomip ? T.LinearFilter : T.LinearMipmapLinearFilter; t.generateMipmaps = !o.nomip; return t; };
+export function tex(core, u, o = {}) {
   let e = TC.get(u); if (!e) {
-    const get = () => picture(u, o.max || 9999); e = { get, size: 0 }; TC.set(u, e);
-    e.p = get().then(im => { const t = e.t = new T.Texture(im); t.wrapS = t.wrapT = o.clamp ? T.ClampToEdgeWrapping : T.RepeatWrapping; if (o.wrapS) t.wrapS = o.wrapS; t.colorSpace = o.srgb ? T.SRGBColorSpace : T.NoColorSpace; t.anisotropy = o.an ?? core.aniso; t.minFilter = o.nomip ? T.LinearFilter : T.LinearMipmapLinearFilter; t.generateMipmaps = !o.nomip; e.size = im.width * im.height * (o.nomip ? 4 : 16 / 3) / 1048576; t.onUpdate = () => { t.image = null; }; t.needsUpdate = true; if (!o.later) core.r.initTexture(t); return t; });
+    const mx = o.max || 9999, get = () => picture(u, mx), heavy = im => { e.size = im.width * im.height * (o.nomip ? 4 : 16 / 3) / 1048576; }; e = { get, size: 0 }; TC.set(u, e);
+    const whole = im => { const t = e.t = suit(new T.Texture(im), core, o); heavy(im); t.onUpdate = () => { t.image = null; }; t.needsUpdate = true; if (!o.later) core.r.initTexture(t); return t; };
+    e.p = o.later ? packed(u).then(b => b ? pourer(core, e, u, b, mx, suit(new T.Texture(), core, o), heavy) : get().then(whole)) : get().then(whole);
     e.p.catch(() => { if (TC.get(u) === e) TC.delete(u); });
-  } e.at = turn; return e.p;
+  } e.at = turn; return o.later || !e.pour ? e.p : e.p.then(pourAll);
 }
+// What is only wanted later stays packed until somebody asks for it, and then goes to the graphics card in strips. Pictures with holes in them are small and go as they always did: a canvas would spoil what lies under the holes.
+const packed = async u => { const b = await (piece(u) || fetch(at(u)).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.blob(); })), h = new Uint8Array(await b.slice(0, 32).arrayBuffer()), k = String.fromCharCode(...h.slice(12, 16)); return k === 'VP8 ' || k === 'VP8X' && !(h[20] & 16) ? b : null; };
+// t.pour(): one step. true: finished, false: there is more, null: nothing to do yet
+function pourer(core, e, u, b, mx, t, heavy) {
+  const mips = t.generateMipmaps, at = new T.Vector2(); let s = null; e.t = t; e.pour = true; e.again = () => { if (s) s.job.close(); s = null; };
+  const over = () => { e.again(); e.pour = e.again = t.pour = null; t.image = null; };
+  t.addEventListener('dispose', () => { if (t.pour) over(); });
+  t.pour = () => {
+    if (!s) s = { job: unpack(b, mx), y: 0, on: false }; const { job: j } = s, { w, h } = j; if (j.bad) { over(); if (TC.get(u) === e) TC.delete(u); throw j.bad; } if (!w) return null;
+    if (!s.on) { s.on = true; heavy(j); t.image = { width: w, height: h }; t.source.dataReady = false; t.flipY = false; t.generateMipmaps = mips; t.needsUpdate = true; core.r.initTexture(t); return false; }   // room for it, still empty
+    const d = j.take(s.y); if (!d) return null; const n = d.length / 4 / w, last = s.y + n >= h; t.generateMipmaps = last && mips; core.r.copyTextureToTexture(new T.DataTexture(d, w, n), t, null, at.set(0, s.y)); s.y += n; if (!last) return false;
+    over(); t.source.dataReady = true; t.flipY = true; t.onUpdate = () => { t.image = null; }; return true;
+  }; return t;
+}
+const pourAll = async t => { while (t.pour) if (t.pour() === null) await new Promise(ok => setTimeout(ok, 5)); return t; };
 const lose = u => { const e = TC.get(u); TC.delete(u); e.p.then(t => t.dispose(), () => { }); };
 export const weight = () => { let n = 0; for (const e of TC.values()) n += e.size; return n; };   // MB on the graphics card
 // the phone took the graphics card away while the game was in the background, and gives an empty one back
-export const refill = () => { for (const e of TC.values()) if (e.t) e.get().then(im => { e.t.image = im; e.t.needsUpdate = true; }).catch(() => { }); };
+export const refill = () => { for (const e of TC.values()) if (e.again) e.again(); else if (e.t) e.get().then(im => { e.t.image = im; e.t.needsUpdate = true; }).catch(() => { }); };
 // What only the last room needed goes before the next one comes: its light, its shapes and most of its materials (a computer keeps more of those than a phone). Otherwise the game would grow with every place one has been to, until the phone gets slow.
 let turn = 0; const own = new Map(), roomFile = (name, u, kind) => { own.set(u, name); return load(u, kind); };
 function clear(core, name, want) {
