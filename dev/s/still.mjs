@@ -1,7 +1,7 @@
 // The line and the light, with a real finger (size with a t) or real keys: the left button says Wind and shows when to let go; when somebody comes it says Stop,
 // stops the car dead and straight, and nobody who brakes is seen. Whoever drives on is seen, stands until the light is off and starts a little further back. ROOM=, ONLY=line,light
 export default async ({ open, log, W, H }) => {
-  let bad = 0; const touch = process.argv[3].endsWith('t'), ONLY = (process.env.ONLY || 'line,light').split(','), p = await open('Una', { races: 3, gas: 'thumb', seen: { start: 1, gas: 1, self: 1, use: 1 } }); await p.scr('home');
+  let bad = 0; const touch = process.argv.slice(3, 5).some(a => /^\d+x\d+t$/.test(a)), ONLY = (process.env.ONLY || 'line,light').split(','), p = await open('Una', { races: 3, gas: 'thumb', seen: { start: 1, gas: 1, self: 1, use: 1 } }); await p.scr('home');
   await p.evaluate(t => { __sh.freeze(true); __sh.input.touch = t; document.body.classList.toggle('touch', t); }, touch);
   const cd = await p.context().newCDPSession(p), F = new Map(), KEY = { '.tslide': 'Space', '.tgas': 'ArrowUp', left: 'ArrowLeft' }, ok = (b, ...a) => { if (!b) bad++; log(b ? 'ok  ' : 'BAD ', ...a); };
   const send = type => cd.send('Input.dispatchTouchEvent', { type, touchPoints: [...F.values()] });
