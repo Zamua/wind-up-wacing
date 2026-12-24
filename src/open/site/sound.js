@@ -19,6 +19,12 @@ export function nsfx(n, o = {}) {
     case 'door': nz(t, .5, 3300, .6, .34, 'bandpass', b, 1300, .02); tone(t + .42, 120, .12, .5, 'sine', b, 70); nz(t + .42, .08, 700, 1, .5, 'lowpass', b); break;
     case 'out': nz(t, .7, 5200, .7, .34, 'highpass', b, 2600, .01); nz(t, .12, 1700, 1, .3, 'bandpass', b); break;   // a flame meets water
     case 'owl': for (const [q, d, f] of [[0, .22, 392], [.42, .14, 392], [.60, .55, 370]]) { tone(t + q, f * 1.03, d, .16, 'sine', b, f * .97, .05); tone(t + q, f * 2, d, .02, 'sine', b, f * 1.9, .05); } break;
+    case 'honk': for (const [f, g] of [[233, .30], [294, .24]]) { tone(t, f, .42, g, 'sawtooth', b, f * .985, .03); tone(t, f * 2, .40, g * .25, 'triangle', b, f * 1.97, .03); } break;
+    case 'bell': for (const [q, f] of [[0, 659], [.52, 523]]) for (const [m, g, d] of [[1, .5, 1.6], [2.0, .16, 1.0], [3.01, .10, .6], [5.4, .04, .25]]) tone(t + q, f * m, d, g, 'sine', b, f * m, .003); nz(t, .02, 3200, 3, .3, 'bandpass', b); nz(t + .52, .02, 2600, 3, .3, 'bandpass', b); break;
+    case 'caw': tone(t, 760 * k, .20, .16, 'sawtooth', b, 540 * k, .02); tone(t, 1130 * k, .18, .08, 'square', b, 820 * k, .02); nz(t, .22, 1500 * k, 1.6, .7, 'bandpass', b, 950, .02); break;
+    case 'quack': tone(t, 430 * k, .16, .26, 'sawtooth', b, 260 * k, .012); tone(t, 860 * k, .13, .12, 'square', b, 540 * k, .012); nz(t, .14, 1100 * k, 2, .4, 'bandpass', b, 700, .012); break;
+    case 'squeak': tone(t, 880 * k, .20, .14, 'triangle', b, 1500 * k, .03); tone(t + .16, 1480 * k, .16, .10, 'triangle', b, 980 * k, .02); nz(t, .3, 2600, 3, .12, 'bandpass', b, 1900, .04); break;
+    case 'birds': for (let i = 0; i < 14; i++) { const q = t + i * .19 + R() * .12, f = 2300 + R() * 1700; tone(q, f, .07, .09, 'sine', b, f * (1.12 + R() * .2), .01); if (R() < .6) tone(q + .09, f * 1.15, .06, .07, 'sine', b, f * .92, .01); } break;
     case 'knock': for (const q of [0, .17]) { tone(t + q, 170, .07, .7, 'triangle', b, 110); nz(t + q, .04, 700, 1.4, .5, 'bandpass', b); } break;
     case 'flush': nz(t, 2.2, 700, .7, .8, 'bandpass', b, 240, .25); nz(t + .1, 1.7, 2600, .7, .25, 'bandpass', b, 900, .2); tone(t + 1.9, 180, .4, .18, 'sine', b, 420, .1); break;
   }

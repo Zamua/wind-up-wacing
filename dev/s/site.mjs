@@ -1,21 +1,9 @@
-// the building site and the last bus. PART=stops,scenes,all   FILM=name AT=k START='js' EACH=.4 N=40 COLS=5: a sheet of pictures of one scene or a drive, FROM: seconds before the first one
-import fs from 'fs';
-export default async ({ open, log }) => {
-  const E = process.env, parts = (E.PART || 'stops').split(','), p = await open('Robin', { races: 2, seen: {}, tale: 99, vol: 0 }), bad = [], ok = (v, m) => { log(v ? 'ok  ' : 'BAD ', m); if (!v) bad.push(m); }; await p.scr('home'); await p.evaluate(() => { __sh.freeze(true); });
-  const go = async (at, flags = {}) => { await p.evaluate(([at, f]) => { delete __sh.save.trip; __sh.app.open('site', at); window.F_ = f; }, [at, flags]); await p.till(() => __sh.app.match && !__sh.app.match.busy && __sh.app.match.bus); await p.evaluate(() => { for (const k in F_) __sh.app.match.flag(k, F_[k]); }); };
-  const run = (n, dt = 1 / 30) => p.evaluate(([n, dt]) => { const S = __sh.app.match.sess, f = S && S.draw; if (S) S.draw = () => { }; for (let i = 0; i < n && __sh.app.match; i++) __sh.step(dt, 1); if (S) S.draw = f; const M = __sh.app.match; return M ? { mode: M.mode, name: M.name, k: M.k, g: M.guard && M.guard.m } : { mode: 'gone' }; }, [n, dt]);
-  if (E.FILM) {
-    await go(+(E.AT || 1), JSON.parse(E.FLAGS || '{}')); await run(10); const film = async (name, start) => { const s = await p.evaluate(s => { const M = window.M = __sh.app.match, S = M.sess, me = window.me = S.me, A = M.constructor.ACT, P = (x, y, z = 6, yaw = 0) => ({ x, y: z, z: -y, yaw }); eval(s); return M.mode; }, start || ''); if (E.FROM) log(JSON.stringify(await run(Math.round(E.FROM * 30))));
-      const each = +(E.EACH || .4), n = +(E.N || 40), cols = +(E.COLS || 5), W = +(E.PW || 384); const u = await p.evaluate(async ([each, n, cols, W, drive]) => { const c = document.getElementById('c'), H = Math.round(W * c.height / c.width), o = document.createElement('canvas'), g = o.getContext('2d'), T = []; o.width = W * cols; o.height = H * Math.ceil(n / cols); g.font = '15px sans-serif'; const D = drive && eval(drive); for (let i = 0; i < n; i++) { const M = __sh.app.match, S = M && M.sess; if (!S) break; const f = S.draw, m = Math.max(1, Math.round(each * 30)); S.draw = () => { }; for (let k = 0; k < m; k++) { if (k === m - 1) S.draw = f; if (D) D(M, 1 / 30); __sh.step(1 / 30, 1); } const x = (i % cols) * W, y = Math.floor(i / cols) * H; g.drawImage(c, x, y, W, H); const q = S.me.v.mid; g.fillStyle = '#ff0'; g.fillText(`${(i * each).toFixed(1)} ${M.mode === 'scene' ? M.name : M.mode} k${M.k} ${M.guard.m} ${q.x | 0},${-q.z | 0},${q.y | 0} W${M.W.toFixed(1)}`, x + 5, y + 16); if (i % 6 === 5) await new Promise(r => setTimeout(r, 0)); } return o.toDataURL('image/jpeg', .86); }, [each, n, cols, W, E.DRIVE || '']); fs.writeFileSync(`${E.OUT || '/tmp/'}site_${name}.jpg`, Buffer.from(u.split(',')[1], 'base64')); log(name, JSON.stringify(await run(1))); };
-    await film(E.FILM, E.START); return;
-  }
+// the building site and the last bus. PART=stops,scenes,all, and FILM=name (dev/scenes.mjs)
+import { kit } from '../scenes.mjs';
+export default async t => {
+  const { log } = t, { E, p, ok, go, run, film, scenes, end } = await kit(t, 'site', 'bus'), parts = (E.PART || 'stops').split(','); if (E.FILM) return film();
   if (parts.includes('stops')) for (const at of [0, 1, 2, 3, 4, 5, 6, 7]) { await go(at); const s = await run(60); ok(at ? s.mode === 'roam' && s.k === (at === 6 ? 5 : at) : s.mode === 'scene', `start at ${at}: ${JSON.stringify(s)}`); }
-  if (parts.includes('scenes')) for (const [at, name, start, k] of [[0, 'out', '', 1], [1, 'woof', 'M.put(me,P(-500,-62,8,3))', 2], [2, 'fetch', 'M.caught()', 3], [2, 'wish', "M.scene(A.wish(M),'wish')", 3], [2, 'hello', 'M.put(me,P(-766,276,8,2.4))', 2], [4, 'gate', "M.put(me,P(-706,326,7,1.5));M.scene(A.gate(M),'gate')", 5], [5, 'miss', 'M.put(me,P(-700,424,7,1.5))', 6], [5, 'hop', "M.after_miss(true);M.bus.at(206,{st:'red'});M.stop_l.set('red');M.put(me,P(34,494,0,0))", 7]].filter(q => !E.ONLY || E.ONLY.split(',').includes(q[1]))) {
-    await go(at); await run(10); await p.evaluate(s => { const M = __sh.app.match, S = M.sess, me = S.me, A = M.constructor.ACT, P = (x, y, z = 6, yaw = 0) => ({ x, y: z, z: -y, yaw }); if (s) { M.free(); eval(s); } }, start);
-    let s = await run(40); const vis = await p.evaluate(() => { const b = document.querySelector('#pauseB'); return !!b && b.getClientRects().length > 0 && getComputedStyle(b).visibility !== 'hidden'; }); ok(s.mode === 'scene' && s.name === name, `${name} begins: ${JSON.stringify(s)}`); ok(vis, `${name}: pause button to be seen`);
-    await p.evaluate(() => document.querySelector('#pauseB').click()); const L = await p.evaluate(() => [...document.querySelectorAll('#scr button')].map(b => b.textContent.trim())); ok(L.some(t => /skip this scene/i.test(t)) && L.some(t => /back to the menu/i.test(t)), `${name}: paused, ${L.join(' | ')}`);
-    await p.evaluate(() => document.querySelector('#sk').click()); s = await run(90); const q = await p.evaluate(() => { const c = __sh.app.match.sess.me.c; return [c.p.x | 0, -c.p.z | 0, c.p.y | 0, !!c.ride]; }); ok(s.mode === 'roam' && s.k === k && !q[3], `${name} skipped: ${JSON.stringify(s)} at ${q}`);
-  }
+  if (parts.includes('scenes')) await scenes([[0, 'out', '', 1], [1, 'woof', 'M.put(me,P(-500,-62,8,3))', 2], [2, 'fetch', 'M.caught()', 3], [2, 'wish', "M.scene(A.wish(M),'wish')", 3], [2, 'hello', 'M.put(me,P(-766,276,8,2.4))', 2], [4, 'gate', "M.put(me,P(-706,326,7,1.5));M.scene(A.gate(M),'gate')", 5], [5, 'miss', 'M.put(me,P(-700,424,7,1.5))', 6], [5, 'hop', "M.after_miss(true);M.bus.at(206,{st:'red'});M.stop_l.set('red');M.put(me,P(34,494,0,0))", 7]]);
   // somebody drives the whole way: along the little lights, and in the yard in circles until the game there is over
   if (parts.includes('all')) {
     await go(+(E.AT || 0)); await p.evaluate(() => {
@@ -29,5 +17,5 @@ export default async ({ open, log }) => {
     let s = ''; for (let i = 0; i < +(E.MAX || 110); i++) { s = await p.evaluate(() => { const S = __sh.app.match && __sh.app.match.sess; if (!S) return 'over'; const f = S.draw; S.draw = () => { }; for (let i = 0; i < 90; i++) { DRV(1 / 30); if (i === 89) S.draw = f; __sh.step(1 / 30, 1); } const M = __sh.app.match, c = M.sess.me.c; return `${TT.toFixed(0)} ${M.mode} ${M.name} k${M.k} ${M.guard.m} ${c.p.x | 0},${-c.p.z | 0},${c.p.y | 0} v${c.speed.toFixed(0)} W${M.W.toFixed(1)}`; }); if (E.LOOK) await p.shot(String(i).padStart(3, '0')); if (E.TALK) log(s); if (s === 'over' || / k7 /.test(s)) break; }
     const N = await p.evaluate(() => NOTE.join(', ')); ok(/k7/.test(N) || / k7 /.test(s), `played through: ${N}; ${s}`);
   }
-  log(bad.length ? `${bad.length} BAD` : 'all right');
+  end();
 };
