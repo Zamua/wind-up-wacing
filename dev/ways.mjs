@@ -1,0 +1,13 @@
+// node dev/ways.mjs <room> [name]: can a car get where it is meant to get? Drives the ways written down in dev/ways/<room>.json ({ name: { at: [x, y, z, yaw], to: [[x, y], ...], v, end: z } }, places as in the bake) in the solid world alone, and says where it stops, tips over or falls
+import R from '@dimforge/rapier3d-compat'; import fs from 'fs'; import { World, DT } from '../src/sim/world.js'; import { Wander } from '../src/tale/wander.js'; import { V } from '../src/sim/math.js';
+await R.init(); const [, , room, only] = process.argv, D = JSON.parse(fs.readFileSync('public/data/cars.json')), J = JSON.parse(fs.readFileSync(`${process.env.DD || 'public/data'}/${room}.json`)), b = fs.readFileSync(`${process.env.DD || 'public/data'}/${room}.bin`), buf = b.buffer.slice(b.byteOffset, b.byteOffset + b.length), L = JSON.parse(fs.readFileSync(`dev/ways/${room}.json`)), clamp = (v, a, b) => Math.min(b, Math.max(a, v)); let bad = 0;
+const w = new World(R, { ...J, props: [] }, buf); w.roam = new Wander(w); const c = w.add('captain', D.captain, 0);
+for (const [name, o] of Object.entries(L)) {
+  if (only && !name.includes(only)) continue; const [x, y, z = 6, yaw = 0] = o.at, v = o.v || 20; c.spots = null; c.ghost = 0; c.base_ = null; w.roam.rescue = () => false; c.place(V(x, z + .3, -y), V(Math.cos(yaw), 0, -Math.sin(yaw))); let i = 0, t = 0, why = '', slow = 0, T = [], top = -1e9; const P = o.to;
+  for (; t < (o.max || 60) && i < P.length; t += DT) {
+    const I = c.input, dx = P[i][0] - c.p.x, dz = -P[i][1] - c.p.z, f = dx * c.f.x + dz * c.f.z, r = dx * c.r.x + dz * c.r.z, d = Math.hypot(dx, dz); if (d < (o.r || 5)) { i++; T.push(`${P[i - 1]}:${c.p.y.toFixed(1)}`); continue; } I.steer = clamp(Math.atan2(r, f) * 2.3, -1, 1); const want = v * (1 - .5 * clamp(Math.abs(Math.atan2(r, f)) - .3, 0, 1)); I.gas = c.speed < want ? 1 : 0; I.brake = c.speed > want * 1.2 + 1 ? .6 : 0; w.step(); c.events.length = 0; w.hits.length = 0; top = Math.max(top, c.p.y);
+    if (Math.abs(c.speed) < 1.5) slow += DT; else slow = Math.max(0, slow - DT); if (slow > 2.5) { why = 'stuck'; break; } if (c.u.y < .1) { if ((o.fl = (o.fl || 0) + DT) > 1) { why = 'on its roof'; break; } } if (!isFinite(c.p.x) || c.p.y < -40) { why = 'fell out of the world'; break; }
+  }
+  const e = c.p, ok = !why && i === P.length && (o.end === undefined || Math.abs(e.y - .62 - o.end) < 2.5); if (!ok) bad++; console.log(ok ? 'ok  ' : 'BAD ', name.padEnd(14), t.toFixed(1) + 's', why || (i < P.length ? 'not there in time' : ''), `ends ${e.x.toFixed(0)},${(-e.z).toFixed(0)} z ${e.y.toFixed(1)}`, ok ? '' : `next ${P[i]} so far ${T.join(' ')}`);
+}
+process.exit(bad ? 1 : 0);
