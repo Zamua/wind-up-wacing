@@ -28,8 +28,8 @@ for q in(-1,1): neontube(s,[(x+q*5.2,-58+5.2*w_,z) for w_,z in((-1,26.4),(-1,37.
 # ---- behind the machines: cables, dust and the light of the vents
 for i in range(12):
     if i==7: continue
-    x=-83+i*13.4; [glowbox(s,(x+q*1.6,-48.9,10+q%2*0),(.7,.12,5),('neonc','neonp','neony')[i%3]) for q in(-1.5,-.5,.5,1.5)]; light('AREA',(x,-47.5,10),330,((.2,.85,1.),(1.,.3,.6),(1.,.75,.3))[i%3],6,(x,-36,0))
-    k_=r.uniform(-.15,.15); u_=np.linspace(0,1,26); pts=[(x+4+12*q**1.3,-48.62+.35*math.sin(q*9+i)*min(1,q*4)+k_*q,.34+5.2*(1-min(1,q/.42))**2.2) for q in u_]; s.tube(pts,.28,('black','cream','orange')[i%3])
+    x=-83+i*13.4; [glowbox(s,(x+q*1.6,-50.48,10+q%2*0),(.7,.12,5),('neonc','neonp','neony')[i%3]) for q in(-1.5,-.5,.5,1.5)]; light('AREA',(x,-47.5,10),330,((.2,.85,1.),(1.,.3,.6),(1.,.75,.3))[i%3],6,(x,-36,0))
+    k_=r.uniform(-.15,.15); u_=np.linspace(0,1,26); hi_=lambda q:.34+5.2*(1-min(1,q/.42))**2.2; ea_=lambda k:(lambda k:k*k*(3-2*k))(max(0,min(1,k))); pts=[(x+4+12*q**1.3,-48.62-2.9*ea_((hi_(q)-.6)/3.6)+.35*math.sin(q*9+i)*min(1,q*4)+k_*q,hi_(q)) for q in u_]; s.tube(pts,.28,('black','cream','orange')[i%3])
 s.box((-20,-48.5,.7),(9,1.1,1.2),'cream',None,.25); [s.box((-23+q*2,-48.5,1.6),(1.2,.9,1.2),'black',None,.2) for q in range(4)]
 # ---- up the side: the ramp stands on pizza boxes
 def pboxes(x,y,z,n,rz,w=17,t=1.7):
