@@ -1,0 +1,3 @@
+// node dev/styles.mjs <room>: the course as a list of stretches: style, from, to, where it starts, how wide
+import fs from 'fs'; import { Track } from '../src/sim/track.js'; const room = process.argv[2], J = JSON.parse(fs.readFileSync(`public/data/${room}.json`)), f = fs.readFileSync(`public/data/${room}.bin`), T = new Track(J, f.buffer.slice(f.byteOffset, f.byteOffset + f.length)); let a = 0;
+for (let i = 1; i <= T.n; i++) if (i === T.n || T.St[i] !== T.St[a]) { const p = T.P[a]; console.log(T.St[a].padEnd(8), T.S[a].toFixed(0), '-', T.S[i].toFixed(0), 'at', [p.x, p.y, p.z].map(x => x.toFixed(0)).join(' '), 'w', T.W[a].toFixed(1)); a = i; }

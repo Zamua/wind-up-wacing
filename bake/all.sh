@@ -1,0 +1,3 @@
+#!/bin/bash
+# bake rooms one after another: bake/all.sh kitchen bedroom ...
+cd /home/user/race/game; for r in "$@"; do nice -n 5 ../v/bin/python bake/$r.py > /tmp/log/$r.txt 2>&1; mkdir -p /mnt/project-files/racing-game/game/public/data && cp public/data/*$r* /mnt/project-files/racing-game/game/public/data/; done

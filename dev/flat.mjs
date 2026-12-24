@@ -1,0 +1,6 @@
+import R from '@dimforge/rapier3d-compat'; import fs from 'fs'; import { Car, G } from '../src/sim/car.js'; import { V } from '../src/sim/math.js';
+await R.init(); const D = JSON.parse(fs.readFileSync('public/data/cars.json')); const run = (name, T, fn, kind = 'captain') => { const w = new R.World(V(0, -G, 0)); w.timestep = 1 / 120; w.createCollider(R.ColliderDesc.cuboid(2000, 1, 2000).setTranslation(0, -1, 0)); const c = new Car(R, w, kind, D[kind], 0); c.place(V(), V(1, 0, 0)); const log = []; for (let i = 0; i < T * 120; i++) { fn(c, i / 120); c.step(1 / 120); w.step(); if (i % 30 === 0) log.push(`${(i / 120).toFixed(2)} v${c.speed.toFixed(1)} slip${(c.slipA * 57.3).toFixed(0)} yaw${(-c.w.y).toFixed(2)} y${c.p.y.toFixed(2)} up${c.u.y.toFixed(2)} L${c.level} x${c.p.x.toFixed(0)} z${c.p.z.toFixed(0)}`); } console.log('--', name); console.log(log.join('\n')); };
+const a = process.argv[2] || 'all', I = (s, g, b, d) => ({ steer: s, gas: g, brake: b, drift: d });
+if (a === 'all' || a === 'go') run('straight', 4, (c, t) => c.input = I(0, 1, 0, 0));
+if (a === 'all' || a === 'turn') run('turn', 5, (c, t) => c.input = I(t > 2.5 ? 1 : 0, 1, 0, 0));
+if (a === 'all' || a === 'drift') run('drift', 5.5, (c, t) => c.input = I(t > 2.5 ? (t > 3.4 ? .2 : 1) : 0, 1, 0, t > 2.5 && t < 4.6));

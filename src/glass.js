@@ -1,0 +1,14 @@
+// How big is the glass? An iPhone Duo that comes back to a home screen app (or turns) can be told a height that is one status bar short: 587 instead of 669, with an empty band below.
+// Switching viewport-fit away and back makes it measure again. Should that not help, we still paint to the edge of the glass and keep what is to be touched inside the part the phone vouches for.
+export const view = { w: innerWidth, h: innerHeight, x: 0 }; // the picture, and how much of its foot the phone does not count (x)
+const APP = navigator.standalone === true, near = (a, b) => Math.abs(a - b) < 4, meta = document.querySelector('meta[name=viewport]'), full = document.getElementById('full');
+// how high the glass is when it is this wide: the Duo open and closed, with or without the strip for its clock, and any other phone from its screen
+const glass = w => { for (const [a, b] of [[951, 669], [678, 466], [Math.max(screen.width, screen.height), Math.min(screen.width, screen.height)]]) { if (near(w, a) || near(w, a - 84)) return b; if (near(w, b) || near(w, b - 84)) return a; } return 0; };
+const lack = () => { const d = APP ? glass(innerWidth) - innerHeight : 0; return d > 20 && d < 110 ? d : 0; }, typing = () => /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '');
+const said = meta?.content || '', CURES = [[said.replace('viewport-fit=cover', 'viewport-fit=auto'), 120], [said.replace('viewport-fit=cover', 'viewport-fit=contain'), 300], [said + ',height=device-height', 200]];
+let tries = 0, busy = false, wait = 0, width = 0, last = '', paint = () => { };
+const measure = () => { const x = lack(); view.w = innerWidth; view.h = Math.max(innerHeight + x, full?.offsetHeight || 0); view.x = x; document.documentElement.style.setProperty('--x', x + 'px'); return view.w + ',' + view.h + ',' + x + ',' + devicePixelRatio; };
+const look = () => { if (busy || typing()) return; const m = measure(); if (m !== last) { last = m; paint(); } };
+function cure() { if (busy || document.hidden || typing() || !lack()) return; if (tries >= CURES.length) return; const [content, ms] = CURES[tries++]; busy = true; meta.content = content; setTimeout(() => { meta.content = said; setTimeout(() => { busy = false; look(); if (lack()) settle(); }, 350); }, ms); }
+function settle() { if (innerWidth !== width) { width = innerWidth; tries = 0; } look(); clearTimeout(wait); wait = setTimeout(() => { look(); cure(); }, 300); }
+export function watchGlass(f) { paint = f; width = innerWidth; last = measure(); f(); for (const e of ['resize', 'orientationchange', 'pageshow']) addEventListener(e, settle); window.visualViewport?.addEventListener('resize', settle); document.addEventListener('visibilitychange', () => { if (!document.hidden) { tries = 0; settle(); } }); document.addEventListener('focusout', settle); if (APP) setInterval(look, 1000); settle(); }
