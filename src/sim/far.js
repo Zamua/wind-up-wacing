@@ -1,6 +1,11 @@
 // The moving parts of the three places far from home: the toy store, the museum and the airport. Like the others they follow the race clock and nothing else.
 import { V, add, sub, mul, dot, len, norm, cross, clamp, sat, lerp } from './math.js'; import { Machine, KINDS, UNSEEN, knock, hash } from './machines.js';
 const G_ = 26, TAU = Math.PI * 2, mod = (a, n) => ((a % n) + n) % n, ss = (a, b, x) => { const k = sat((x - a) / (b - a)); return k * k * (3 - 2 * k); };
+// c.lug: when a car last touched something heavy that moves. That costs speed, not the direction: nobody is spun round by it, and nobody is shot off, whatever he is squeezed against
+const steady = (c, t, dt) => {
+  if (!(c.lug <= t && c.lug > t - .2)) { c.lugv = len(c.v); return; } const w = c.body.angvel(), y = dot(w, c.u), k = clamp(y, -1.7, 1.7) - y; if (k) c.body.setAngvel(add(w, c.u, k), true);
+  c.lugv = Math.max(c.lugv || 0, 24) + 50 * dt; const v = len(c.v), up = Math.min(c.v.y, 7); if (v > c.lugv || up < c.v.y) { const e = Math.min(1, c.lugv / v); c.body.setLinvel(V(c.v.x * e, Math.min(up, c.v.y * e), c.v.z * e), true); }
+};
 const spot = (T, p, r = 4) => { let b = 0, bd = 1e9; for (let i = 0; i < T.n; i++) { const d = Math.hypot(T.P[i].x - p[0], T.P[i].z - p[2]) + Math.abs(T.P[i].y - p[1]) * 2; if (d < bd) { bd = d; b = i; } } return bd < r * 3 ? T.S[b] : null; };   // how far along the course a place is
 const ahead = (T, a, b) => { let d = (b - a) % T.len; if (d > T.len / 2) d -= T.len; if (d < -T.len / 2) d += T.len; return d; };
 // ---- the toy store: a drum that throws you up to the shelf, rubber wheels that shoot you into the loops, tin robots marching over the table and humming tops on the floor
@@ -40,7 +45,7 @@ class Toystore extends Machine {
 KINDS.toystore = Toystore;
 // ---- the museum at night. Laser beams that blink in a wave or walk across the road, the guard's torch, and stones that slide out of the walls of the tomb. A beam or the light on you and the car plays dead for a moment
 class Museum extends Machine {
-  constructor(w, M) { super(w, M); const T = w.track, { R } = this; this.sg = M.gates.map(g => spot(T, [g[0], 0, g[1]])); this.sw = M.walk.map(g => spot(T, [g[0], 0, g[1]])); this.ss = M.stones.map(g => spot(T, [g[0] + g[3] * 11, 0, g[2]], 6)); this.bodies = M.stones.map(() => this.body(R.ColliderDesc.cuboid(4.4, 3, 3), { f: .2, r: .1, g: UNSEEN })); this.was = new Map(); this.alarm = 0; this.run = [14, 41]; this.trip = [0, 0, 0, 0, 0]; }
+  constructor(w, M) { super(w, M); const T = w.track, { R } = this; this.sg = M.gates.map(g => spot(T, [g[0], 0, g[1]])); this.sw = M.walk.map(g => spot(T, [g[0], 0, g[1]])); this.ss = M.stones.map(g => spot(T, [g[0] + g[3] * 11, 0, g[2]], 6)); this.bodies = M.stones.map(() => this.body(R.ColliderDesc.cuboid(4.4, 3, 3), { f: .2, r: .1, g: UNSEEN | 2 })); this.was = new Map(); this.alarm = 0; this.run = [14, 41]; this.trip = [0, 0, 0, 0, 0]; }
   on(k, t) { return mod(t - this.M.gates[k][5], this.M.per) < this.M.per * this.M.on; }                      // is gate k shining at t
   walker(k, t) { const g = this.M.walk[k], a = Math.sin(t * TAU / g[5] + g[6] * TAU) * g[4]; return V(g[0] + g[2] * a, 0, g[1] + g[3] * a); }
   torch(t) { const c = this.M.torch; return V(c.c[0] + c.a[0] * Math.sin(t * .53 + 2.1), 0, c.c[1] + c.a[1] * Math.sin(t * .97 + .6)); }   // where the light falls
@@ -55,7 +60,8 @@ class Museum extends Machine {
       if (hit >= 0 && this.dead(o, t, .8, 'beam')) { this.alarm = 2.2; this.trip[hit] = .5; this.say('alarm', o.p, 1); }
       const c = this.torch(t); if (o.speed > 5 && Math.hypot(o.p.x - c.x, o.p.z - c.z) < M.torch.r - .6 && o.p.y < 3 && this.dead(o, t, .9, 'torch')) this.say('huh', V(M.torch.hand[0], M.torch.hand[1], M.torch.hand[2]), 1);
     });
-    M.stones.forEach((g, k) => { const s = this.stone(k, t); this.move(this.bodies[k], s.p, null, dt); const n = Math.floor((t + g[5] * 3.6) / 3.6); this.once('s' + k, n, () => this.say('grind', s.p, .8)); this.cars(o => { if (o.p.y < 6 && Math.abs(o.p.z - s.p.z) < 3 + 1.2 && Math.abs(o.p.x - s.p.x) < 4.4 + 1.6 && this.bodies[k].v.x * g[3] > 1) o.hurt = Math.max(o.hurt || 0, .5); }); });
+    M.stones.forEach((g, k) => { const s = this.stone(k, t); this.move(this.bodies[k], s.p, null, dt); const n = Math.floor((t + g[5] * 3.6) / 3.6); this.once('s' + k, n, () => this.say('grind', s.p, .8)); this.cars(o => { if (o.p.y < 6 && Math.abs(o.p.z - s.p.z) < 3 + 1.2 && Math.abs(o.p.x - s.p.x) < 4.4 + 1.6 && this.bodies[k].v.x * g[3] > 1) o.hurt = Math.max(o.hurt || 0, .5); if (o.p.y < 7 && Math.abs(o.p.z - s.p.z) < 5.3 && Math.abs(o.p.x - s.p.x) < 6.7) o.lug = t; }); });
+    this.cars(o => steady(o, t, dt));
   }
   busy(p) { const M = this.M; return p.y < 6 && (M.gates.some(g => Math.hypot(p.x - g[0], p.z - g[1]) < 12) || M.walk.some(g => Math.hypot(p.x - g[0], p.z - g[1]) < 12) || M.stones.some(g => Math.abs(p.z - g[2]) < 8 && Math.abs(p.x - g[0]) < 22)); }
   hums(e) { const g = this.M.gates[1]; return [['hum', V(g[0], 2, g[1]), .5, 2.1]]; }
@@ -105,9 +111,7 @@ class Airport extends Machine {
     this.cars(o => { const g = o.ground > 0 && !o.ride ? this.ground(o.p) : null; o.belt = g ? g.v : null; o.beltW = g && g.w ? V(0, g.w, 0) : null; });
     for (let k = 0; k <= this.nb; k++) this.carry(this.bb[k], du => { const b = this.bag(k, t, du); if (b) { const n = sat((b.p.x + 62) / 12), u = b.u - du, off = b.u >= this.pu; b.side = off ? q => [q.x - M.push.x, 1, 0] : q => [q.z, 0, 1]; b.along = b.t; b.lo = off ? -12 : lerp(-127.8, -124.3, n); b.hi = off ? 12 : lerp(-104.2, -107.7, n); b.loose = b.u > this.way[1][4] + 1 && b.u < this.pu + 11.5; b.out = b.u >= this.pu + 11.5; b.far = clamp((this.pu - u - 8) * .4, 0, 14); b.last = b.u > this.pu - 4; } return b; }, dt);
     M.ring.bags.forEach((_, k) => this.carry(this.rb[k], du => { const b = this.loop(k, t, du), r = M.ring; b.side = q => { const x = q.x - r.c, z = q.z > r.s ? q.z - r.s : q.z < r.n ? q.z - r.n : 0, d = Math.hypot(x, z) || 1; return [d - r.r, x / d, z / d]; }; b.along = V(Math.cos(b.q.a), 0, -Math.sin(b.q.a)); b.lo = -8.7; b.hi = 8.7; b.loose = true; b.far = 20; return b; }, dt));
-    // running into a suitcase costs speed, not the direction: whoever touches one is not spun round by it
-    this.cars(c => { for (const o of this.kin) if (o.at && o.on && Math.abs(c.p.y - o.p.y) < 5) { const p = o.b.translation(), x = c.p.x - p.x, z = c.p.z - p.z; if (Math.abs(x) + Math.abs(z) > 14) continue; const a = o.at.a + o.yaw, C = Math.cos(a), S = Math.sin(a); if (Math.abs(x * C - z * S) < o.d[0] / 2 + 2.3 && Math.abs(x * S + z * C) < o.d[2] / 2 + 2.3) { c.lug = t; break; } } if (c.lug <= t && c.lug > t - .2) { const w = c.body.angvel(), y = dot(w, c.u), k = clamp(y, -1.7, 1.7) - y; if (k) c.body.setAngvel(add(w, c.u, k), true);
-      c.lugv = Math.max(c.lugv || 0, 24) + 50 * dt; const v = len(c.v), up = Math.min(c.v.y, 7); if (v > c.lugv || up < c.v.y) { const e = Math.min(1, c.lugv / v); c.body.setLinvel(V(c.v.x * e, Math.min(up, c.v.y * e), c.v.z * e), true); } } else c.lugv = len(c.v); });   // nor is anybody shot off by one, whatever he is squeezed against
+    this.cars(c => { for (const o of this.kin) if (o.at && o.on && Math.abs(c.p.y - o.p.y) < 5) { const p = o.b.translation(), x = c.p.x - p.x, z = c.p.z - p.z; if (Math.abs(x) + Math.abs(z) > 14) continue; const a = o.at.a + o.yaw, C = Math.cos(a), S = Math.sin(a); if (Math.abs(x * C - z * S) < o.d[0] / 2 + 2.3 && Math.abs(x * S + z * C) < o.d[2] / 2 + 2.3) { c.lug = t; break; } } steady(c, t, dt); });
     const P = this.plate(t), pz = M.push.z0 + P.e * M.push.go; this.move(this.pb, V(M.push.x, M.push.y + 2.6, pz), null, dt); if (this.w.cars.length) this.once('p', Math.floor((t - this.pu / this.pv + .1) / P.per), () => this.say('clack', V(M.push.x, M.push.y + 3, pz), .7));
     this.tugs(t).forEach((q, k) => { const c = M.tug.cars[k], b = this.tb[k]; this.move(b, q && V(q.p.x, c[2] / 2 + .6, q.p.z), q && Y(q.a), dt); if (q) this.cars(o => { if (o.p.y < 6 && Math.hypot(o.p.x - q.p.x, o.p.z - q.p.z) < c[1] / 2 + 4) { const f = V(Math.cos(q.a), 0, -Math.sin(q.a)), d = clamp(dot(sub(o.p, q.p), f), -c[1] / 2 + 1.5, c[1] / 2 - 1.5); if (knock(o, V(q.p.x + f.x * d, o.p.y, q.p.z + f.z * d), b.v, c[3] / 2 + .5, dt, { max: 28, e: .7, up: .05 }) > 6) this.say('thud', o.p, .8); } }); });
   }
