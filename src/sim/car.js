@@ -26,7 +26,7 @@ export class Car {
   push(v) { this.body.applyImpulse(mul(v, this.m), true); }
   release(pop) { if (this.level > 0) { const k = this.level; this.boost = [0, .55, 1.0, 1.55][k] * this.h.wind; this.boostK = [0, .8, 1, 1.15][k]; this.push(mul(this.f, [0, 4, 6, 8][k])); this.events.push(['boost', k]); } this.wind = this.level = 0; }
   step(dt) {
-    this.read(); if (this.slick > 0) this.slick -= dt; if (this.sticky > 0) this.sticky -= dt; const { R, world, m, f, u, r, p } = this, inp = this.limp > 0 ? { steer: 0, gas: 0, brake: .25, drift: false } : this.input; if (this.limp > 0) this.limp -= dt;
+    this.read(); if (this.slick > 0) this.slick -= dt; if (this.sticky > 0) this.sticky -= dt; if (this.calm > 0) this.calm -= dt; const { R, world, m, f, u, r, p } = this, inp = this.limp > 0 ? { steer: 0, gas: 0, brake: .25, drift: false } : this.input; if (this.limp > 0) this.limp -= dt;
     // ---- wheels: four rays
     const q0 = .30, reach = q0 + this.wr + .20; let nG = 0, nx = 0, ny = 0, nz = 0, wet = 0; const down = mul(u, -1), K = 92 * m / this.h.soft, C = 5.2 * m;
     for (let i = 0; i < 4; i++) {
@@ -64,7 +64,7 @@ export class Car {
       // help from the hand that holds the toy
       const yaw = dot(this.w, n); let want = null, k = 0;
       if (this.drift) { const d = this.drift, in_ = this.steer * d, over = sat((Math.abs(this.slipA) - .62) / .25); want = -d * (1.18 + .92 * in_) * lerp(1, .35, over) * this.h.slide ** .5 * sat(sp / 16); k = 10; const c = flat(this.v, n), s0 = len(c), t = norm(add(norm(c), ff, dt * (1.55 + .7 * in_))); const dv = sub(mul(t, s0), c); this.body.applyImpulse(mul(dv, m), true); this.imp(mul(ff, 9.5 * inp.gas * m * dt), com0(this)); }
-      else if (sp > 6) { want = clamp(-this.slipA * -2.2, -1.6, 1.6) - Math.tan(ang) * vf / 2.5; want = clamp(want, -3.0, 3.0); k = 3.2; }
+      else if (sp > 6) { want = (this.calm > 0 ? 0 : clamp(-this.slipA * -2.2, -1.6, 1.6)) - Math.tan(ang) * vf / 2.5; want = clamp(want, -3.0, 3.0); k = 3.2; }
       if (want !== null) this.body.applyTorqueImpulse(mul(n, (want - yaw) * k * 1.75 * m * dt * share), true);
       const rollW = sub(this.w, mul(n, yaw)); this.body.applyTorqueImpulse(mul(rollW, -1.6 * m * dt), true); this.imp(mul(n, -Math.min(22, sp * sp * .011) * m * dt * share), com0(this));
       if (nG >= 3 && sp < .25 && !inp.gas && !inp.brake) this.body.applyImpulse(mul(flat(this.v, n), -m * .2), true);
