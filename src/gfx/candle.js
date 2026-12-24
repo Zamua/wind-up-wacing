@@ -19,7 +19,7 @@ export class Candle {
   shade() {
     const { scene, own } = this; if (this.q !== this.core.qn) this.size(); if (this.k < .003 || !this.due) return; this.due = false; const { r, U } = this.core, sw = [], hid = [], n = this.n, C = this.cam, e = C.matrixWorld.elements, p = this.p;
     scene.traverse(o => { if (!o.visible || !(o.isMesh || o.isPoints || o.isSprite)) return; const u = o.userData; if (!o.isMesh || u.nocan || u.nosh && !u.cast) { o.visible = false; hid.push(o); } else { sw.push([o, o.material]); o.material = o.material.defines && o.material.defines.SKIN ? this.boneMat(o) : this.plain; } }); if (own && own.visible) { own.visible = false; hid.push(own); }
-    const m = this.all ? 6 : PER[this.core.qn]; this.all = false; r.setRenderTarget(this.rt); r.setClearColor(0xffffff, 1); this.rt.scissorTest = true;
+    if (U.uCanP.value.some(q => q.distanceToSquared(p) > 30)) this.all = true; const m = this.all ? 6 : PER[this.core.qn]; this.all = false; r.setRenderTarget(this.rt); r.setClearColor(0xffffff, 1); this.rt.scissorTest = true;
     for (let j = 0; j < m; j++) { const f = this.i; this.i = (this.i + 1) % 6; const [R, H, B] = SIDES[f], x = f % 3 * n, y = f > 2 ? n : 0; e[0] = R.x; e[1] = R.y; e[2] = R.z; e[4] = H.x; e[5] = H.y; e[6] = H.z; e[8] = B.x; e[9] = B.y; e[10] = B.z; e[12] = p.x; e[13] = p.y; e[14] = p.z; C.matrixWorldInverse.copy(C.matrixWorld).invert(); this.rt.viewport.set(x, y, n, n); this.rt.scissor.set(x, y, n, n); r.setRenderTarget(this.rt); r.clear(); r.render(scene, C); U.uCanP.value[f].copy(p); }
     for (const [o, w] of sw) o.material = w; for (const o of hid) o.visible = true;
   }

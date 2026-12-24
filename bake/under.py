@@ -70,7 +70,7 @@ vault(PX0,PX1,PY0,GY-GR_,8,6,lambda X,Y:X*0+PZ,'brickw'); vault(PX0,PX1,GY+GR_,P
 for q in range(8): s.box((GX-GR_+2+q*3.72,GY,PZ+2),(1.5,30,2.2),'iron',None,.1,lm='far')
 for q in(-1,0,1): s.box((GX,GY+q*10,PZ+1.4),(30,1.5,1.6),'iron',None,.1,lm='far')
 for q in range(4): t=q*math.pi/2; s.box((GX+math.cos(t)*(GR_+1),GY+math.sin(t)*(GR_+1),PZ+5),(2 if q%2==0 else 34,2 if q%2 else 34,10),'brickw',None,0,lm='far')
-sky=light('AREA',(GX,GY,PZ+9),52000,(.62,.52,.78),26,(GX,GY,0)); o=light('SPOT',(GX-14,GY+7,PZ+60),2600000,(1.,.62,.44),4,(GX+4,GY-3,0)); o.data.spot_size=.55; o.data.spot_blend=.4
+sky=light('AREA',(GX,GY,PZ+9),150000,(.62,.52,.78),26,(GX,GY,0)); light('AREA',(418,-66,92),16000,(1.,.60,.40),14,(418,0,72)); o=light('SPOT',(GX-14,GY+7,PZ+60),5200000,(1.,.62,.44),4,(GX+4,GY-3,0)); o.data.spot_size=.55; o.data.spot_blend=.4
 s.meta['shafts']=[[GX,-GY,PZ]]
 s.tube([(PX1-1.4,150,0),(PX1-1.4,150,PZ)],.8,'iron',res=8); s.tube([(PX0+16,PY1-1.2,0),(PX0+16,PY1-1.2,PZ)],1.6,'iron',res=8); [s.cyl((PX0+16,PY1-1.2,z),2.1,1.6,'iron','Z',None,16,.1) for z in(12,50,88)]
 for q in range(26): z=6+q*5; s.tube([(PX1-.2,96,z),(PX1-3,96,z),(PX1-3,105,z),(PX1-.2,105,z)],.38,'iron',res=6)     # rungs for people
@@ -82,8 +82,8 @@ at_=lambda f:(lambda i:(s.P[i],s.T[i],s.R[i]))(it[int(f*(len(it)-1))])
 def on(f,side_,z):      # a point on the tunnel's wall, and which way that wall looks
     p,t,q=at_(f); return (p[0]+q[0]*side_*(TW-.1),p[1]+q[1]*side_*(TW-.1),z),math.atan2(-q[1]*side_,-q[0]*side_)
 for k,f,sd,z,w in(('arrow',.075,1,8.4,11),('drops',.235,-1,7.6,13),('monster',.60,1,8.0,24),('arrow',.885,-1,8.4,11)): c,a=on(f,sd,z); chalk(k,c,None,w,a)
-p,t,q=at_(.035); tea(p[0]+q[0]*-7.5,p[1]+q[1]*-7.5,0,1.15,True)
-p,t,q=at_(.42); boat_(p[0]+q[0]*7,p[1]+q[1]*7,.9,1.)
+p,t,q=at_(.035); tea(p[0]+q[0]*-7.5,p[1]+q[1]*-7.5,0,1.15,True,2200)
+p,t,q=at_(.42); boat_(p[0]+q[0]*7,p[1]+q[1]*7,.9,1.,e=2200)
 p,t,q=at_(.72); tea(p[0]+q[0]*9.2,p[1]+q[1]*9.2,1.55,.9)
 p,t,q=at_(.985); boat_(p[0]-q[0]*6.5,p[1]-q[1]*6.5,2.4,1.1)
 # ---- the hall
@@ -132,13 +132,14 @@ chalk('cake',(X0+.1,CY+12,22),(1,0),24); chalk('home',(CX-14,Y1-.1,21),(0,-1),20
 s.box((CX+16,CY+34,CZ+1.4),(15,9,2.8),'steel','prop',.6); s.box((CX+16,CY+34,CZ+2.6),(13.6,7.8,1.2),'cushion',None,.5); s.box((CX+20.5,CY+34,CZ+3.4),(3.4,6.6,1.5),'cream',None,.6)
 for z_,q in((.4,3.),(4.6,3.)): s.cyl((CX-28,CY+18,CZ+z_),q,.8,'pine','Z','prop',26,.15)
 s.cyl((CX-28,CY+18,CZ+2.5),1.9,3.6,'xblue','Z','prop',22,.1); s.lathe((CX-28,CY+18,CZ+5),[(0,.1),(1.1,.1),(1.4,1.5),(1.3,1.5),(1.0,.3),(0,.3)],'cream',None,20)
+light('AREA',(0,0,52),30000,(.24,.36,.80),300,(0,0,0))      # hardly anything: what an eye makes out when every light is out
 # ---- the wheel that opens the gate stands in the bay next to the pipe (the page has the wheel and the gate): a round floor of iron
-WX,WY=-200,-28; s.cyl((WX,WY,.5),25,1.0,'iron','Z','tile',48,.3); s.skirt((WX,WY),(50,50),.9,0,'tile') if False else None; s.lathe((WX,WY,0),[(27.5,.0),(25.2,1.0)],'concr','tile',48); s.cyl((WX,WY,2),4.2,3,'concr','Z','prop',28,.4); s.meta['wheel']=[WX,1.0,-WY]; tea(WX-34,WY+31,0,1.1,True,1700)
+WX,WY=-200,-28; s.cyl((WX,WY,.5),25,1.0,'iron','Z','tile',48,.3); s.skirt((WX,WY),(50,50),.9,0,'tile') if False else None; s.lathe((WX,WY,0),[(27.5,.0),(25.2,1.0)],'concr','tile',48); s.cyl((WX,WY,2),4.2,3,'concr','Z','prop',28,.4); s.meta['wheel']=[WX,1.0,-WY]; tea(WX-34,WY+31,0,1.1,True,4600); tea(X0+7,-88,0,1.15,True,5200); tea(X0+8,-138,0,1.0,True,5200); tea(-168,-54,0,1.,False,4200)
 [s.box((X0+2.4,-112+q*19.4,24),(3.2,3.4,48),'iron','prop',.3) for q in(1,-1)]; s.box((X0+2.8,-112,49),(4.4,44,4),'iron',None,.3)     # what the gate runs in
 # ---- tea lights on the water, and what the rain has carried down here
-for x,y,rz,k in((196,-84,.4,1.),(118,-128,2.2,1.1),(66,-30,-.5,1.),(-22,28,.9,1.05),(-104,-60,1.7,1.),(30,128,-.2,1.),(196,100,2.6,1.)): boat_(x,y,rz,k)
-for x,y,rz,k in((214,-20,1.2,.9),(150,140,.2,.8),(-60,-140,2.0,1.),(-20,-100,.8,.8),(-116,150,.3,.85)): boat_(x,y,rz,k,e=0)
-for x,y,k in((210,-150,'duck'),(-70,-60,'ball'),(40,60,'duck'),(86,-90,'ball'),(-108,20,'cork'),(154,20,'cork'),(20,-150,'can'),(-130,-150,'ball')): s.prop(k,x,y,0,r.uniform(0,6))
+for x,y,rz,k in((196,-84,.4,1.),(118,-128,2.2,1.1),(66,-30,-.5,1.),(-22,28,.9,1.05),(-104,-60,1.7,1.),(30,128,-.2,1.),(196,100,2.6,1.),(-152,-84,.6,1.05),(128,44,1.9,1.),(-92,112,-1.1,1.),(-60,-140,2.0,1.)): boat_(x,y,rz,k,e=4600)
+for x,y,rz,k in((214,-20,1.2,.9),(150,140,.2,.8),(-20,-100,.8,.8),(-116,150,.3,.85)): boat_(x,y,rz,k,e=0)
+for x,y,k in((210,-150,'can'),(-70,-60,'ball'),(40,60,'cork'),(86,-90,'ball'),(-108,20,'cork'),(154,20,'cork'),(20,-150,'can'),(-130,-150,'ball')): s.prop(k,x,y,0,r.uniform(0,6))
 lost(s,(PX[4]-5.1,PY[0]+.4,13),math.pi,8); lost(s,(PX[1]+.3,PY[2]-5.1,14),-math.pi/2,8)
 def heap(x,y,R_,n,seed):    # leaves, sticks and corks where the water leaves them
     q=np.random.RandomState(seed); P=[(x+R_*math.sqrt(q.rand())*math.cos(t),y+R_*.6*math.sqrt(q.rand())*math.sin(t),q.uniform(.1,1.2)) for t in q.uniform(0,6.28,n)]; leaves(s,P[::2],'aut1',(.8,1.5),seed,tilt=.5); leaves(s,P[1::2],'aut0',(.8,1.5),seed+1,tilt=.5); [s.tube([(x+q.uniform(-R_,R_),y+q.uniform(-R_,R_)*.5,.5),(x+q.uniform(-R_,R_),y+q.uniform(-R_,R_)*.5,1.6)],.22,'barkt',res=5) for _ in range(5)]

@@ -15,11 +15,11 @@ export class Teddy extends Soft {
   act(dt) {
     this.t += dt; const S = this; S.walk(dt, .8, 6); const v = S.a.tick(dt), b = S.b, go = clamp(S.v / 9, 0, 1), sit = clamp(v.sit * (1 - go), 0, 1), fall = v.fall; S.ph += dt * S.v * .62; const st = Math.sin(S.ph), hip = b.hip, br = Math.sin(S.t * 2.1) * .012, rock = st * .16 * go, sq = v.sq * .05;
     hip.p.set(hip.r.x, lerp(hip.r.y, 2.75, sit) * (1 - fall) + 2.9 * fall + Math.abs(st) * .5 * go + v.bob * .3, 0); hip.q.setFromEuler(E.set(rock * .8, st * .10 * go, fall * 1.5 - v.lean * .5, 'YZX')); hip.s.set(1 + sq, 1 - sq * 1.4, 1 + sq);
-    const c = S.on('chest', 'hip', 0, -v.lean * .35 + .05 * sit, -rock * .5); c.s.set(1 + br + sq, 1 + br - sq, 1 + br + sq); const h = S.on('head', 'chest', clamp(v.hy, -1.3, 1.3), v.hp - .05 * sit + fall * .2, v.hr - rock * .5); h.s.setScalar(1);
-    if ((S.blT -= dt) < 0) { S.blT = 2 + Math.random() * 4; S.bk = .13; } S.bk = (S.bk || 0) - dt; S.on('lid', 'head', 0, lerp(1.7, -1.35, S.bk > 0 ? 1 : clamp(v.lid, 0, 1))); 
+    const c = S.hang('chest', 'hip', 0, -v.lean * .35 + .05 * sit, -rock * .5); c.s.set(1 + br + sq, 1 + br - sq, 1 + br + sq); const h = S.hang('head', 'chest', clamp(v.hy, -1.3, 1.3), v.hp - .05 * sit + fall * .2, v.hr - rock * .5); h.s.setScalar(1);
+    if ((S.blT -= dt) < 0) { S.blT = 2 + Math.random() * 4; S.bk = .13; } S.bk = (S.bk || 0) - dt; S.hang('lid', 'head', 0, lerp(1.7, -1.35, S.bk > 0 ? 1 : clamp(v.lid, 0, 1))); 
     for (const [n, k, s] of [['R', 'r', 1], ['L', 'l', -1]]) {
-      const swing = go * st * s * .55; S.on('ear' + n, 'head', 0, 0, 0); const a = S.on('arm' + n, 'chest', 0, 0, 0); a.q.multiply(Q.setFromEuler(E.set(-s * (v[k + 'o'] + .06 * go), 0, v[k + 'u'] + swing, 'YXZ'))); a.s.setScalar(1); const f = S.on('fore' + n, 'arm' + n); f.q.multiply(Q.setFromEuler(E.set(0, 0, v[k + 'b'], 'YXZ')));
-      const l = S.on('leg' + n, 'hip', 0, sit * 1.42 * (1 - fall * .8) - swing * 1.1 + v.lean * .5 * (1 - sit) + fall * .1, s * -.16 * sit); l.s.setScalar(1); S.on('foot' + n, 'leg' + n, 0, sit * -.1 + swing * .4);
+      const swing = go * st * s * .55; S.hang('ear' + n, 'head', 0, 0, 0); const a = S.hang('arm' + n, 'chest', 0, 0, 0); a.q.multiply(Q.setFromEuler(E.set(-s * (v[k + 'o'] + .06 * go), 0, v[k + 'u'] + swing, 'YXZ'))); a.s.setScalar(1); const f = S.hang('fore' + n, 'arm' + n); f.q.multiply(Q.setFromEuler(E.set(0, 0, v[k + 'b'], 'YXZ')));
+      const l = S.hang('leg' + n, 'hip', 0, sit * 1.42 * (1 - fall * .8) - swing * 1.1 + v.lean * .5 * (1 - sit) + fall * .1, s * -.16 * sit); l.s.setScalar(1); S.hang('foot' + n, 'leg' + n, 0, sit * -.1 + swing * .4);
     } S.put(S.p.x, S.p.y, S.p.z, S.dir, [3.4 + 2.4 * Math.max(sit, fall), 3.2, sit * 1.4 - fall * 4, 0]);
   }
   get top() { return this.at('head', V(0, 4.6, 0)); }

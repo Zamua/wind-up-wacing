@@ -35,7 +35,7 @@ export class Map_ {
   // seen from high up: the pencil runs over it from here outwards
   high(x, y, r = 330) { const s = this.s; if (!s || !s.img) return; for (let q = 0; q < r; q += 34) { const n = Math.max(1, Math.round(q * 6.28 / 44)); for (let i = 0; i < n; i++) { const a = i / n * 6.28 + q, u = x + Math.cos(a) * q, v = y + Math.sin(a) * q; if (s.mark(u, v, 30, 1)) s.todo.push([u, v, 34, 'pencil']); } } s.store(); }
   known(x, y) { const s = this.s; return s ? s.f[Math.floor((s.Y1 - y) / CE) * s.NX + Math.floor((x - s.X0) / CE)] || 0 : 0; }
-  carry(k) { if (this.has === k) return; this.has = k; this.p.classList.toggle('on', !!k); this.p.innerHTML = k ? ICON(k) : ''; }
+  carry(k) { if (this.has === k) return; this.has = k; this.p.classList.toggle('on', !!k); this.p.innerHTML = k ? ICON(k === 'key' ? 'padkey' : k) : ''; }
   // p: where you are, yaw: where to. marks: [icon, x, z] what is worth finding
   tick(dt, p, yaw, marks) {
     const s = this.s; if (!s || !s.img) return; const { X0, Y1, W, H } = s, x = p.x, y = -p.z; s.rub(); if (!s.last || Math.hypot(s.last[0] - x, s.last[1] - y) > 13) { s.last = [x, y]; if (s.mark(x, y, 58, 2)) { s.stamp(x, y, 64, 'crayon'); s.dirty = true; } }

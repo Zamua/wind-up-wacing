@@ -14,8 +14,8 @@ export class Soft extends Body {
     this.v += (to - this.v) * (1 - Math.exp(-dt * grip)); if (!g && this.v < .05) this.v = 0; const dy = turn(this.want - this.dir), s = clamp(dy * (1 - Math.exp(-dt * this.quick)), -dt * 3.4, dt * 3.4); this.dir += s; this.bend = lerp(this.bend || 0, dt ? clamp(s / dt, -2, 2) : 0, 1 - Math.exp(-dt * 5)); this.p.x += Math.cos(this.dir) * this.v * dt; this.p.z -= Math.sin(this.dir) * this.v * dt; if (this.floor !== undefined) this.p.y = this.floor; else if (this.v > .1 || !this.stood) { this.stood = 1; const y = under(this.w, this.p.x, this.p.y + 3, this.p.z, 12); if (y !== null) this.p.y += (y - this.p.y) * (dt ? 1 - Math.exp(-dt * 14) : 1); }
   }
   // turn the head to something. Returns how far round it is
-  look(p, k = 1, n = 'head') { const h = this.at(n), dx = p.x - h.x, dz = p.z - h.z, y = turn(Math.atan2(-dz, dx) - this.dir), e = Math.atan2(p.y - h.y, Math.hypot(dx, dz)); this.a.set({ hy: clamp(y, -1.2, 1.2) * k, hp: clamp(e, -.8, .7) * k }); return y; }
+  look(p, k = 1, n = this.b.head ? 'head' : this.b.s2 ? 's2' : 'body') { const h = this.at(n), dx = p.x - h.x, dz = p.z - h.z, y = turn(Math.atan2(-dz, dx) - this.dir), e = Math.atan2(p.y - h.y, Math.hypot(dx, dz)); this.a.set({ hy: clamp(y, -1.2, 1.2) * k, hp: clamp(e, -.8, .7) * k }); return y; }
   // a bone that hangs on another one, turned by itself
-  on(n, own, yaw = 0, pitch = 0, roll = 0) { const c = this.b[n], o = this.b[own]; c.p.copy(c.r).sub(o.r).multiply(o.s).applyQuaternion(o.q).add(o.p); c.q.copy(o.q); if (yaw || pitch || roll) c.q.multiply(Q.setFromEuler(E.set(roll, yaw, pitch, 'YZX'))); return c; }
+  hang(n, own, yaw = 0, pitch = 0, roll = 0) { const c = this.b[n], o = this.b[own]; c.p.copy(c.r).sub(o.r).multiply(o.s).applyQuaternion(o.q).add(o.p); c.q.copy(o.q); if (yaw || pitch || roll) c.q.multiply(Q.setFromEuler(E.set(roll, yaw, pitch, 'YZX'))); return c; }
 }
 export { V, lerp, clamp, PI, turn, T, under, Act };

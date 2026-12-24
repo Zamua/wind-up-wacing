@@ -25,7 +25,7 @@ export class Teas {
   dispose() { for (const m of [this.m, this.jm]) { this.core.scene.remove(m); m.geometry.dispose(); m.material.dispose(); } }
 }
 // Water that drips from the vault, for a while and then not. Each place: { x, z, y (where from), r (how wide), on, off (seconds), at }. Under one that runs a flame goes out.
-const DV = `attribute vec4 iD; varying vec2 u; varying float vK, vT, c; varying vec3 vP; uniform vec4 uClip; void main(){ u=position.xy*2.; vK=iD.w; vec3 p; vT=0.; if(iD.w<1.5){ vec3 f=normalize(vec3(cameraPosition.x-iD.x,0.,cameraPosition.z-iD.z)+1e-4), r=vec3(f.z,0.,-f.x); p=iD.xyz+r*position.x*.17+vec3(0.,position.y*1.15,0.); } else { vT=iD.w-2.; float s=.4+vT*3.8; p=vec3(iD.x+position.x*2.*s,iD.y+.03,iD.z+position.y*2.*s); } vP=p; c=dot(vec4(p,1.),uClip); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
+const DV = `attribute vec4 iD; varying vec2 u; varying float vK, vT, c; varying vec3 vP; uniform vec4 uClip; void main(){ u=position.xy*2.; vK=iD.w; vec3 p; vT=0.; if(iD.w<1.5){ vec3 f=normalize(vec3(cameraPosition.x-iD.x,0.,cameraPosition.z-iD.z)+1e-4), r=vec3(f.z,0.,-f.x); p=iD.xyz+r*position.x*.17+vec3(0.,position.y*1.15,0.); } else { vT=iD.w-2.; float g=vT>=2.?2.6:1.; if(vT>=2.) vT-=2.; float s=(.4+vT*3.8)*g; p=vec3(iD.x+position.x*2.*s,iD.y+.03,iD.z+position.y*2.*s); } vP=p; c=dot(vec4(p,1.),uClip); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
 const DF = `precision highp float; varying vec2 u; varying float vK, vT, c; varying vec3 vP; uniform vec4 uCan; uniform vec3 uCanC, uEye; uniform float uHall; void main(){ if(c<0.) discard; vec3 d=uCan.xyz-vP; float r2=dot(d,d), l=uCan.w*(26./(r2+14.)+.25*exp(-sqrt(r2)*.05)); if(vK<1.5){ float a=smoothstep(1.,.2,abs(u.x))*smoothstep(1.,.5,abs(u.y)); gl_FragColor=vec4((uCanC*l*1.9+vec3(.05,.06,.075)+vec3(.05,.028,.01)*uHall)*a,1.); } else { float q=length(u), w=.13+.05*vT; float a=(smoothstep(w,0.,abs(q-.86))+.5*smoothstep(w,0.,abs(q-.5)))*(1.-vT)*(1.-vT); vec2 n=normalize(u+1e-4); vec3 e=normalize(uEye-vP), h=normalize(normalize(d)+e); float s=pow(max(0.,dot(normalize(vec3(n.x*.32,1.,n.y*.32)),h)),24.); gl_FragColor=vec4((uCanC*l*(.10+2.2*s)+vec3(.010,.012,.016)+vec3(.012,.006,.002)*uHall)*a,1.); } }`;
 const PER = 26, FALL = 1.1;
 export class Drips {
@@ -35,11 +35,12 @@ export class Drips {
   }
   // does it run just now, there where a flame is
   wet(p) { for (const q of this.L) if (q.run && Math.hypot(p.x - q.x, p.z - q.z) < q.r + .3 && p.y < q.y) return q; return null; }
+  ring(x, z, k = 1, f = 0) { const d = this.D[this.i = (this.i + 1) % this.D.length]; Object.assign(d, { s: 2, x, z, f, k: 0, big: k }); }   // something moves in the shallow water
   tick(dt, eye, sound) {
     this.t += dt; for (const q of this.L) {
-      const c = (this.t + q.at) % (q.on + q.off); q.run = c > FALL * .9 && c < q.on + FALL * .9; if (Math.hypot(eye.x - q.x, eye.z - q.z) > 190) continue; if (c < q.on && (q.n -= dt) <= 0) { q.n = 1 / PER / (.35 + q.r * .22); const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * q.r, d = this.D[this.i = (this.i + 1) % this.D.length]; Object.assign(d, { s: 1, x: q.x + Math.cos(a) * r, z: q.z + Math.sin(a) * r, y: q.y, f: q.f || 0, v: 16, q }); }
+      const c = (this.t + q.at) % (q.on + q.off); q.run = c > FALL * .9 && c < q.on + FALL * .9; if (Math.hypot(eye.x - q.x, eye.z - q.z) > 190) continue; if (c < q.on && (q.n -= dt) <= 0) { q.n = 1 / PER / (.35 + q.r * .22); const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * q.r, d = this.D[this.i = (this.i + 1) % this.D.length]; Object.assign(d, { s: 1, x: q.x + Math.cos(a) * r, z: q.z + Math.sin(a) * r, y: q.y, f: q.f || 0, v: 16, q, big: 1 }); }
     }
-    let j = 0; for (const d of this.D) { if (!d.s) continue; if (d.s === 1) { d.v += 52 * dt; d.y -= d.v * dt; if (d.y <= d.f + .1) { d.s = 2; d.k = 0; if (sound && !(this.quiet > this.t)) { this.quiet = this.t + .055; sound(d); } } else this.a.setXYZW(j++, d.x, d.y, d.z, 1); } if (d.s === 2) { d.k += dt * 1.7; if (d.k >= 1) { d.s = 0; continue; } this.a.setXYZW(j++, d.x, d.f, d.z, 2 + d.k); } }
+    let j = 0; for (const d of this.D) { if (!d.s) continue; if (d.s === 1) { d.v += 52 * dt; d.y -= d.v * dt; if (d.y <= d.f + .1) { d.s = 2; d.k = 0; if (sound && !(this.quiet > this.t)) { this.quiet = this.t + .055; sound(d); } } else this.a.setXYZW(j++, d.x, d.y, d.z, 1); } if (d.s === 2) { d.k += dt * (d.big > 1 ? .8 : 1.7); if (d.k >= 1) { d.s = 0; continue; } this.a.setXYZW(j++, d.x, d.f, d.z, 2 + d.k + (d.big > 1 ? 2 : 0)); } }
     this.g.instanceCount = j; this.m.visible = j > 0; this.a.needsUpdate = true;
   }
   dispose() { this.core.scene.remove(this.m); this.g.dispose(); this.m.material.dispose(); }
