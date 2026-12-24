@@ -139,7 +139,7 @@ void main(){
  vec3 dl,sl; lamps(vP,n,v,ro,uSelf,dl,sl);
  float nv=max(dot(n,v),0.); vec3 f0=mix(vec3(.04),alb,me); vec3 F=f0+(max(vec3(1.-ro),f0)-f0)*pow(1.-nv,5.); vec3 rd=reflect(-v,n); vec3 ev=envAt(vP,rd,ro)*mix(.25,1.,spk);
 #ifdef REFL
- if(uReflOn>.5&&abs(vP.y)<.45&&vN.y>.9){ vec2 u=gl_FragCoord.xy/uRes; u+=n.xz*vec2(.05,.09)*(1.-ro); vec4 R=textureLod(tR,u,clamp(ro*7.-.6,0.,6.)); ev=ev*(1.-clamp(R.a,0.,1.))+clamp(R.rgb,0.,12.); }
+ if(uReflOn>.5&&abs(vP.y)<.45&&vN.y>.9){ vec2 u=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y)/uRes; u+=n.xz*vec2(.05,.09)*(1.-ro); vec4 R=textureLod(tR,u,clamp(ro*7.-.6,0.,6.)); ev=ev*(1.-clamp(R.a,0.,1.))+clamp(R.rgb,0.,12.); }
 #endif
  float gs=1.-ro; vec3 c=alb*(1.-me)*(irr+dl)+ev*F*(.35+.65*gs)*mix(1.,occ,.5)+sl*mix(vec3(1.),alb,me);
  if(coat>0.){ float fc=.04+.96*pow(1.-nv,5.); fc*=coat; c=c*(1.-min(fc,.9))+envAt(vP,rd,.02)*fc*mix(.4,1.,spk)*1.3; }
