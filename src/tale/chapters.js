@@ -1,5 +1,5 @@
 // Every room of the story: who lives there, where their clown stands, what your friend left behind, and the way on.
-import { Trail, Thing, Print, Spill, sheet, block, nut, tin, bag, under } from './props.js'; import { SC } from './scenes.js'; import { rel, V, facing } from './stage.js'; import { tsfx } from './sound.js'; import * as Y from '../gfx/toys.js'; import * as T from 'three';
+import { Trail, Thing, Print, Spill, sheet, block, nut, tin, bag, pack, under } from './props.js'; import { SC } from './scenes.js'; import { rel, V, facing } from './stage.js'; import { tsfx } from './sound.js'; import * as Y from '../gfx/toys.js'; import * as T from 'three';
 const PI = Math.PI, H = PI / 2, MINT = [.62, 1.55, 1.18];
 // something small to find: roll up, look at it, remember
 const find = (id, x, z, path, o = {}) => ({ id, x, z, y: o.y || 0, r: o.r || 9, stage: o.stage, scene: S => (function* () {
@@ -9,7 +9,7 @@ const find = (id, x, z, path, o = {}) => ({ id, x, z, y: o.y || 0, r: o.r || 9, 
 for (const k of ['block', 'nut', 'flour', 'prints', 'strip', 'comic', 'pin']) SC.after[k] = S => S.roam();
 // a flat picture of flour with two tracks through it
 const flour = () => sheet(1400, 900, g => { let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; g.fillStyle = 'rgba(128,128,128,0)'; for (let i = 0; i < 5200; i++) { const a = r() * 6.28, q = Math.pow(r(), .7), x = 700 + Math.cos(a) * q * 560 * (1 + .2 * Math.sin(a * 3)), y = 450 + Math.sin(a) * q * 330 * (1 + .2 * Math.cos(a * 2)); g.fillStyle = `rgba(255,252,244,${.05 + .30 * (1 - q)})`; g.beginPath(); g.arc(x, y, 3 + r() * 22 * (1.1 - q), 0, 7); g.fill(); } for (let i = 0; i < 900; i++) { g.fillStyle = 'rgba(255,252,244,.8)'; g.beginPath(); g.arc(700 + (r() - .5) * 1300, 450 + (r() - .5) * 820, .6 + r() * 2.2, 0, 7); g.fill(); } g.globalCompositeOperation = 'destination-out'; for (const o of [-62, 62]) { g.lineWidth = 26; g.strokeStyle = 'rgba(0,0,0,.82)'; g.beginPath(); for (let x = 0; x <= 1400; x += 10) { const y = 450 + Math.sin(x / 230) * 60 + o; x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } });
-const DUST = { c: [3.0, 2.9, 2.7], w: .2, drops: .14 }, FLOUR = { c: [3.6, 3.5, 3.3], w: .22, drops: .3 }, WET = { c: [.34, .42, .5], w: .24, drops: .4 };
+const MUD = { c: [.30, .22, .15], w: .26, drops: .5 }, DUST = { c: [3.0, 2.9, 2.7], w: .2, drops: .14 }, FLOUR = { c: [3.6, 3.5, 3.3], w: .22, drops: .3 }, WET = { c: [.34, .42, .5], w: .24, drops: .4 };
 const trail = (S, L, look) => new Trail(S.core, S.sess.w, L, look);
 // up the long board, through the tub, and down the green track to the door
 const TUB = [[-14, 6], [6, 8], [30, 5], [46, 3], [54, -3], [55, -11], [48, -19], [34, -20.5], [0, -20.5], [-46, -20.5], [-64, -24], [-75, -32], [-76, -43], [-66, -50], [-50, -51], [0, -51], [40, -51], [56, -46.5], [68, -35], [75, -18], [77, 4], [76, 24], [71, 44], [62, 56]];
@@ -18,6 +18,20 @@ function* snub(S) { const { lead } = S, me = S.sess.me, h = S.host, up = V(-70, 
 // one head after the other
 function* heads(S) { const me = S.sess.me, h = S.host, L = S.crew; for (const o of L) { S.mood(o, 'awake'); o.eye = null; o.a.set({ gx: o.idx % 2 ? .8 : -.8 }); } h.live = null; h.on = null; S.cam(h.at, [17.5, 1.5, 7.5], [5.5, 2.3, -1], 42, { e2: [16.6, 1.4, 6.4], d: 5 }); yield .7; for (const o of L) { o.eye = me; S.mood(o, 'startled'); S.hop(o, .5); tsfx('lamp', { ...S.near(o.v.mid), k: o.idx % 3, v: .4 }); yield .3; } h.say('huh'); h.on = me; h.pose('rest', { brow: .6, lid: .02, up: 6.3, smile: .1 }); yield 1.0; S.mood(S.lead, 'sly'); S.honk(S.lead, .9); S.hud.bubble('dare', 'flag', () => S.above(S.lead), { t: 1.6 }); yield 1.2; S.cam(() => ({ x: me.v.mid.x, y: me.v.mid.y - .6, z: me.v.mid.z, yaw: Math.atan2(-me.v.f.z, me.v.f.x) }), [6.4, 1.2, 2.4], [.8, .8, 0], 36, { e2: [6.0, 1.1, 2.0], d: 3 }); S.mood(me, 'happy'); S.hop(me, .8); S.honk(me, .8); yield 1.0; }
 SC.after.heads = S => { S.seen.heads = 1; S.host.up_(); S.host.mood('watch'); for (const o of S.crew) S.mood(o, 'awake'); S.roam(); };
+// nobody here wants anything from you. Only: not so loud
+function* friends(S) {
+  const h = S.host, me = S.sess.me, L = S.lead, C = S.crew, m = S.D.mir, cam = (e, a, f, o = {}) => { const x = p => p && [p[0], p[1], p[2] * m]; S.cam(h.at, x(e), x(a), f, { ...o, e2: x(o.e2) }); }, bed = V(-61, 3, -52);
+  yield* S.black(.35); S.put(me, h.spot(24, -1.5 * m, PI)); S.mood(me, 'curious'); for (const o of C) { if (o.mum) S.wake(o); S.mood(o, 'warm'); o.eye = L; } S.seats(); h.up_('rest', { smile: .7 }); h.on = L; h.live = null; me.eye = h; cam([21.4, 1.7, -4.8], [7, 2.6, 1.2], 44, { e2: [20.4, 1.6, -4.2], d: 5 }); yield* S.light(.4); S.go(me, [h.spot(16.5, -.8 * m)], 6); for (let i = 0; i < 3; i++) { S.nod(C[i]); h.a.hit({ hr: .8 }); yield .4; }
+  // everybody waves. You say hello the way you always do
+  h.on = me; h.pose('wave'); for (const o of C) { o.eye = me; S.hop(o, .6); yield .12; } yield () => me.pi.done; S.mood(me, 'happy'); S.honk(me, 1, true); yield .25; for (const o of C) { S.mood(o, 'startled'); o.eye = bed; } h.pose('hush', { lid: .02, brow: .7 }); h.on = null; yield .2; S.mood(me, 'startled'); me.eye = bed;
+  S.cam({ x: -61, y: 0, z: -48, yaw: 0 }, [15, 5.6, 9], [0, 2.4, -6], 38, { e2: [13.6, 5.2, 8], d: 4 }); yield 1.9; tsfx('huh', { v: .2 }); cam([17.8, 2.1, 3.6], [6, 3.2, -.2], 40, { e2: [17.0, 2.0, 3.2], d: 6 }); h.on = me; yield .9; S.mood(me, 'ashamed'); yield .5; h.pose('heart'); for (const o of C) { S.mood(o, 'warm'); o.eye = me; } S.mood(me, 'warm'); S.hop(me, .4); yield .9;
+  // come here, you must be tired
+  h.pose('rest', { rx: 4.0, ry: 4.6, rz: 1.6, ra: .1, fx: 1.4, smile: .9 }).hands('open'); for (let i = 0; i < 3; i++) { h.a.hit({ ry: 9, rx: -5 }); yield .3; }
+  yield* S.black(.25); S.put(me, h.spot(5, 1.5 * m)); me.eye = null; S.W = 0; me.a.set({ p0: 0, p1: 0, p2: 0, gx: 0, gy: .05 }); h.up_('rest', { fx: 1.6 }); cam([16.4, 2.9, -4.4], [3.6, 3.1, -.4], 38, { e2: [15.4, 2.7, -3.8], d: 6 }); yield* S.light(.25); yield* S.wind(h, me, 6, [0, 1, 2].map(i => () => { me.a.set({ ['p' + i]: 1 }).hit({ bob: .5 }); S.W = i + 1; tsfx('lamp', { k: i, v: .8 }); S.hud.light(i + 1); }), { per: .5, z: 1.5 * m }); S.mood(me, 'happy'); S.hop(me, .9); yield .7;
+  // has anybody seen...?
+  S.mood(me, 'warm'); yield* S.spin(me, h.at.yaw + PI + .5 * m, .5); me.eye = h; h.on = me; h.pose('rest'); cam([15.2, 2.2, 3.4], [4.4, 3.1, .2], 40, { e2: [14.4, 2.1, 3.0], d: 7 }); S.hud.bubble('q', 'friend', () => S.above(me), { t: 1.8 }); yield 1.7; h.say('huh'); h.pose('sad'); S.hud.bubble('a', 'spring', () => { const q = h.head; q.y += 2.4; return q; }, { t: 1.7 }); yield 1.5; h.pose('rest', { rx: 2.6, ry: 4.8, rz: 3.2, ra: .1, lx: 2.6, ly: 4.8, lz: -3.2, la: .1, brow: .6, smile: -.1 }).hands('open', 'open'); yield 1.0; h.pose(m < 0 ? 'left' : 'right', { smile: .5 }); h.on = null; me.eye = V(-35, .5, -33); yield 1.1; S.mood(me, 'firm'); yield .6;
+}
+SC.after.friends = S => { S.stage = 2; S.mark(S.n * 10 + 2); const me = S.sess.me; S.W = 3; me.keyAt = undefined; S.seats(); for (const o of S.crew) { if (o.mum) S.wake(o); S.mood(o, 'warm'); } S.put(me, S.host.spot(15.5, 2.2 * S.D.mir)); S.host.up_(); S.host.mood('friend'); S.roam(); };
 export const CH = [
   { // under the bed
     room: 'bedroom', look: 'dozer', no: 'fold', wind: 1.7, host: { fill: .32 }, crew: [['dozer', null, .88], ['dozer', ['#d8d2c4', '#2b2a2c', '#e6b21c', 0, '3'], .85], ['dozer', ['#c2502a', '#efe3c4', '#2b2a2c', 0, '6'], .835], ['dozer', ['#5d7f4a', '#efe3c4', '#2b2a2c', 0, '9'], .82]],
@@ -47,6 +61,14 @@ export const CH = [
     norace: S => S.stage === 1 && !S.seen.heads, ask: 'ring', think: S => { const c = S.sess.me.c, p = c.p; if (p.x > 66 && p.z > -40 || p.z > 43 && p.x > 18) c.pace = 1; },   // downhill anything rolls, and it takes speed to get round the loop
     *unmoved(S) { yield* snub(S); }, *hello(S) { const { lead } = S; yield .5; for (const o of S.crew) { o.eye = null; o.a.set({ gx: o.idx % 2 ? .85 : -.85, gy: .12 }); yield .12; } tsfx('hmpf', S.near(lead.v.mid)); yield .7; },
     spots: S => [{ id: 'heads', x: -72, z: -38, y: 32, r: 12, stage: 1, scene: heads }, find('prints', -73, -36, [[-66, -26], [-75, -34], [-74, -44], [-60, -51], [-30, -51]], { stage: 2, r: 9, y: 32, h: .1, side: -1 })].filter(q => q.id !== 'heads' || S.stage === 1),
+  },
+  { // friends of everybody. A lantern, and somebody who must not wake up
+    room: 'yard', look: 'picnic', mir: -1, crew: [['picnic', null, .9], ['picnic', ['#7a4a2a', '#efe3c4', '#2f6b45', 3, '6'], .87], ['picnic', ['#4a6b7c', '#dfc07a', '#5c3a1e', 3, '9'], .86], ['picnic', ['#b5543a', '#efe3c4', '#2a2420', 3, '11'], .85]], meeting: friends, mute: true,
+    near: 27, start: () => ({ x: 30, y: 0, z: 90, yaw: PI * .97 }), arrive: { from: { x: 44, y: 0, z: 97, yaw: PI * .88 } }, clown: () => ({ x: -55, y: 0, z: -36, yaw: 1.018 }), exit: { x: -77, z: 98, r: 7 }, out: () => ({ b: { x: -76, y: 0, z: 98.4, yaw: PI }, p: [[-82, 98], [-92, 98]], v: 7, t: 1.0, cam: [[-17, 5.6, 9.5], [8, 3.4, -.4], 46, { e2: [-11.5, 3.2, 5.2], d: 3.6 }] }),
+    seats: S => [[9.2, 5.6, .55], [15.0, 7.4, 1.0], [8.6, -7.6, -.7], [14.8, -7.0, -1.1]].map(q => S.host.spot(...q)),
+    ways: () => [[[20, 88], [-14, 84], [-50, 84], [-88, 80], [-110, 67], [-120, 46], [-121, 12], [-126, -30], [-128, -60], [-119, -83], [-90, -97], [-64, -93], [-50, -80], [-46.5, -66], [-46.5, -54]], [[-46, -50], [-47, -62], [-47, -74], [-55, -86], [-72, -95], [-96, -95], [-119, -83], [-128, -58], [-125, -28], [-121, 12], [-120, 44], [-110, 66], [-96, 78], [-80, 82], [-71, 90], [-72, 97], [-82, 98]]],
+    dress: S => { S.extra.push(pack(S, -90, 0, 98, 0)); }, trails: S => [trail(S, [{ p: [[-37.5, -39], [-35.5, -34], [-34, -28.4]], y: 1, a: [1, .8] }, { p: [[-34, -27], [-40, -20], [-46.5, -34], [-47, -52], ...S.ways[1].slice(4)], y: 0, a: [.55, 1] }], MUD)],
+    spots: () => [find('comic', -35.2, -33.6, [[-41, -47], [-37.5, -39.5], [-35, -32], [-38, -22], [-45, -14]], { stage: 2, r: 9, y: 0, h: .7, side: -1, over: [[-2.2, 4.6, -1.6], [-1.0, 4.2, -1.2], 40] })],
   },
 ];
 // the crowd drives ahead and lines the way out
