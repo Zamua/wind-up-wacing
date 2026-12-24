@@ -30,6 +30,8 @@ export function tsfx(n, o = {}) {
     case 'open': K.tone(t, 160, .35, .05, 'sawtooth', b, 340, .08); break;
     case 'scrape': K.nz(t, .3, 1000, 1, .22 * k, 'bandpass', b, 700); break;
     case 'rev': K.tone(t, 70, .5, .22, 'sawtooth', b, 210, .06); K.nz(t, .5, 1400, 1, .12, 'bandpass', b, 2600); break;
+    case 'giggle': [620, 710, 655, 760, 690, 600].forEach((f, i) => { K.tone(t + i * .155, f, .08, .15, 'triangle', b, f * .80, .014); K.tone(t + i * .155, f * 2.03, .06, .05, 'sine', b, f * 1.7, .014); K.nz(t + i * .155, .05, 2600, 1.6, .05, 'bandpass', b); }); break;   // somebody small has a good time
+    case 'brrm': for (let i = 0, n = Math.round((o.d || 1.4) * 21); i < n; i++) { const q = i / n, f = 105 + 60 * Math.sin(q * 9) + 40 * q; K.tone(t + i / 21, f, .030, .17, 'sawtooth', b, f * .8, .004); K.nz(t + i / 21, .024, 700 + 300 * Math.sin(q * 9), 1.4, .14, 'bandpass', b); } break;   // a motor made with the lips
     case 'huh': K.tone(t, 420, .10, .16, 'triangle', b, 520); K.tone(t + .12, 520, .16, .16, 'triangle', b, 760); break;   // a question
     case 'hmpf': K.tone(t, 300, .20, .20, 'sawtooth', b, 150, .02); K.nz(t, .16, 700, 1, .16, 'bandpass', b, 400); break;
     case 'glint': tine(K, b, t, hz(['A6', 'B6', 'D7', 'E7'][Math.floor(R() * 4)]), .16, .7); break;

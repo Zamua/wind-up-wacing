@@ -1,16 +1,16 @@
 // The park at noon: an oak, a picnic nobody watches, a pond with a duck in it, and beyond the creek the sandbox with those who guard it. What it is about: README.md (spoilers)
 import { Place, flat } from '../place.js'; import { V, facing, turn, clamp, lerp, rel } from '../../tale/stage.js'; import { tsfx } from '../../tale/sound.js'; import { sfx } from '../../audio.js'; import { Thing } from '../../tale/props.js'; import { Item } from '../things.js'; import { Water } from '../../gfx/water.js'; import R from '@dimforge/rapier3d-compat'; import * as T from 'three';
-import { DAY, P, JETTY, DOCK, SHORE, STONES, BREAD, GATE, BRIDGE, SAND, PERCH } from './day.js'; import { ACT } from './acts.js'; import { Duck } from './duck.js'; import { Paddle } from './paddle.js'; import { Squad } from './soldiers.js'; import { Bridge, Barrier, Swings, Seesaw, Bath } from './things.js';
+import { DAY, P, JETTY, DOCK, SHORE, STONES, BREAD, GATE, BRIDGE, SAND, PERCH, LOOP } from './day.js'; import { ACT } from './acts.js'; import { Duck } from './duck.js'; import { Paddle } from './paddle.js'; import { Squad } from './soldiers.js'; import { Child } from './child.js'; import { Bridge, Barrier, Swings, Seesaw, Bath } from './things.js';
 const PI = Math.PI, H = PI / 2, END = JETTY[1];
 // how far you are. 0: tracks that end in the water. 1: the duck wants bread. 2: you have some. 3: she carries you wherever you like. 4: over there, among soldiers. 5: they are friends, the bridge is down and the gate is open
 export class Park extends Place {
-  static id = 'park'; static D = DAY; static ACT = ACT; static bodies = ['park_duck', 'park_soldiers'];
+  static id = 'park'; static D = DAY; static ACT = ACT; static bodies = ['park_duck', 'park_soldiers', 'park_kid', 'bird_pigeon'];
   *live_() {
     const S = this.sess, k = this.k; this.done_ = false; this.rides = false; this.land = this.turf.land; this.dry = null; this.dunk_ = 0;
     this.water = new Water(this.core, S.J, this.land, S.rv.tex, { flow: S.J.meta.creek, boat: 26 }); yield; const at = k < 1 ? { x: 1668, z: 752, yaw: 2 } : k < 4 ? DOCK : SHORE;
     this.duck = new Duck(this.core, S.rv, this.shapes.duck, { x: at.x, y: this.land.wl, z: at.z, yaw: at.yaw }); this.duck.swim(0); this.pad = new Paddle(this, this.duck); if (k && k < 5) this.pad.m = 'wait'; yield; this.bread = new Item(this, 'bread', { x: BREAD.x, y: this.turf.y(BREAD.x, BREAD.z) + .46, z: BREAD.z }); if (this.have('bread')) this.bread.to(S.me); yield;
     this.bridge = new Bridge(this, k > 4); this.bar = new Barrier(this, k > 4); yield; this.swings = new Swings(this); this.saw = new Seesaw(this); yield; this.bath = new Bath(this); this.extra.push(this.water, this.duck, this.bread, this.bridge, this.bar, this.swings, this.saw, this.bath);
-    this.muster(); this.extra.push(this.squad); yield;
+    this.muster(); this.extra.push(this.squad); yield; this.child = new Child(this, this.shapes.kid); this.extra.push(this.child); yield; this.perch({ id: 'park', at: { ...PERCH, y: this.ground(PERCH.x, PERCH.z) }, yaw: PERCH.yaw, loop: LOOP }); yield;
     const hol = S.J.meta.hollow || [1254, -441, 9]; this.lock({ id: 'oak', at: P(hol[0], hol[1], hol[2]), item: 'candle', toy: 'owl', near: 20, up: 24 }); const sh = S.J.meta.shed; this.lock({ id: 'shed', at: P(sh[0], sh[1] + 4, sh[2]), item: 'key', toy: 'hen', near: 20, up: 34, home: [[sh[0] - 30, 1064], [1890, 990], [1790, 930]] }); this.lock({ id: 'isle', at: P(1790, -690, 8), item: 'umbrella', toy: 'frog', near: 14, see: 170, up: 14 }); const b = S.J.meta.board; this.poster('mouse', { x: b[0], y: b[2], z: -b[1] }, b[3], 13);
   }
   // those who guard the south: at the gate, by the plank, on the rim of the sandbox, one with a mine sweeper who never finds anything, and five who wait in the grass where one comes ashore
@@ -31,7 +31,11 @@ export class Park extends Place {
   after_feed() { this.flag('duck', 1); this.to(3); this.pad.come(DOCK); this.duck.set({ beak: 0, dab: 0, preen: 0 }); this.duck.look(null); this.put(this.sess.me, this.back_()); this.roam(); }
   after_aboard() { this.fade = Math.min(this.fade, 1); this.fadeTo = 0; this.ride_(true); }
   after_ashore() { const d = this.duck, south = this.south; this.ride_(false); const me = this.sess.me; if (south) { this.put(me, P(1624, -872, 7, -H)); d.p.set(SHORE.x, this.land.wl, SHORE.z); d.dir = SHORE.yaw; } else { this.put(me, this.back_(PI)); d.p.set(DOCK.x, this.land.wl, DOCK.z); d.dir = DOCK.yaw; } d.set({ ramp: 0, low: 0 }).swim(0); this.pad.m = 'wait'; if (south && this.k < 4) this.to(4); this.roam(); }
-  after_dunk() { const g = this.dry || this.spawn(); this.dunk_ = 0; this.fadeTo = 0; this.fadeV = 3; this.put(this.sess.me, g); this.roam(); const me = this.sess.me; this.mood(me, 'cross'); this.hop(me, .5); for (let i = 0; i < 12; i++) this.later(.12 * i, () => this.drip(me.v.mid)); this.later(1.6, () => this.mood(me, 'awake')); }
+  after_dunk() { const g = { ...(this.dry || this.spawn()) }; { let m = -1e9; for (let i = 0; i < 12; i++) { const a = i * PI / 6, h = this.land.y(g.x + Math.cos(a) * 14, g.z - Math.sin(a) * 14); if (h > m) { m = h; g.yaw = a; } } }   // away from the water
+    this.dunk_ = 0; this.fadeTo = 0; this.fadeV = 3; this.put(this.sess.me, g); this.roam(); const me = this.sess.me; this.mood(me, 'cross'); this.hop(me, .5); for (let i = 0; i < 12; i++) this.later(.12 * i, () => this.drip(me.v.mid)); this.later(1.6, () => this.mood(me, 'awake')); }
+  after_picked() { const g = this.lift(); this.held = null; this.fade = Math.min(this.fade, 1); this.fadeTo = 0; this.fadeV = 4; this.put(this.sess.me, g); this.child.back(); this.roam(); this.mood(this.sess.me, 'happy'); this.later(1.6, () => this.mode === 'roam' && this.mood(this.sess.me, 'awake')); }
+  // where the child thinks a car like you should be
+  lift() { return this.k > 3 ? P(1196, -912, 12, -2.5) : this.k < 1 || this.have('bread') ? P(1500, -566, 6, -.5) : P(1556, -444, 6, 1.2); }
   after_gate() { this.bridge.lower(true); this.bar.lift(true); this.flag('soldiers', 1); this.to(5); this.put(this.sess.me, this.after_()); this.roam(); }
   back_(t = 0) { return P(1549, -601.8, 6.5, -.44 + t); }
   freed() { if (this.k < 5) this.next_ = 'gate'; }
@@ -57,10 +61,11 @@ export class Park extends Place {
     const S = this.sess, me = S.me, d = this.duck, t = S.t - this.since; this.idle = 0; this.hud.act(null); const s = Math.hypot(d.p.x - SHORE.x, d.p.z - SHORE.z), j = Math.hypot(d.p.x - DOCK.x, d.p.z - DOCK.z), I = me.c.input; me.a.set({ gx: clamp(-I.steer * .5, -.5, .5) }); if (t > 2.5 && (s < 34 && !this.from_ || j < 26 && this.from_ || t > 14 && (s < 34 || j < 26))) { this.south = s < 40; return this.scene(ACT.ashore(this), 'ashore'); } this.bath.meet(d, dt); }
   // toys don't swim
   wet(dt, p) {
+    if (p.y < this.land.y(p.x, p.z) - 5) { this.put(this.sess.me, this.dry || this.spawn()); return true; }   // nobody gets under the lawn
     const L = this.land, w = L.deep(p.x, p.z), c = this.sess.me.c; if (w > 1.6 && p.y < L.wl - .1) { if ((this.dunk_ += dt) > .05) { this.splash(p); this.scene(ACT.dunk(this), 'dunk'); return true; } } else this.dunk_ = 0;
     if (w > .15 && p.y < L.wl + 1.2) { const v = Math.abs(c.speed); if (v > 5 && !(this.spT > this.sess.t)) { this.spT = this.sess.t + .13; this.water.ring(p.x, p.z, .3); for (let i = 0; i < 5; i++) this.sess.dust.add(p.x, L.wl + .1, p.z, (Math.random() - .5) * 12, 4 + Math.random() * 6, (Math.random() - .5) * 12, .14, .6, [.62, .74, .72], .7, 26, .3); sfx('splash', { v: .10 }); } }
     if ((this.dT = (this.dT || 0) - dt) < 0) { this.dT = .25; if (c.air < .1 && p.y > L.wl + 1.5 && c.u.y > .8) { const f = c.f, a = 9; if (![[0, 0], [a, 0], [-a, 0], [0, a], [0, -a]].some(([x, z]) => L.deep(p.x + x, p.z + z) > 0)) this.dry = { x: p.x, y: p.y, z: p.z, yaw: Math.atan2(-f.z, f.x) }; } } return false;
   }
   marks() { const L = [], a = (k, p) => L.push([k, p.x, p.z]), k = this.k; if (k < 1) a('friend', JETTY[0]); if (k === 1) a('bread', BREAD); if (k === 2) a('duck', END); if (k === 3) a('duck', END); if (k === 4) a('flag', this.stage === 1 ? this.lead.v.mid : this.clown.at); return L; }
-  live(dt) { if (this.paused) dt = 0; this.pad.tick(dt); this.duck.act(dt); this.water.tick(dt); this.bread.tick(dt); this.bridge.tick(dt); this.bar.tick(dt); this.swings.tick(dt); this.saw.tick(dt); this.bath.tick(dt); if (dt) this.patrol(dt); this.squad.act(dt); }
+  live(dt) { if (this.paused) dt = 0; this.pad.tick(dt); this.duck.act(dt); this.water.tick(dt); this.bread.tick(dt); this.bridge.tick(dt); this.bar.tick(dt); this.swings.tick(dt); this.saw.tick(dt); this.bath.tick(dt); this.child.tick(dt); if (dt) this.patrol(dt); this.squad.act(dt); }
 }

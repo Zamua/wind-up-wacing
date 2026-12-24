@@ -81,7 +81,13 @@ User: "i like the backtracking stuff, locked up stuff throughout that needs to b
   - (add yours)
 
 ## Pigeons, the fast travel
-User: "for fast travel, we should befriend or discover pigeons". One perch in every place except `under`, two at most, somewhere one passes. The pigeon there wants bread. From then on it carries you to any other perch you know: honk, the big map unfolds, tap a perch. Lead makes the bird, the flight and the map (`birds.js`). A place only says where: `this.perch({ id, at: {x,y,z}, yaw })`, with 14 units of free ground beside it and open sky above.
+User: "for fast travel, we should befriend or discover pigeons". One perch in every place except `under`, two at most, somewhere one passes. The pigeon there wants bread. From then on it carries you to any other perch you know: honk, the big map unfolds, tap a perch. **Made** (`birds.js`): the bird, the bread, getting on and off, the first flight round the place, the page with all sheets, the flight to another place without a loading picture. A place only does this:
+- `'bird_pigeon'` among its `static bodies`.
+- in `live_()`: `yield; this.perch({ id: 'square', at: { x, y, z }, yaw, loop });` y is the ground there (`this.ground(x, z)`). The id is what the save remembers, the first one of a place is called like the place.
+- `loop`: the first flight, `[[x, y, up], ...]`, nine to twelve points written as in the bake, 40 to 200 above the ground, clear of roofs and trees, starting ahead of the pigeon and coming home from behind it. Without one it flies a plain circle of 210 around the perch, 130 up.
+- where: `AT=square BOX=x0,x1,y0,y1 STEP=20 node dev/play.mjs dev/s/perches.mjs 951x585t /tmp/x_` lists spots where the car, the cameras and the bird have room (solid things only: look at the pictures for leaves). The cameras stand ahead of it and to its left, so what is on its right is the background. `SPOT=x,y,yaw` tests one.
+- look at it: `FROM=square TO=park node dev/play.mjs dev/s/birdfly.mjs 951x585t /tmp/x_` flies there, the other way round shows the arrival. Perches so far: `button` (340, 220), `park` (1266, -596).
+- nothing walks through the spot, and it is not where a scene of yours plays.
 
 ## The drawn map
 Every place draws its own sheet: `bake/draw_<id>.py` with `AREA = (x0, x1, y0, y1)` in world coordinates and a function `draw()` that uses the pencils of `bake/hoodmap.py`; `python3 bake/hoodmap.py <id>` makes pencil and crayon, small and large. A sheet may have its own paper (the drain: chalk on black). Its place in the world goes into `AREA` in `map.js` (west, north, how wide, how high). A place without an entry there shows no map. Lead lays them side by side.

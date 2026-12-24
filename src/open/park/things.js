@@ -31,16 +31,27 @@ export class Swings {
   tick(dt) { if (!dt || this.S.far && this.S.far(this.L[0].t.m.position) > 1) return; this.t += dt; for (const s of this.L) { s.t.m.rotation.set(0, 0, Math.sin(this.t * 1.45 + s.ph) * (.05 + .05 * s.k * (1 + Math.sin(this.t * .21 + s.ph)))); s.t.light(); } if ((this.nT -= dt) < 0) { this.nT = 2.17; const p = this.L[0].t.m.position, n = this.S.near(p); if (n.v > .05) sfx('creak', { ...n, v: n.v * .22 }); } }
   dispose() { for (const s of this.L) s.t.dispose(); }
 }
-// Whoever drives up one end goes down at the other. It tips with the weight of whoever is on it, and otherwise lies on the side it lay on last
+// its east end is the heavier one and always comes back down. It tips once you are past the middle, unless somebody is getting on behind you: then it is you who goes up
 export class Seesaw {
   constructor(S) {
-    this.S = S; const [x, y, z, a] = S.sess.J.meta.seesaw, L = this.L = 33; this.p = V(x, z, -y); this.yaw = a; this.max = Math.asin((z - S.turf.y(x, -y) - .5) / L); this.a = -this.max; this.v = 0; this.t = new Thing(S.core, S.sess.rv, [bx(L * 2, 1.2, 19, 0, .6, 0, '#c22f22', .35), bx(L * 2, .3, 2, 0, 1.3, 0, '#f4ecda', .4), ...[1, -1].flatMap(e => [bx(1.2, 7, 1.2, e * (L - 13), 4.5, 7.6, '#50565c', .3, 1), bx(1.2, 7, 1.2, e * (L - 13), 4.5, -7.6, '#50565c', .3, 1)]), ...[1, -1].map(e => bx(8, .8, 19.6, e * (L - 4), .7, 0, '#f2b62c', .35))], x, z, -y, a, { lift: 4 });
-    this.b = S.sess.w.w.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(x, z, -y)); const c = S.sess.w.w.createCollider(R.ColliderDesc.cuboid(L, .6, 9.5).setTranslation(0, .6, 0).setFriction(.5).setCollisionGroups((4 << 16) | 0xffff), this.b); S.sess.w.surf.set(c.handle, 'wood'); this.set(true);
+    const w = S.sess.w, [x, y, z, a] = S.sess.J.meta.seesaw, L = 33, N = this.L = L + 9, c = Math.cos(a), n = Math.sin(a), low = e => Math.asin(clamp((z - S.turf.y(x + e * c * N, -y - e * n * N) - .25) / N, .1, .3));
+    // the ends are thin and lie on the ground, so that one gets on at any speed
+    const tip = e => { const g = new T.BoxGeometry(9, .9, 19).translate(e * (L + 4.5), .45, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getX(i) * e > L + 1 && p.getY(i) > .5) p.setY(i, .08); g.computeVertexNormals(); return [g, '#cf9420', .5, 0]; };
+    this.S = S; this.p = V(x, z, -y); this.yaw = a; this.lo = -low(1); this.hi = low(-1); this.a = this.lo; this.v = 0;
+    this.t = new Thing(S.core, S.sess.rv, [bx(L * 2, .9, 19, 0, .45, 0, '#c22f22', .35), bx(L * 2, .1, 2, 0, .92, 0, '#f4ecda', .4), ...[1, -1].flatMap(e => [bx(1.2, 7, 1.2, e * (L - 13), 4.5, 8.6, '#50565c', .3, 1), bx(1.2, 7, 1.2, e * (L - 13), 4.5, -8.6, '#50565c', .3, 1)]), tip(1), tip(-1)], x, z, -y, a, { lift: 4 });
+    this.b = w.w.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(x, z, -y)); const P = []; for (const e of [1, -1]) for (const r of [9.5, -9.5]) P.push(e * L, .9, r, e * N, .08, r, e * N, 0, r, e * L, 0, r);
+    const col = w.w.createCollider(R.ColliderDesc.convexHull(new Float32Array(P)).setFriction(.5).setCollisionGroups((4 << 16) | 0xffff), this.b); w.surf.set(col.handle, 'wood'); this.set(true);
   }
   set(now) { const q = this.t.m.quaternion.setFromEuler(new T.Euler(0, this.yaw, this.a, 'YZX')), o = { x: q.x, y: q.y, z: q.z, w: q.w }; if (now) this.b.setRotation(o, true); this.b.setNextKinematicRotation(o); this.t.light(); }
   tick(dt) {
-    if (!dt) return; let m = 0; const c = Math.cos(this.yaw), n = Math.sin(this.yaw); for (const o of this.S.sess.cars) { const p = o.v.mid, dx = p.x - this.p.x, dz = p.z - this.p.z, f = dx * c - dz * n, r = dx * n + dz * c; if (Math.abs(f) < this.L + 1 && Math.abs(r) < 10.5 && p.y - this.p.y - Math.sin(this.a) * f < 3.4 && p.y - this.p.y - Math.sin(this.a) * f > -1) m -= f; }
-    if (!m && !this.v) return; this.v += clamp(m, -26, 26) * .34 * dt; this.v *= Math.exp(-dt * .9); this.a += this.v * dt; if (Math.abs(this.a) > this.max) { const e = Math.sign(this.a); this.a = e * this.max; if (Math.abs(this.v) > .3) { sfx('thud', { ...this.S.near(this.p), v: .5 }); const q = V(this.p.x - e * c * this.L, this.S.turf.y(this.p.x - e * c * this.L, this.p.z + e * n * this.L) + .6, this.p.z + e * n * this.L); this.S.puff(q, 8, 1); } this.v = Math.abs(this.v) > .3 ? -this.v * .16 : 0; } this.set();
+    if (!dt) return; const c = Math.cos(this.yaw), n = Math.sin(this.yaw), S = this.S, N = this.L, race = S.mode === 'race'; let east = false, west = false, under = 0;
+    for (const o of S.sess.cars) {
+      const p = o.v.mid, dx = p.x - this.p.x, dz = p.z - this.p.z, f = dx * c - dz * n, r = dx * n + dz * c, h = p.y - this.p.y - Math.sin(this.a) * f, v = -(o.c.v.x * c - o.c.v.z * n); o.saw = 0; if (Math.abs(r) > 11 || f < -N - 1) continue;
+      if (f > N ? f < N + 6 + v * .8 : h > -.4 && h < 3.4 && f > -5) east = true; else if (f < N && h > -.4 && h < 3.4) west = true; else if (f < N && h <= -.4) { under = Math.sign(f); o.under = (o.under || 0) + dt; if (race && o.under > 1.2) { o.under = 0; S.sess.w.rescue(o.c, 'stuck'); } }
+    }
+    const g = west && !east ? 1 : -1, end = g > 0 ? this.hi : this.lo; if (this.a === end && !this.v) return; if (under * g < 0) return void (this.v = 0);   // it never comes down on anybody
+    this.v = (this.v + g * 5.5 * dt) * Math.exp(-dt * .9); this.a += this.v * dt; const e = this.a < this.lo ? 1 : this.a > this.hi ? -1 : 0;
+    if (e) { this.a = e > 0 ? this.lo : this.hi; if (Math.abs(this.v) > .3) { const x = this.p.x + e * c * N, z = this.p.z - e * n * N; sfx('thud', { ...S.near(this.p), v: .5 }); S.puff(V(x, S.turf.y(x, z) + .6, z), 8, 1); this.v *= -.14; } else this.v = 0; } this.set();
   }
   dispose() { this.t.dispose(); try { this.S.sess.w.w.removeRigidBody(this.b); } catch { } }
 }

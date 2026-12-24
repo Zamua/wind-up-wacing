@@ -3,6 +3,8 @@ import { trail, WET } from '../../tale/clue.js';
 const PI = Math.PI, H = PI / 2;
 export const P = (x, y, z = 0, yaw = 0) => ({ x, y: z, z: -y, yaw });   // places are written as in bake/button.py: x along the street, y to the north
 export const HOLE = P(78, 268), OAK = P(-480, -300), DOOR = P(0, 398, 26), WELL = P(-520, 330), DRIP = P(166, 146);
+// a pigeon on the lawn next door, and its first flight: down the street, back over the front yards, round above the crossing
+export const PERCH = P(340, 220, 6, PI), LOOP = [[280, 200, 45], [150, 60, 110], [-120, -40, 170], [-330, 0, 200], [-180, 70, 215], [100, 40, 215], [420, 0, 200], [700, -30, 170], [850, 60, 130], [760, 190, 95], [560, 222, 60]];
 export const TRACKS = [[[0, -440], [2, -404], [0, -352], [-1, -320], [0, -270], [2, -214], [-14, -178], [6, -168], [30, -163], [64, -150], [104, -142], [150, -145], [166, -146]], [[262, -97], [300, -86], [340, -72], [400, -62], [470, -48], [540, -20], [600, -6], [650, 0]]];
 export const DAY = {
   room: 'button', look: 'nickel', no: 'fold', wind: 3, quiet: false, look_: { mirror: 0, ex: 1.42 }, crew: [['nickel', null, .88], ['nickel', ['#c2502a', '#efe3c4', '#2b2a2c', 0, '6'], .85], ['nickel', ['#3c6b4a', '#f6f0e2', '#1d1b1c', 0, '31'], .83]],

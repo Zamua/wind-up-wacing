@@ -11,7 +11,7 @@ export class Locks {
   // what the horn would do here, and what one sees that is shut
   think(can) {
     const S = this.S, p = S.sess.me.v.mid; for (const L of this.L) {
-      if (L.free) continue; const h = Math.abs(p.y - L.at.y), d = flat(p, L.at) + (h < 26 ? 0 : 1e3), on = d % 1e3 < L.see && h < L.tall && (!L.seen_ || L.seen_()), has = S.have(L.item), at = () => V(L.at.x, L.at.y + L.up, L.at.z); S.hud.bubble('k' + L.id, on && !(has && d < L.near) ? pict(L.item) : null, at); if (!on) continue;
+      if (L.free) continue; const h = Math.abs(p.y - L.at.y), d0 = flat(p, L.at), d = d0 + (h < 26 ? 0 : 1e3), on = d0 < L.see && h < L.tall && (!L.seen_ || L.seen_()), has = S.have(L.item), at = () => V(L.at.x, L.at.y + L.up, L.at.z); S.hud.bubble('k' + L.id, on && !(has && d < L.near) ? pict(L.item) : null, at); if (!on) continue;
       if (!log().seen.includes(L.id)) { log().seen.push(L.id); note(); } if (has && d < L.near) can.push(['lock', pict(L.item), at, 1, () => S.scene(this.play(L), 'lock')]);
     }
   }
