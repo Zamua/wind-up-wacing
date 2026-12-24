@@ -1,14 +1,21 @@
 // node bake/way.mjs [from]: The Long Way Home is six places, each made by its own script (bake/play.py, drain.py, market.py, bus.py, way_street.py, home.py; OUTD=out/way/). This lays them out side by side as one place with one course from the first start line to the pillow.
 // Shapes keep the coordinates of their own place, what the physics and the rules use (course, solid parts, loose toys) is moved to where the place lies.
 import fs from 'fs'; const FROM = process.argv[2] || 'out/way', TO = process.argv[3] || 'public/data';
-// off: where it lies, x and z. a, b: from where to where the course of the place is used, measured from its own start line. ex: exposure. time: on the clock that hangs over the race
+// node bake/way.mjs <folder with all six> public/data. off: where it lies, x and z. a, b: from where to where the course of the place is used, measured from its own start line. ex: exposure. time: on the clock that hangs over the race
 const L = [
-  { id: 'play', name: 'Playground', time: '4:10', off: [-440, -230], a: -48, b: 1378, ex: 1.5, meta: { sky: 'park' } },
-  { id: 'drain', name: 'Storm drain', time: '4:40', off: [0, -230], a: -24, b: 921, ex: 2.25 },
-  { id: 'market', name: 'Supermarket', time: '5:15', off: [440, -230], a: -14, b: 1001, ex: 1.5 },
-  { id: 'bus', name: 'Bus roof', time: '5:50', off: [-136, 640], a: -20, b: 940, ex: 1.35, drop: 20, meta: { far: 3400, dome: 8, haze: [.62, .33, .34, .00065] } },
-  { id: 'street', name: 'Your street', time: '6:20', off: [-440, 230], a: -20, b: 1172.5, ex: 1.35, meta: { far: 3400, dome: 8, haze: [.72, .52, .46, .0006] } },
-  { id: 'home', name: 'Home', time: '6:50', off: [0, 230], a: -20, b: 704, ex: 1.6, goal: 696 }];
+  { id: 'play', name: 'Playground', time: '4:10', off: [-440, -230], a: -48, b: 1381.8, ex: 1.5, meta: { sky: 'park' } },
+  { id: 'drain', name: 'Storm drain', time: '4:40', off: [0, -230], a: -24, b: 919, ex: 2.25 },
+  { id: 'market', name: 'Supermarket', time: '5:15', off: [440, -230], a: -37, b: 1007, ex: 1.5, flat: [-203, -171, -100, -72, .06] },   // flat: the frame of the grate is something to see, not to bump into
+  { id: 'bus', name: 'Bus roof', time: '5:50', off: [-136, 640], a: -33, b: 940, ex: 1.35, drop: 20, meta: { far: 3400, dome: 8, haze: [.62, .33, .34, .00065] } },
+  { id: 'street', name: 'Your street', time: '6:20', off: [-440, 230], a: -17, b: 1160.4, ex: 1.35, meta: { far: 3400, dome: 8, haze: [.72, .52, .46, .0006] } },
+  { id: 'home', name: 'Home', time: '6:50', off: [0, 230], a: -31, b: 704, ex: 1.6, goal: 696 }];
+// The openings between them (src/sim/door.js), each in the coordinates of its own two places. a, n: on this side, b, m: on the other
+const DOORS = [
+  { a: [-194, -.7, 80], n: [-1, 0], b: [-182.01, 30.4, -101.58], m: [.9747, .2236], r: 13.6, c: 13.2, d: 2.7 },   // the pipe under the playground becomes the storm drain
+  { a: [143.2, 44.43, -58], n: [-.03, -1], b: [-199.9, .1, -86], m: [1, 0], r: 14.2, c: 13.4, d: 2.7 },   // and comes out of the wall of the shop
+  { a: [200.6, 0, 64], n: [1, 0], b: [-318, 0, 0], m: [1, 0], box: [-44, 42, -1, 100], d: -2.5 },   // behind the sliding doors stands the bus
+  { a: [590, 5.07, 0], n: [1, 0], b: [-192, 12.97, 42], m: [1, 0], box: [-144, 250, -13, 600], d: 2.7 },   // the lorry stops at the foot of a wall, your street is on top of it
+  { a: [120, 60, -107.6], n: [0, -1], b: [-141.9, 13, 63], m: [1, 0], box: [-7.7, 7.7, -1.3, 8.9], d: 3.2 }];   // the letter box
 const r3 = v => Math.round(v * 1e3) / 1e3, file = () => { const out = []; let at = 0; return { put(b) { while (at % 4) { out.push(Buffer.alloc(1)); at++; } const o = at; out.push(b); at += b.length; return o; }, get size() { return at; }, all: () => Buffer.concat(out) }; }, main = file(), { put } = main;
 const FIRST = 2;   // the shapes of the first two places come before the start, with everything the physics needs; each of the others has a file of its own, longway_<id>.bin, that comes on the way (src/load.js)
 const J = { name: 'longway', bounds: [1e9, -1e9, 1e9, -1e9, 0], meshes: [], cols: [], props: [], glows: [], slots: [], anim: [], parts: [] }, mats = {}, P = [], U = [], W = [], St = [], styles = [], segs = [], cuts = []; let base = 0, start = 0;
@@ -19,7 +26,7 @@ L.forEach((q, k) => {
   const len = s[n], pick = []; for (let i = 0; i < n; i++) if (s[i] - len >= q.a) pick.push([s[i] - len, i]); for (let i = 0; i < n; i++) if (s[i] <= q.b) pick.push([s[i], i]); const n0 = P.length / 3; pick.forEach(([d, i]) => { if (!k && d === 0) start = P.length / 3; P.push(p[i * 3] + ox, p[i * 3 + 1], p[i * 3 + 2] + oz); U.push(u[i * 3], u[i * 3 + 1], u[i * 3 + 2]); W.push(w[i]); const y = t.styles[st[i]]; if (!styles.includes(y)) styles.push(y); St.push(styles.indexOf(y)); });
   segs.push([n0, P.length / 3]); const a = pick[0][0], b = pick.at(-1)[0], s0 = k ? base : a, g = d => r3(s0 + d - a); for (const c of j.meta.cuts || []) cuts.push({ k, a: g(c.a), b: g(c.b), p: c.p.map(e => [r3(e[0] + ox), r3(e[1]), r3(e[2] + oz), e[3]]) }); if (q.goal) J.goal = g(q.goal); base = g(b);
   // solid parts, loose toys
-  for (const c of j.cols) { const v = F(c.p, c.v * 3); for (let i = 0; i < c.v; i++) { v[i * 3] += ox; v[i * 3 + 2] += oz; } J.cols.push({ ...c, k, p: put(Buffer.from(v.buffer)), x: put(cut(c.x, c.i * 4)) }); } for (const e of j.props) J.props.push({ ...e, p: [e.p[0] + ox, e.p[1], e.p[2] + oz] });
+  for (const c of j.cols) { const v = F(c.p, c.v * 3); for (let i = 0; i < c.v; i++) { const f = q.flat, [x, y, z] = v.subarray(i * 3); if (f && x > f[0] && x < f[1] && z > f[2] && z < f[3] && y > f[4] && y < .7) v[i * 3 + 1] = f[4]; v[i * 3] += ox; v[i * 3 + 2] += oz; } J.cols.push({ ...c, k, p: put(Buffer.from(v.buffer)), x: put(cut(c.x, c.i * 4)) }); } for (const e of j.props) J.props.push({ ...e, p: [e.p[0] + ox, e.p[1], e.p[2] + oz] });
   // what is seen
   const own = k < FIRST ? main : file(), M = j.meshes.map(m => { (mats[q.id] = mats[q.id] || {})[m.m] = mt[m.m]; return { ...m, p: own.put(cut(m.p, m.v * 8)), n: own.put(cut(m.n, m.v * 4)), u: own.put(cut(m.u, m.v * 4)), l: own.put(cut(m.l, m.v * 4)), x: own.put(cut(m.x, m.i * (m.v > 65535 ? 4 : 2))) }; }); if (k >= FIRST) fs.writeFileSync(`${TO}/longway_${q.id}.bin`, own.all());
   const G = j.grid, N = G.nx * G.ny * G.zs.length * 18, { cuts: _, end: _e, noend: _n, title: _t, zs: _z, ...meta } = j.meta; Object.assign(meta, q.meta); J.parts.push({ id: q.id, name: q.name, time: q.time, off: q.off, ex: q.ex, drop: q.drop, bounds: j.bounds, lmr: j.lmr, lmp: j.lmp, pano: j.pano, ...(k < FIRST ? {} : { bin: 1 }), grid: { ...G, o: put(cut(G.o, N)), h: G.h != null ? put(cut(G.h, N)) : null }, meshes: M, track: meta.lawn && { n: segs[k][1] - n0, p: put(Buffer.from(new Float32Array(P.slice(n0 * 3).map((v, i) => i % 3 === 0 ? v - ox : i % 3 === 2 ? v - oz : v)).buffer)), w: put(Buffer.from(new Float32Array(W.slice(n0)).buffer)) }, glows: j.glows.map(e => ({ ...e, p: [r3(e.p[0] + ox), e.p[1], r3(e.p[2] + oz)] })), meta });
@@ -27,6 +34,7 @@ L.forEach((q, k) => {
   for (const l of ['floor', 'near', 'far', 'env']) if (fs.existsSync(`${FROM}/${q.id}_${l}.webp`)) fs.copyFileSync(`${FROM}/${q.id}_${l}.webp`, `${TO}/longway_${q.id}_${l}.webp`);
   console.log(q.name.padEnd(12), `${Math.round(s0)} to ${Math.round(base)}`, `${M.length} meshes`, `${Math.round(own.size / 1024)} KB`);
 });
-const n = W.length; J.track = { n, styles, segs, start, goal: J.goal, cuts, p: put(Buffer.from(new Float32Array(P).buffer)), u: put(Buffer.from(new Float32Array(U).buffer)), w: put(Buffer.from(new Float32Array(W).buffer)), st: put(Buffer.from(new Uint8Array(St))) }; delete J.goal; J.pano = J.parts[0].pano; J.meta = {}; const cat = J.parts.find(q => q.meta.cat); if (cat) { const c = cat.meta.cat; J.meta.cat = [c[0] + cat.off[0], c[1], c[2] + cat.off[1]]; }
+const doors = DOORS.map((d, k) => { const at = (p, [x, z]) => [r3(p[0] + x), p[1], r3(p[2] + z)], one = ([x, z]) => { const l = Math.hypot(x, z); return [x / l, z / l]; }; return { ...d, a: at(d.a, L[k].off), n: one(d.n), b: at(d.b, L[k + 1].off), m: one(d.m) }; });
+const n = W.length; J.track = { n, styles, segs, start, goal: J.goal, cuts, doors, p: put(Buffer.from(new Float32Array(P).buffer)), u: put(Buffer.from(new Float32Array(U).buffer)), w: put(Buffer.from(new Float32Array(W).buffer)), st: put(Buffer.from(new Uint8Array(St))) }; delete J.goal; J.pano = J.parts[0].pano; J.meta = {}; const cat = J.parts.find(q => q.meta.cat); if (cat) { const c = cat.meta.cat; J.meta.cat = [c[0] + cat.off[0], c[1], c[2] + cat.off[1]]; }
 if (fs.existsSync('bake/way.json')) Object.assign(J.meta, JSON.parse(fs.readFileSync('bake/way.json')));   // what is hidden, and where the cars come to rest
 fs.writeFileSync(`${TO}/longway.json`, JSON.stringify(J)); fs.writeFileSync(`${TO}/longway.bin`, main.all()); fs.writeFileSync(`${TO}/mats_longway.json`, JSON.stringify(mats)); console.log('finish at', J.track.goal, 'of', base);

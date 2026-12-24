@@ -31,7 +31,7 @@ s.box((DX,FY+3.6,(TH+sh[0])/2),(DW,2.4,sh[0]-TH),'doorr','prop',.2); s.box((DX,F
 for sg in(1,-1): s.box((DX,FY+2.0,(sh[0]+sh[1])/2+sg*((sh[1]-sh[0])/2+1)),(sw+5,1.2,2.0),'mail','prop',.4); s.box((DX+sg*(sw/2+1.2),FY+2.0,(sh[0]+sh[1])/2),(2.0,1.2,sh[1]-sh[0]+2),'mail','prop',.4)
 s.box((DX,FY-1.8,sh[1]+4.6),(sw+1,.8,9.4),'mail',None,.3,(-1.05,0,0))
 for x in(-9.4,9.4): [s.box((DX+x,FY+2.2,z),(13,1.0,h),'doorr',None,.5) for z,h in((TH+15,20),)]; s.box((DX+x,FY+2.0,TH+HD-14),(13,.8,16),'homew',None,0,lm='none')
-s.box((DX,FY+14,SZ+3),(DW-4,.6,40),'homew',None,0,lm='none'); light('POINT',(DX,FY+10,SZ+4),5200,(1.,.72,.38),2); s.glow((DX,FY+3,SZ+4),'#ffc070',2.6,.5)
+light('POINT',(DX,FY+10,SZ+4),5200,(1.,.72,.38),2)   # through the slot you see the hall itself
 s.lathe((DX+15.6,FY+1.4,TH+36),[(2.6*math.sin(b),-2.6*math.cos(b)) for b in np.linspace(0,math.pi,10)],'mail',None,18); sign(s,'no12',(DX,FY+2.1,TH+58),11,11,-math.pi/2,'art3',.4,'mail'); sign(s,'nojunk',(DX,FY+2.1,sh[0]-6.2),15,5.6,-math.pi/2,'art3',.2,'page')
 [s.box((DX+sg*(DW/2+2.4),FY,TH+HD/2+1),(4.8,6,HD+4),'winf','prop',.3) for sg in(1,-1)]; s.box((DX,FY,TH+HD+3.4),(DW+9.6,6,5.4),'winf',None,.3)
 for q,(y,d) in enumerate(((FY-4,16),(FY-15,14),(FY-27,13))): s.box((DX,y-0,PZ+(15-q*5)/2),(60,d,15-q*5),'concr','prop',.6)
@@ -56,7 +56,10 @@ s.decal((-86,34,PZ+.03),(30,30),A3['hop'],.3,'near','art3') if False else None
 packs(s,[((58,58,PZ+1.4),(12,9,2.6),.5,'paper')],lm='near',col='prop') if False else s.decal((66,52,PZ+.5),(13,18),A3['paper'],.5,'near','art3'); s.box((66,52,PZ+.2),(13.2,18.2,.4),'page','paper',.05,(0,0,.5))
 s.cyl((156,34,PZ+.9),1.9,9,'can0' if 'can0' in MATS else 'xred','X','prop',18,.2,rot=(0,0,.6)) if False else None
 # ---- parked: the game's own cars, as big as cars are
-bigcar(s,'dozer',56,-90,0,0,50,'#d8a32a',.5); bigcar(s,'biscuit',-204,-104,0,.0,50,'#7fb0a8',.5); s.box((2.4,-74+22,24),(.8,26,7.4),'black',None,.2) if False else None
+bigcar(s,'dozer',56,-90,0,0,50,'#d8a32a',.5); s.box((2.4,-74+22,24),(.8,26,7.4),'black',None,.2) if False else None
+# ---- where the road ends, above the one the lorry came by (gfx/thresholds.js): red and white boards, with a gap where the lorry stands
+for y0,y1,z in((-188,-84,0),(-2,80,PZ)):
+    n=int(round((y1-y0)/10.4)); h=(y1-y0)/n; [s.box((-190.2,y0+(q+.5)*h,z+e),(1.5,h+.02,5.6),'xred' if (q+k)%2 else 'winf','prop',.12) for k,e in enumerate((12,21)) for q in range(n)]; [s.box((-188.6,y,z+13),(2.0,2.6,26),'iron','prop',.3) for y in np.linspace(y0+4,y1-4,5)]
 # ---- across the road: dark brick, cream frames
 for x0,x1,lit in((-326,-150,((1,0),)),(-148,60,((2,0),)),(62,326,((0,1),(3,0)))): house(s,x0,x1,-296,216,1,'redbrick',lit,3,3 if x1-x0<200 else 4,'winfc',False,'far','homew',14,PZ); s.box(((x0+x1)/2,-292,214),(x1-x0,12,7),'concr',None,.8,lm='far')
 bigcar(s,'captain',120,-252,0,math.pi,50,'#a23a34',.16,'far',None)

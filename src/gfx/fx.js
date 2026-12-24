@@ -1,11 +1,15 @@
 // Everything small: bulbs, dust, sparks, tyre marks, the loose toys and their contact shadows.
 import * as T from 'three'; import { PROPS } from '../sim/world.js'; import ART from '../../bake/art.json';
 const GV = `attribute vec4 iP; attribute vec4 iC; attribute vec2 iK; varying vec2 u; varying vec4 vC; uniform float uT; uniform vec4 uClip; varying float vCl; varying float vS;
-void main(){ u=position.xy*2.; vec3 w=iP.xyz; vCl=dot(vec4(w,1.),uClip); vec4 p=viewMatrix*vec4(w,1.); float d=-p.z; float s=iP.w*(1.+iK.x*0.); p.xyz*=max(.2,1.-s*.35/max(d,.1)); p.xy+=position.xy*2.*s; vC=iC; float tw=iK.y; vC.a*=tw>0.?.62+.38*sin(uT*(1.2+tw*2.6)+tw*40.):1.; vS=iK.x; gl_Position=projectionMatrix*p; }`;
+void main(){ u=position.xy*2.; vec3 w=iP.xyz; vCl=dot(vec4(w,1.),uClip); vec4 p=viewMatrix*vec4(w,1.); float d=-p.z; float s=iP.w*(1.+iK.x*0.); p.xyz*=max(.2,1.-s*.35/max(d,.1)); p.xy+=position.xy*2.*s; vC=iC; float tw=iK.y; vC.a*=tw>0.?.62+.38*sin(uT*(1.2+tw*2.6)+tw*40.):1.; vS=iK.x;
+#ifdef SOFT
+ vC.a*=smoothstep(3.,16.,d);
+#endif
+ gl_Position=projectionMatrix*p; }`;
 export class Glows {   // bulbs, embers, the star
-  constructor(core, L) {
+  constructor(core, L, defines = {}) {   // SOFT: they do not blind an eye that goes right past them
     this.core = core; const n = L.length, g = this.geo = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0].map(v => v * .5)), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const P = new Float32Array(n * 4), C = new Float32Array(n * 4), K = new Float32Array(n * 2), c = new T.Color(); L.forEach((q, i) => { P.set([...q.p, q.s * (q.k === 'fire' ? 3 : 6)], i * 4); c.set(q.c); C.set([c.r, c.g, c.b, q.e], i * 4); K.set([q.k === 'fire' ? 0 : 1, q.tw || 0], i * 2); });
-    g.setAttribute('iP', new T.InstancedBufferAttribute(P, 4)); g.setAttribute('iC', new T.InstancedBufferAttribute(C, 4)); g.setAttribute('iK', new T.InstancedBufferAttribute(K, 2)); g.instanceCount = n; this.mat = new T.ShaderMaterial({ vertexShader: GV, fragmentShader: `precision highp float; varying vec2 u; varying vec4 vC; varying float vCl, vS; void main(){ if(vCl<0.) discard; float r=length(u); if(r>1.) discard; float core=smoothstep(.17,.13,r)*vS; float halo=pow(1.-r,3.4)*.22; gl_FragColor=vec4(mix(vC.rgb*(5.*core+halo),vec3(1.,.9,.8)*4.,core*.35)*vC.a,1.); }`, uniforms: core.U, transparent: true, blending: T.AdditiveBlending, depthWrite: false }); this.m = new T.Mesh(g, this.mat); this.m.frustumCulled = false; this.m.userData.nosh = 1; this.m.renderOrder = 6; core.scene.add(this.m);
+    g.setAttribute('iP', new T.InstancedBufferAttribute(P, 4)); g.setAttribute('iC', new T.InstancedBufferAttribute(C, 4)); g.setAttribute('iK', new T.InstancedBufferAttribute(K, 2)); g.instanceCount = n; this.mat = new T.ShaderMaterial({ vertexShader: GV, fragmentShader: `precision highp float; varying vec2 u; varying vec4 vC; varying float vCl, vS; void main(){ if(vCl<0.) discard; float r=length(u); if(r>1.) discard; float core=smoothstep(.17,.13,r)*vS; float halo=pow(1.-r,3.4)*.22; gl_FragColor=vec4(mix(vC.rgb*(5.*core+halo),vec3(1.,.9,.8)*4.,core*.35)*vC.a,1.); }`, uniforms: core.U, defines, transparent: true, blending: T.AdditiveBlending, depthWrite: false }); this.m = new T.Mesh(g, this.mat); this.m.frustumCulled = false; this.m.userData.nosh = 1; this.m.renderOrder = 6; core.scene.add(this.m);
   }
   dispose() { this.core.scene.remove(this.m); this.geo.dispose(); this.mat.dispose(); }
 }

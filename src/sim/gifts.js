@@ -117,7 +117,12 @@ export class Gifts {
   }
   lane(s) { return this.path()[this.w.track.idx(s)]; }
   // the frame of the course for a wagon, an engine or the vacuum: on the ground, and level with it
-  seat(prog, lat, y, q = {}) { const a = this.w.track.at(prog); q.p = add(add(a.p, a.r, lat), a.u, y); q.t = a.t; q.u = a.u; q.r = a.r; q.st = a.st; return q; }
+  seat(prog, lat, y, q = {}) { const a = this.w.track.at(prog); q.p = add(add(a.p, a.r, lat), a.u, y); q.t = a.t; q.u = a.u; q.r = a.r; q.st = a.st; return this.w.track.doors ? this.over_(prog, a, q) : q; }
+  // behind an opening the road starts a little further on, and once a good way further down: whatever is carried along it gets there smoothly, instead of in one step
+  over_(prog, a, q) {
+    const T = this.w.track, k = T.G[a.i], D = T.doors[k - 1], x = (prog - T.segs[k].s0) / 44; if (!D || x > 1) return q; const g = this.gaps ||= []; if (!g[k]) { const e = T.segs[k - 1], h = T.segs[k]; g[k] = sub(D.move(T.at(e.s1 - .01, e.i1 - 1).p), T.at(h.s0 + .01, h.i0).p); }
+    const f = 1 - x * x * (3 - 2 * x), v = -6 * x * (1 - x) / 44; q.p = add(q.p, g[k], f); q.t = norm(add(a.t, g[k], v)); return q;
+  }
   easy(prog) { const T = this.w.track; for (let k = -4; k < 22; k += 3) if (['air', 'loop'].includes(T.at(prog + k).st)) return false; return true; }   // somewhere a car can be put down
   // how fast the bends of the next stretch can be taken
   most(prog, far) { const T = this.w.track; let c = .004; for (let k = 0; k < far; k += 3) c = Math.max(c, Math.abs(T.C[T.idx(prog + k)])); return Math.sqrt(58 / c); }
@@ -141,7 +146,9 @@ export class Gifts {
   // by air: high over the road, or as high as the ceiling lets it, and down again a little way behind the others
   fly(c, o, dt) {
     const T = this.w.track, gap = Math.min(this.alone(c) - 24, T.goal - 110 - o.prog), g = this.floor(o.prog, 0); if (o.t > 1 && gap < o.v * .5 || o.t > 8) o.land = true; o.v += clamp((o.land ? 44 : clamp(gap * 1.1, 70, 180)) - o.v, -120 * dt, 110 * dt); o.prog += o.v * dt; o.lat += clamp((o.land ? this.lane(o.prog) : 0) - o.lat, -9 * dt, 9 * dt);
-    let top = 10; for (const k of [0, .12, .24, .4]) { const a = T.at(o.prog + o.v * k), h = this.w.w.castRay(new this.w.R.Ray(add(a.p, a.u, 1.2), a.u), 22, true, undefined, SOLID); if (h) top = Math.min(top, h.timeOfImpact + 1.2 - 8.4); } o.room = clamp((top + 1) / 5, 0, 1); const down = o.land && this.easy(o.prog + o.v * .3), to = down ? g : Math.max(g + .8, top); o.y += clamp(to - o.y, -13 * dt, 15 * dt); o.y = Math.max(o.y, g); if (down && o.y < g + .12 || o.t > 13) o.done = true; return this.seat(o.prog, o.lat, o.y + UP);
+    let top = 10; for (const k of [0, .12, .24, .4]) { const a = T.at(o.prog + o.v * k), h = this.w.w.castRay(new this.w.R.Ray(add(a.p, a.u, 1.2), a.u), 22, true, undefined, SOLID); if (h) top = Math.min(top, h.timeOfImpact + 1.2 - 8.4); } 
+    if (T.doors) { const k = T.G[T.idx(o.prog)]; for (const i of [k - 1, k]) if (T.doors[i]) { const D = T.doors[i], d = T.segs[i].s1 - o.prog; if (d > -14) top = Math.min(top, (D.box ? D.box[3] : D.c + D.r) - 8.4 + Math.max(0, d / o.v - .12) * 11); } }   // low enough in time for the opening into the next place
+    o.room = clamp((top + 1) / 5, 0, 1); const down = o.land && this.easy(o.prog + o.v * .3), to = down ? g : Math.max(g + .8, top); o.y += clamp(to - o.y, -13 * dt, 15 * dt); o.y = Math.max(o.y, g); if (down && o.y < g + .12 || o.t > 13) o.done = true; return this.seat(o.prog, o.lat, o.y + UP);
   }
   // where the engine is: one car length and a half before the wagon
   engine(c, q) { const o = c.ride, s = c.prog + 6.9, i = this.lane(s); return this.seat(s, o.t < .6 ? lerp(c.lat, i, sat(o.t / .6)) : i, Math.max(0, this.floor(s, i)), q); }

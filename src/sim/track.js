@@ -1,6 +1,6 @@
 // The course through a room: a closed line with a width, an up and a racing line.
-// Or an open one, from A to B through several places (track.segs in the file). There s runs from the lead-in (negative, before the start line) to the end, every place is a piece [i0, i1) of the line, and the next one begins at the same s somewhere else altogether. Looking ahead past the end of a place shows the road going straight on: at(s, from).
-import { V, add, sub, mul, dot, cross, len, norm, lerp, mixv, clamp } from './math.js';
+// Or an open one, from A to B through several places (track.segs in the file). There s runs from the lead-in (negative, before the start line) to the end, every place is a piece [i0, i1) of the line, and the next one begins at the same s somewhere else altogether. Looking ahead past the end of a place shows how the next one goes on, seen from here: at(s, from).
+import { V, add, sub, mul, dot, cross, len, norm, lerp, mixv, clamp } from './math.js'; import { Door } from './door.js';
 export class Track {
   constructor(J, buf) {
     this.name = J.name; const t = J.track; if (t.segs) return this.way(t, buf); let n = this.n = t.n; const f = o => new Float32Array(buf.slice(o, o + n * 12)), v = (a, i) => V(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]), p = f(t.p), u = f(t.u); this.P = []; this.U = []; for (let i = 0; i < n; i++) { this.P.push(v(p, i)); this.U.push(norm(v(u, i))); }
@@ -15,6 +15,7 @@ export class Track {
     const E = i => this.segs[G[i]]; this.T = this.P.map((_, i) => norm(sub(this.P[Math.min(i + 1, E(i).i1 - 1)], this.P[Math.max(i - 1, E(i).i0)]))); this.R = this.T.map((t, i) => norm(cross(t, this.U[i]))); this.U = this.U.map((_, i) => cross(this.R[i], this.T[i])); this.O = new Float32Array(n); this.C = new Float32Array(n); for (const g of this.segs) { g.s0 = this.S[g.i0]; g.s1 = this.S[g.i1 - 1]; this.line(g.i0, g.i1); }
     // the short ways, off the course: where each leaves and comes back, and a line with a width
     this.cuts = (t.cuts || []).map(c => { const P = c.p.map(q => V(q[0], q[1], q[2])), S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + len(sub(P[i], P[i - 1]))); return { ...c, P, S, W: c.p.map(q => q[3]), len: S[P.length - 1] }; });
+    this.doors = (t.doors || []).map(d => new Door(d));   // doors[k] leads out of place k
   }
   part(s) { return this.segs[this.G[this.idx(s)]]; }
   // where on a short way: how far along, how far beside it, how high above it
@@ -24,6 +25,7 @@ export class Track {
   fill() { const P = [], U = [], W = [], St = [], n = this.n; for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = this.P[i], b = this.P[j], m = Math.max(1, Math.round(len(sub(b, a)))); for (let q = 0; q < (this.St[i] === 'air' ? 1 : m); q++) { const k = q / m; P.push(mixv(a, b, k)); U.push(norm(mixv(this.U[i], this.U[j], k))); W.push(lerp(this.W[i], this.W[j], k)); St.push(this.St[i]); } } this.P = P; this.U = U; this.W = new Float32Array(W); this.St = St; this.n = P.length; }
   idx(s) { if (this.open) { let a = 0, b = this.n; while (b - a > 1) { const m = a + b >> 1; if (this.S[m] <= s) a = m; else b = m; } return a; } s = ((s % this.len) + this.len) % this.len; let a = 0, b = this.n; while (b - a > 1) { const m = a + b >> 1; if (this.S[m] <= s) a = m; else b = m; } return a; }
   at(s, from) {
+    if (this.open && from !== undefined) { const g = this.segs[this.G[from]], D = this.doors[g.k]; if (D && s > g.s1) { const a = this.at(s, this.segs[g.k + 1].i0); a.p = D.move(a.p, -1); for (const e of ['t', 'u', 'r']) a[e] = D.turn(a[e], -1); return a; } }   // on through the opening, as it looks from this side
     if (this.open) { const g = from === undefined ? null : this.segs[this.G[from]], lo = g ? g.s0 : this.S[0], hi = g ? g.s1 : this.end, q = clamp(s, lo, hi), i = g ? clamp(this.idx(q), g.i0, g.i1 - 1) : this.idx(q), j = i + 1 < this.segs[this.G[i]].i1 ? i + 1 : i, k = clamp((q - this.S[i]) / (this.S[j] - this.S[i] || 1), 0, 1), t = norm(mixv(this.T[i], this.T[j], k)); return { i, p: add(mixv(this.P[i], this.P[j], k), t, s - q), t, u: norm(mixv(this.U[i], this.U[j], k)), r: norm(mixv(this.R[i], this.R[j], k)), w: lerp(this.W[i], this.W[j], k), o: lerp(this.O[i], this.O[j], k), st: this.St[i] }; }
     s = ((s % this.len) + this.len) % this.len; const i = this.idx(s), j = (i + 1) % this.n, k = (s - this.S[i]) / (this.S[i + 1] - this.S[i] || 1); return { i, p: mixv(this.P[i], this.P[j], k), t: norm(mixv(this.T[i], this.T[j], k)), u: norm(mixv(this.U[i], this.U[j], k)), r: norm(mixv(this.R[i], this.R[j], k)), w: lerp(this.W[i], this.W[j], k), o: lerp(this.O[i], this.O[j], k), st: this.St[i] }; }
   // nearest place on the course, looking only a little way back and ahead of where we were
