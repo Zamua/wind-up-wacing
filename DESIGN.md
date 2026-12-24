@@ -29,7 +29,7 @@ Sixteen places in four tours, each farther from home, the last place is the big 
 - Saves from before the tours keep every place that was live then, and a won cup counts as The House (`older()`). Both fields go through hearthsync: `open` only grows, the lowest place wins; `dev/saves.mjs` checks it.
 - The menu is a fold-out paper map (`src/map.js`), made in Blender by `bake/tourmap.py`: cut paper, a road of masking tape through the photos. A tour that isn't open is under a paper cover, a place that isn't built is a pencil frame. After a tour the rosette is pinned on and the next cover comes off once (`save.seen.map_<id>`). `dev/s/tours.mjs` plays all of it (`ONLY=new,old,win,lobby`).
 - Other ways to play (`src/modes.js`): one line each, the title menu and the lobby read the list; the choice travels as `set.mode`.
-- Hosting space is small: `build.mjs` packs the shapes and keeps the physics library in its own file, so an update only brings what changed.
+- Hosting space is small, and hostthis stores every file up to 1 MiB again with each release: `build.mjs` puts the small files of `data/` and `tex/` into packs (`packs.mjs` says which go together, `src/load.js` takes them apart again), and the physics library has its own file. So an update only brings what changed. `node dev/packed.mjs` checks a build and says what a release would cost.
 
 ## The surprise party (co-op)
 Asked for by the user 2026-12-24: everybody on one side, each driving freely, nothing ever tied or towed. It is the kid's birthday tomorrow; the toys fetch what the party needs before the sun comes up. Kitchen, one night of 4 minutes, 1 to 8 players, toys fill up to three cars. One line in `src/modes.js`, `set.mode = 'surprise'`.
