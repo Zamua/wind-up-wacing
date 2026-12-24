@@ -1,5 +1,5 @@
 // What lies about in a chapter: tracks somebody left, spilled things, small objects, pictures.
-import * as T from 'three'; import R from '@dimforge/rapier3d-compat'; import * as Y from '../gfx/toys.js'; import { at } from '../load.js';
+import * as T from 'three'; import R from '@dimforge/rapier3d-compat'; import * as Y from '../gfx/toys.js'; import { at } from '../load.js'; import { plane, sheet as squared } from '../gfx/street.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), GR = (1 << 16) | 4;
 export const under = (w, x, y, z, far = 12) => { const h = w.w.castRay(new R.Ray({ x, y, z }, { x: 0, y: -1, z: 0 }), far, true, undefined, GR); return h ? y - h.timeOfImpact : null; };
 // a smooth line through [x, z] points
@@ -68,3 +68,21 @@ export function ballbag(S, x, y, z, yaw, gain = 1) {
 }
 // a picture from a file, flat on the floor (or tilted)
 export function photo(S, u, W, H, x, y, z, yaw, tilt) { const im = new Image(), cv = sheet(330, 1069, g => { g.fillStyle = '#f4eee0'; g.fillRect(0, 0, 330, 1069); }), p = new Print(S.core, S.sess.rv, cv, W, H, x, y, z, yaw, tilt); im.onload = () => { cv.getContext('2d').drawImage(im, 0, 0, 330, 1069); p.tex.needsUpdate = true; }; im.src = at(u); return p; }
+// ---- what the last two chapters need
+// a mainspring: a flat steel band rolled up. new: blue and bright, otherwise tired
+export const coil = (R = 1.25, turns = 4.6, fresh = true) => { const n = 150, P = []; for (let i = 0; i <= n; i++) { const k = i / n, a = k * turns * 2 * PI, r = R * (.24 + .76 * k); P.push(new T.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r)); } const l = P[n]; P.push(new T.Vector3(l.x * 1.16, 0, l.z * 1.16 + .10)); const c = fresh ? '#8fb6e6' : '#8b8578'; return [[new T.TubeGeometry(new T.CatmullRomCurve3(P), 420, R * .040, 6).scale(1, 5.2, 1), c, fresh ? .2 : .45, 1], [new Cy(R * .15, R * .15, R * .46, 16), fresh ? '#dcb052' : '#6d675c', .3, 1]]; };
+export const spring = (S, x, y, z, R, fresh, turns) => new Thing(S.core, S.sess.rv, coil(R, turns, fresh), x, y, z, 0, { lift: 1.5 });
+// the neighbour mends clocks: a tray with six springs in velvet, one of them gone, and the clock that waits for its own
+export function tray(S, x, y, z) {
+  const P = [[new Bx(12, .7, 18).translate(0, .35, 0), '#5b3420', .4, 0], [new Bx(11.2, .1, 17.2).translate(0, .72, 0), '#3a1330', .95, 0], ...[[6, 0, .4, 18.4], [-6, 0, .4, 18.4]].map(([a, , w, d]) => [new Bx(w, 1.1, d).translate(a, .55, 0), '#7a4a2c', .35, 0]), ...[9, -9].map(q => [new Bx(12.4, 1.1, .4).translate(0, .55, q), '#7a4a2c', .35, 0]), [new Bx(.24, .3, 17.2).translate(0, .85, 0), '#7a4a2c', .35, 0], ...[2.9, -2.9].map(q => [new Bx(11.2, .3, .24).translate(0, .85, q), '#7a4a2c', .35, 0])], L = [new Thing(S.core, S.sess.rv, P, x, y, z, 0, { lift: 3, shade: [15, 21, .6] })], W = [[-2.9, 5.8], [-2.9, 0], [-2.9, -5.8], [2.9, 5.8], [2.9, 0], [2.9, -5.8]];
+  W.forEach(([a, b], i) => { if (i === 1) { const g = coil(1.9, 5); L.push(new Thing(S.core, S.sess.rv, [[g[0][0].scale(1, .12, 1), '#16060f', .95, 0], [new Cy(.3, .3, .04, 16), '#16060f', .95, 0]], x + a, y + .79, z + b, 0, { lift: 2 })); return; } const s = spring(S, x + a, y + 1.02, z + b, [1.6, 0, 1.2, 2.1, 1.5, 1.9][i], i % 2 === 0, [5, 0, 4, 6, 3.4, 5.4][i]); s.m.rotation.y = i * 1.7; L.push(s); });
+  // the clock: open at the back, waiting
+  const ck = [[new Cy(6.2, 6.2, 3.0, 64).rotateX(PI / 2), '#c79a3c', .28, 1], [new Cy(5.6, 5.6, .1, 64).rotateX(PI / 2).translate(0, 0, 1.52), '#f6f0e2', .5, 0], [new T.TorusGeometry(5.8, .34, 12, 64).translate(0, 0, 1.5), '#e0b659', .22, 1], ...Array.from({ length: 12 }, (_, i) => { const a = i * PI / 6; return [new Bx(i % 3 ? .2 : .42, i % 3 ? .7 : 1.1, .1).translate(0, 4.7, 1.62).rotateZ(-a), '#241a14', .6, 0]; }), [new Bx(.34, 3.0, .1).translate(0, 1.3, 1.70).rotateZ(-5.32), '#241a14', .5, 0], [new Bx(.24, 4.3, .1).translate(0, 1.9, 1.76).rotateZ(-.95), '#241a14', .5, 0], [new Cy(.34, .34, .4, 20).rotateX(PI / 2).translate(0, 0, 1.7), '#e0b659', .25, 1], ...[-1, 1].map(q => [new Cy(.5, .7, 2.2, 16).rotateZ(q * .5).translate(q * 3.4, -5.9, 0), '#c79a3c', .28, 1]), ...[-1, 1].map(q => [new T.SphereGeometry(2.0, 28, 14, 0, 2 * PI, 0, PI / 2).rotateZ(-q * .5).translate(q * 3.0, 5.6, 0), '#e0b659', .22, 1]), [new Cy(.16, .16, 2.2, 10).translate(0, 7.2, 0), '#8a6a2c', .3, 1]];
+  L.push(new Thing(S.core, S.sess.rv, ck, x + 11.5, y + 6.9, z + 1, -PI / 2 - .18, { lift: 0, shade: [15, 7, .6] })); const w = S.sess.w, fx = (hx, hy, hz, X, Yy, Z) => w.fixed(R.ColliderDesc.cuboid(hx, hy, hz).setTranslation(X, Yy, Z), 'prop'), K = [fx(6.2, .55, 9.2, x, y + .55, z), fx(2, 6, 6, x + 11.5, y + 6, z + 1)]; L.push({ dispose() { for (const k of K) try { w.w.removeCollider(k, false); } catch { } } }); return L;
+}
+// a paper plane that is big enough to carry a car. p: where its middle is, dir and up as vectors
+export class Paper {
+  constructor(S) { this.core = S.core; this.rv = S.sess.rv; this.g = plane(); this.t = squared(S.core); const m = this.mat = S.core.mat({ side: T.DoubleSide, u: { uAmb: { value: Array.from({ length: 6 }, () => V()) } } }); m.uniforms.tA.value = this.t; m.uniforms.uPbr.value.set(.75, 0, 0); m.uniforms.uEmit.value = .10; m.uniforms.uSelf.value = 99; this.m = new T.Mesh(this.g, m); this.m.frustumCulled = false; S.core.scene.add(this.m); }
+  put(p, q) { this.m.position.copy(p); if (q) this.m.quaternion.copy(q); this.rv.light(p, 0, this.mat.uniforms.uAmb.value); return this; }
+  dispose() { this.core.scene.remove(this.m); this.g.dispose(); this.t.dispose(); this.core.drop([this.mat]); this.mat.dispose(); }
+}

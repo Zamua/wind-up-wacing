@@ -1,6 +1,6 @@
 // The second half of the story: far from the shelf.
 import { Thing, pack, ballbag, photo } from './props.js'; import { find, trail, MUD } from './clue.js'; import { SC } from './scenes.js'; import { V, facing, MOOD } from './stage.js'; import { tsfx } from './sound.js'; import { Prizes } from './prizes.js'; import * as T from 'three';
-const PI = Math.PI, H = PI / 2;
+const PI = Math.PI, H = PI / 2; export const GANG = ['dozer', 'nickel', 'sundae', 'midnight', 'picnic', 'zip'].map((k, i) => [k, null, .9 - i * .008]);
 // the middle of the course from a to b (parts of a lap), as points on the floor plan
 const course = (S, a, b, n) => { const t = S.sess.w.track; return Array.from({ length: n + 1 }, (_, i) => { const p = t.at((((a + (b - a) * i / n) % 1) + 1) % 1 * t.len).p; return [p.x, p.z, p.y]; }); };
 // ---- the arcade. A troupe that has the best stage in town and an audience that never claps
@@ -47,7 +47,7 @@ export const LATE = [
     spots: () => [find('strip', -14, 85.2, [[-10, 84], [-24, 81], [-44, 79], [-66, 78.4]], { stage: 2, r: 9, h: .2, *see(S, me) { const b = { x: -14, y: 0, z: 85.2, yaw: .5 + H }; yield .1; S.cam(b, [.6, 3.4, .1], [2.5, 0, .1], 34, { e2: [-4.4, 3.3, .1], a2: [-2.5, 0, .1], d: 5.0 }); yield 4.6; S.mood(me, 'warm'); yield .9; }, mem: { *act(g) { for (const q of FACES) { g.a.set(q); g.a.hit({ bob: 1 }); tsfx('lid', { v: .3 }); S_flash(g); yield .55; } g.a.set({ ...MOOD.awake, winkR: 0, roll: 0, pitch: 0 }); } } })],
   },
   { // nobody lives here. But you don't come alone any more
-    room: 'bowling', look: null, crew: ['dozer', 'nickel', 'sundae', 'midnight', 'picnic', 'zip'].map((k, i) => [k, null, .9 - i * .008]), norace: S => S.stage < 2, wind: 1.7, mute: true,
+    room: 'bowling', look: null, crew: GANG, norace: S => S.stage < 2, wind: 1.7, mute: true,
     start: () => ({ x: -114, y: 0, z: -9, yaw: .06 }), arrive: { from: { x: -139, y: 0, z: -6, yaw: 0 }, cam: [[14, 4.2, 9.0], [-7, 3.6, 0], 44, { e2: [11, 2.6, 6.0], a2: [-1, 1.4, 0], d: 4 }] }, *sees(S) { const st = this.start(); S.cam(st, [-10, 3.4, 4.4], [30, 6, -3], 52, { e2: [-12, 5.4, 5.6], d: 5 }); yield 3.0; }, clown: () => null, exit: { x: -127, z: -6, r: 7 }, out: () => ({ b: { x: -126, y: 0, z: -6, yaw: PI }, p: [[-133, -6], [-142, -6]], v: 7, t: 1.0, cam: [[-17, 5.0, 9.0], [8, 3.6, -.4], 46, { e2: [-11.5, 3.0, 5.2], d: 3.6 }] }),
     at: S => S.stage === 1 ? { x: 36, y: 0, z: LN, yaw: 0 } : { x: 132, y: 0, z: LN, yaw: PI }, seats: (S, pal) => S.crew.map((_, i) => pal ? { x: -119 + (i >> 1) * 7, y: 0, z: i % 2 ? 1.4 : -13.4, yaw: i % 2 ? H : -H } : S.stage === 1 ? { x: 36, y: 0, z: LN + ROW[i], yaw: 0 } : { x: 318, y: -12, z: -60 + i * 9, yaw: 0 }),
     ways: () => [[[-128, -6], [-114, -8], [-101, -17], [-84, -20], [-56, -21.5], [-30, -27], [0, LN], [60, LN], [120, LN], [156, LN]], [[156, LN], [100, LN], [40, LN], [0, LN], [-30, -27], [-56, -21.5], [-84, -20], [-101, -17], [-114, -8], [-127, -6], [-134, -6]]], way: S => S.stage === 1 ? -1 : S.stage ? 1 : 0,

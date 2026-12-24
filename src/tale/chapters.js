@@ -1,5 +1,5 @@
 // Every room of the story: who lives there, where their clown stands, what your friend left behind, and the way on.
-import { Spill, sheet, block, nut, tin, bag, pack } from './props.js'; import { find, trail, MUD, DUST, FLOUR, WET } from './clue.js'; import { LATE } from './late.js'; import { SC } from './scenes.js'; import { V, facing } from './stage.js'; import { tsfx } from './sound.js';
+import { Spill, sheet, block, nut, tin, bag, pack } from './props.js'; import { find, trail, MUD, DUST, FLOUR, WET } from './clue.js'; import { LATE } from './late.js'; import { LAST } from './last.js'; import { SC } from './scenes.js'; import { V, facing } from './stage.js'; import { tsfx } from './sound.js';
 const PI = Math.PI, H = PI / 2;
 // a flat picture of flour with two tracks through it
 const flour = () => sheet(1400, 900, g => { let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; g.fillStyle = 'rgba(128,128,128,0)'; for (let i = 0; i < 5200; i++) { const a = r() * 6.28, q = Math.pow(r(), .7), x = 700 + Math.cos(a) * q * 560 * (1 + .2 * Math.sin(a * 3)), y = 450 + Math.sin(a) * q * 330 * (1 + .2 * Math.cos(a * 2)); g.fillStyle = `rgba(255,252,244,${.05 + .30 * (1 - q)})`; g.beginPath(); g.arc(x, y, 3 + r() * 22 * (1.1 - q), 0, 7); g.fill(); } for (let i = 0; i < 900; i++) { g.fillStyle = 'rgba(255,252,244,.8)'; g.beginPath(); g.arc(700 + (r() - .5) * 1300, 450 + (r() - .5) * 820, .6 + r() * 2.2, 0, 7); g.fill(); } g.globalCompositeOperation = 'destination-out'; for (const o of [-62, 62]) { g.lineWidth = 26; g.strokeStyle = 'rgba(0,0,0,.82)'; g.beginPath(); for (let x = 0; x <= 1400; x += 10) { const y = 450 + Math.sin(x / 230) * 60 + o; x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } });
@@ -62,7 +62,7 @@ export const CH = [
     dress: S => { S.extra.push(pack(S, -90, 0, 98, 0)); }, trails: S => [trail(S, [{ p: [[-37.5, -39], [-35.5, -34], [-34, -28.4]], y: 1, a: [1, .8] }, { p: [[-34, -27], [-40, -20], [-46.5, -34], [-47, -52], ...S.ways[1].slice(4)], y: 0, a: [.55, 1] }], MUD)],
     spots: () => [find('comic', -35.2, -33.6, [[-41, -47], [-37.5, -39.5], [-35, -32], [-38, -22], [-45, -14]], { stage: 2, r: 9, y: 0, h: .7, side: -1, over: [[-2.2, 4.6, -1.6], [-1.0, 4.2, -1.2], 40] })],
   },
-  ...LATE,
+  ...LATE, ...LAST,
 ];
 // the crowd drives ahead and lines the way out
 function guard(S, L) { S.crew.forEach((o, i) => { const q = L[i]; if (!q) return; S.later(1 + i * .7, () => { if (S.mode === 'roam') S.go(o, [[q[0], q[1]]], 15); }); }); }

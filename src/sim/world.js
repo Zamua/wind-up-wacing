@@ -35,7 +35,7 @@ export class World {
   put(c, k) { const g = this.grid(k); c.home = false; c.place(g.p, g.t, g.u); c.prog = g.s; c.idx = this.track.idx(g.s); c.s = this.track.mod(g.s); c.via = null; c.lost = c.off = 0; c.stuck = 0; c.at = null; c.safe = g.s; c.out = c.offK = 0; c.cut = null; }
   // c.home: on the pillow at the end of the long way, done with roads and lines
   locate(c, dt) {
-    if (this.roam) return this.roam.locate(c, dt);   // nobody races: see roam.js
+    const free = c.roam || this.roam; if (free) return free.locate(c, dt);   // nobody races: see roam.js
     const T = this.track, L = T.len; let f = T.find(c.p, c.idx); if (c.home && c.p.y > this.bases[T.G[c.idx]] - 4) { c.s = c.prog = Math.max(c.prog, f.s); c.lat = f.lat; c.w_ = f.w; c.cut = null; c.lost = c.out = c.offK = 0; return false; } if (T.open && dt > 0) { const e = T.segs[T.G[f.i]]; if (f.i === e.i1 - 1 && e.k < T.segs.length - 1 && dot(sub(c.p, T.P[f.i]), T.T[f.i]) > 0) { this.pass(c, f.i, T.segs[e.k + 1].i0); f = T.find(c.p, c.idx); } if (!c.ai && T.cuts.length && this.short(c, f, dt)) return !!c.via && c.via.why ? this.rescue(c) : false; } if (f.d < 26 && !(f.d > f.w / 2 + 9 && f.h < -5)) { let ds = f.s - c.s; if (ds > L / 2) ds -= L; if (ds < -L / 2) ds += L; if (Math.abs(ds) < 60) { c.prog += ds; c.s = f.s; c.idx = f.i; } } c.lat = f.lat; c.w_ = f.w;
     if (dt > 0 && this.mach && this.mach.mindful && this.mach.mindful(c, f, dt)) return false;   // a road with nothing under it
     if (dt > 0 && c.idx >= 0) this.hold(c, f, dt);
