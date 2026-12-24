@@ -1,7 +1,8 @@
 // A cup, a single race or an evening with friends. One player (the host, or you alone) decides; everybody applies the same messages.
 import { Session, slotsOf, PIECES } from './session.js'; import { loadRoom, dropRoom } from './load.js'; import { net } from './net.js'; import { save, keep } from './save.js'; import { music, sfx, A } from './audio.js'; import { input } from './input.js';
-export const ROOMS = { living: { name: 'Living room', champs: ['biscuit', 'nickel'], laps: 3 }, kitchen: { name: 'Kitchen', champs: ['picnic', 'sundae'], laps: 3 }, bedroom: { name: 'Bedroom', champs: ['dozer', 'zip'], laps: 3 }, bathroom: { name: 'Bathroom', champs: ['midnight'], laps: 3 } };
-export const TOUR = Object.keys(ROOMS), KINDS = ['captain', 'biscuit', 'midnight', 'picnic', 'dozer', 'sundae', 'zip', 'nickel'], NAMES = { captain: 'Captain', biscuit: 'Biscuit', midnight: 'Midnight', picnic: 'Picnic', dozer: 'Dozer', sundae: 'Sundae', zip: 'Zip', nickel: 'Nickel', gold: 'Goldie' };
+export const ROOMS = { living: { name: 'Living room', champs: ['biscuit', 'nickel'], laps: 3 }, kitchen: { name: 'Kitchen', champs: ['picnic', 'sundae'], laps: 3 }, bedroom: { name: 'Bedroom', champs: ['dozer', 'zip'], laps: 3 }, bathroom: { name: 'Bathroom', champs: ['midnight'], laps: 3 },
+  bowling: { name: 'Bowling alley', champs: ['zip'], laps: 3, out: true } };   // out: not in the house, these make up the other cup
+export const TOUR = Object.keys(ROOMS).filter(r => !ROOMS[r].out), OUT = Object.keys(ROOMS).filter(r => ROOMS[r].out), isOut = set => set.cup && set.rooms[0] === OUT[0], KINDS = ['captain', 'biscuit', 'midnight', 'picnic', 'dozer', 'sundae', 'zip', 'nickel'], NAMES = { captain: 'Captain', biscuit: 'Biscuit', midnight: 'Midnight', picnic: 'Picnic', dozer: 'Dozer', sundae: 'Sundae', zip: 'Zip', nickel: 'Nickel', gold: 'Goldie' };
 export const PTS = [10, 8, 6, 5, 4, 3, 2, 1], TOYS = Object.keys(PIECES), SKILL = [.86, .955, 1.03], INTRO = 4.6;
 const pick = (L, n) => { L = [...L]; const o = []; while (n-- > 0 && L.length) o.push(L.splice(Math.floor(Math.random() * L.length), 1)[0]); return o; };
 export const champOf = room => ROOMS[room].champs.find(k => !save.cars.includes(k)) || null;
@@ -80,12 +81,13 @@ export class Match {
   promoted() { const S = this.sess; if (!S) { if (this.phase === 'load') for (const e of this.humans(1)) if (e.id !== this.myId && !net.peers.has(e.id)) this.gone(e.id); return; } for (const o of S.cars) if (o.e.remote && (o.e.bot || !net.peers.has(o.e.id))) { S.takeover(o); this.spec.ents[o.idx].bot = 1; if (S.phase === 'race' && o.done) o.done = true; } if (this.phase === 'load') { this.ready = new Set([this.myId]); this.wait = 0; } if (this.phase === 'box') { this.botQ = []; this.boxLim = 20; } if (this.phase === 'res') this.autoT = 14; }
   // ---- wires
   fromNet(id, i, pk) { const S = this.sess, o = S && S.cars.find(c => c.idx === i); if (!o || !o.e.remote || this.phase !== 'race' && this.phase !== 'res') return; const p = net.peers.get(id), h = net.peers.get(net.hostId); S.recv(o, pk, Math.min(.18, ((p ? p.rtt : 60) + (h && h !== p ? h.rtt : 0)) / 2000)); }
-  bundle(id, L) {
+  bundle(id, L, t) {
     if (this.phase === 'lobby' && !this.auth) { if (!(performance.now() - this.askT < 4000)) { this.askT = performance.now(); net.toHost(['again']); } return; }   // the others are racing and the word to start never got here
     for (const [i, pk] of L) this.fromNet(id, i, pk);
+    const S = this.sess; if (t && S && id === net.hostId && this.phase === 'race') { const p = net.peers.get(id); S.sync(t + (p ? p.rtt : 60) / 2000); }
   }
   send(dt) {
-    if (!this.online || !this.sess || (this.phase !== 'race' && this.phase !== 'res')) return; this.sendT += dt; if (this.sendT < .05) return; this.sendT %= .05; const S = this.sess; if (net.host) { const L = [], own = new Map(); for (const o of S.cars) { if (!o.e.remote) L.push([o.idx, S.pack(o)]); else if (this.raw.has(o.idx)) { const e = [o.idx, this.raw.get(o.idx)]; own.set(e, o.e.id); L.push(e); } } this.raw.clear(); for (const id of net.peers.keys()) net.state_(id, ['S', L.filter(e => own.get(e) !== id)]); } else if (S.me && net.hostId) net.state_(net.hostId, ['s', S.me.idx, S.pack(S.me)]);
+    if (!this.online || !this.sess || (this.phase !== 'race' && this.phase !== 'res')) return; this.sendT += dt; if (this.sendT < .05) return; this.sendT %= .05; const S = this.sess; if (net.host) { const L = [], own = new Map(); for (const o of S.cars) { if (!o.e.remote) L.push([o.idx, S.pack(o)]); else if (this.raw.has(o.idx)) { const e = [o.idx, this.raw.get(o.idx)]; own.set(e, o.e.id); L.push(e); } } this.raw.clear(); for (const id of net.peers.keys()) net.state_(id, ['S', L.filter(e => own.get(e) !== id), S.phase === 'race' ? Math.round((S.clock + S.skew) * 1000) / 1000 : 0]); } else if (S.me && net.hostId) net.state_(net.hostId, ['s', S.me.idx, S.pack(S.me)]);
   }
   frame(dt, inp, paused) {
     const S = this.sess; if (this.auth && !paused) this.think(dt); else if (S && this.phase === 'load' && (this.rdyT += dt) > 2) { this.rdyT = 0; this.ask(['rdy', this.n]); } if (!this.sess || this.sess !== S || this.phase === 'load') return false; if (S.shot && S.phase === 'count' && S.clock > -3.62 && !this.boxShot) { S.shot = null; S.cam.init = false; if (S.me) this.ui.ready(this); music('race'); }

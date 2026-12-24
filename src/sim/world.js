@@ -1,18 +1,19 @@
 // The physical room: what you drive on, what you bump into, and the loose things that fly.
 import { V, add, sub, mul, dot, len, norm, basis, rot, qmul, qconj, clamp, lerp, sat } from './math.js';
-import { Track } from './track.js'; import { Car, G, SURF } from './car.js';
+import { Track } from './track.js'; import { Car, G, SURF } from './car.js'; import { machines } from './machines.js';
 export const DT = 1 / 120, LINE = .3;   // LINE: the middle of the car may stand this far outside the middle of the tape for nothing
 export const NUDGE = { side: 2.2, yaw: .22, rest: 1.2 };   // how much sideways speed and turning a bump may give a car at once, and the seconds until it may again, once they are apart
 export const PROPS = { // half sizes in units, mass, how it is drawn
   block: { box: [1.6, 1.6, 1.6], m: .16 }, domino: { box: [.22, 1.25, .62], m: .05 }, crayon: { cyl: [.44, 5.2], m: .10 }, marble: { ball: .85, m: .12 }, ball: { ball: 1.35, m: .05, r: .5 }, coin: { flat: [1.35, .11], m: .05 }, can: { cyl2: [1.9, 2.9], m: .4 }, cereal: { box: [.42, .16, .42], m: .01 }, cork: { cyl2: [.65, 1.2], m: .04 }, duck: { ball: 2.2, m: .1, r: .5 }, sock: { ball: 1.6, m: .06 },
+  pin: { cyl2: [1.45, 6.1], m: .16, r: .35 }, bowl: { ball: 3.5, m: 1.6, r: .2 }, pit: { ball: 1.5, m: .02, r: .4 },
 };
 export class World {
   constructor(R, J, buf, opt = {}) {
     this.R = R; this.J = J; const w = this.w = new R.World(V(0, -G, 0)); w.timestep = DT; w.integrationParameters.numSolverIterations = 4; this.surf = new Map(); this.track = new Track(J, buf); this.cars = []; this.props = []; this.pieces = []; this.q = new R.EventQueue(true); this.t = 0; this.hits = [];
     for (const c of J.cols) { const v = new Float32Array(buf.slice(c.p, c.p + c.v * 12)), x = new Uint32Array(buf.slice(c.x, c.x + c.i * 4)); this.fixed(R.ColliderDesc.trimesh(v, x, R.TriMeshFlags ? R.TriMeshFlags.FIX_INTERNAL_EDGES | R.TriMeshFlags.DELETE_DEGENERATE_TRIANGLES | R.TriMeshFlags.DELETE_DUPLICATE_TRIANGLES : undefined), c.s); }
-    const b = J.bounds, h = b[4]; for (const [x, z, sx, sz] of [[b[0] - 6, 0, 5, 300], [b[1] + 6, 0, 5, 300], [0, -b[2] + 6, 300, 5], [0, -b[3] - 6, 300, 5]]) this.fixed(R.ColliderDesc.cuboid(sx, h * 2, sz).setTranslation(x, h, z), 'prop'); this.fixed(R.ColliderDesc.cuboid(300, 5, 300).setTranslation(0, -7, 0), 'wood');
+    const b = J.bounds, h = b[4]; for (const [x, z, sx, sz] of [[b[0] - 6, 0, 5, 330], [b[1] + 6, 0, 5, 330], [0, -b[2] + 6, 330, 5], [0, -b[3] - 6, 330, 5]]) this.fixed(R.ColliderDesc.cuboid(sx, h * 2, sz).setTranslation(x, h, z), 'prop'); this.base = J.meta.base || 0; this.fixed(R.ColliderDesc.cuboid(330, 5, 330).setTranslation(0, this.base - 5.05 - (this.base ? 0 : 1.95), 0), J.meta.baseSurf || 'wood');   // base: the lowest floor of a room on two levels
     if (!opt.bare) for (const p of J.props) this.prop(p); w.step();   // without a first step no ray hits anything
-    this.surfOf = c => this.surf.get(c.handle) || 'prop';
+    this.surfOf = c => this.surf.get(c.handle) || 'prop'; this.mach = opt.bare ? null : machines(this);   // balls, sweepers, water and claws
   }
   fixed(d, s) { const c = this.w.createCollider(d.setFriction(.5).setRestitution(.1).setCollisionGroups((4 << 16) | 0xffff)); this.surf.set(c.handle, s); return c; }
   prop(p) {
@@ -37,9 +38,10 @@ export class World {
     if (dt > 0 && c.idx >= 0) {   // a little help over the gaps, and cushions along the narrow places high above the floor
       const S0 = T.St[c.idx], R_ = T.R[c.idx], lv = dot(c.v, R_); if (S0 === 'air' && c.speed > 12 && Math.abs(f.lat) < 14) c.push(mul(R_, (-f.lat * 3.2 - lv * 1.7) * dt)); else if ((S0 === 'soft' || S0 === 'card' && T.P[c.idx].y > 9 || this.gate(c.idx)) && f.h > -1.5 && f.h < 4) { let w = f.w; for (let k = 4; k < 22; k += 4) w = Math.min(w, T.W[(c.idx + k) % T.n]); const over = Math.abs(f.lat) - (w / 2 - 1.7), sg = Math.sign(f.lat); if (over > 0 && over < 6) c.push(mul(R_, -sg * (Math.min(over, 2.4) * 24 + Math.max(0, lv * sg) * 5) * dt)); }
     }
-    const st = T.St[c.idx], air = st === 'air', under = f.h < -1.7 && (st === 'card' || st === 'plastic' || st === 'soft') && Math.abs(f.lat) < f.w / 2, low = f.h < -4.5 || under, wide = Math.abs(f.lat) > f.w / 2 + 11, bad = c.ground >= 2 && (low || wide) || f.d > 32; c.lost = bad ? c.lost + dt : Math.max(0, c.lost - dt * 2); if (!bad && c.ground >= 3 && !air && Math.abs(f.lat) < f.w / 2 + (['tape', 'ttape'].includes(st) ? LINE : -.5) && c.u.y > .3) c.safe = c.prog; c.wrong = c.speed > 6 && dot(c.f, T.T[c.idx]) < -.3 ? (c.wrong || 0) + dt : 0;
-    if (c.hurt > 0) { c.cut = null; c.out = c.offK = 0; c.lost = Math.min(c.lost, .6); } else if (dt > 0) { const why = this.lines(c, f, dt, st, low); if (why) return this.rescue(c, why); }
-    if (c.lost > (low ? .9 : 2.2) || c.flip > 1.1 || c.p.y < -4 || this.unstick(c, dt)) return this.rescue(c); return false;
+    const st = T.St[c.idx], air = st === 'air', under = f.h < -1.7 && (st === 'card' || st === 'plastic' || st === 'soft') && Math.abs(f.lat) < f.w / 2, low = f.h < -4.5 || under, wide = Math.abs(f.lat) > f.w / 2 + (st === 'ice' ? 30 : 11), bad = c.ground >= 2 && (low || wide) || f.d > 32; c.lost = bad ? c.lost + dt : Math.max(0, c.lost - dt * 2); if (!bad && c.ground >= 3 && !air && Math.abs(f.lat) < f.w / 2 + (['tape', 'ttape'].includes(st) ? LINE : -.5) && c.u.y > .3) c.safe = c.prog; c.wrong = c.speed > 6 && dot(c.f, T.T[c.idx]) < -.3 ? (c.wrong || 0) + dt : 0;
+    const look = this.hunt && Math.hypot(c.p.x - this.hunt.x, c.p.z - this.hunt.z) < 55; if (look && (bad || c.cut)) c.helped = true;   // a free run: time to look around, but no record
+    if (c.wantBack) { const q = c.wantBack; c.wantBack = null; return this.rescue(c, q); } if (c.hurt > 0) { if (!this.gifts) c.hurt -= dt; c.cut = null; c.out = c.offK = 0; c.lost = Math.min(c.lost, .6); } else if (dt > 0) { const why = this.lines(c, f, dt, st, low); if (why && !look) return this.rescue(c, why); }
+    if (c.lost > (look ? 14 : low ? .9 : 2.2) || c.flip > 1.1 || c.p.y < this.base - 4 || this.unstick(c, dt)) return this.rescue(c); return false;
   }
   // the lines count. A wheel on the tape is free; past it the car slows, more the further out it is. All four wheels outside for too long, or further along the course than it has driven out there, and it goes back to where it left
   lines(c, f, dt, st, low) {
@@ -51,7 +53,7 @@ export class World {
   // whoever has been trying for a while and is still in the same place gets a hand
   unstick(c, dt) { const I = c.input, a = c.at; if (this.held || c.limp > 0 || !a || (a.x - c.p.x) ** 2 + (a.y - c.p.y) ** 2 + (a.z - c.p.z) ** 2 > 25) { c.at = { x: c.p.x, y: c.p.y, z: c.p.z }; c.stuck = 0; return false; } if (I.gas > .3 || I.brake > .3) c.stuck += dt; return c.stuck > 2.8; }
   rescue(c, why) { let s = c.safe - 3; const T = this.track; for (let i = 0; i < 40 && ['air', 'loop'].includes(T.at(s).st); i++) s -= 3; let lat = null; for (const p of this.pieces) { let ds = (p.s - s) % T.len; if (ds < 0) ds += T.len; if (ds < 17 && p.rad > 0) { s -= 17 - ds; if (p.want) lat = p.lat; } } let v0 = 13; for (let q = 0; q < 34; q += 2) if (['air', 'loop'].includes(T.at(s + q).st)) { s += Math.min(0, q - 14); v0 = 33; break; }   // with a run-up, where there is something to jump or to loop
-    const a = T.at(s); c.place(add(a.p, a.r, lat ?? a.o * .5), a.t, a.u); c.body.setLinvel(mul(a.t, v0), true); c.prog = s; c.s = ((s % T.len) + T.len) % T.len; c.idx = a.i; c.lost = 0; c.out = c.offK = 0; c.cut = null; c.stuck = 0; c.at = null; c.safe = s; c.ghost = 1.6; c.events.push(['rescue', why]); return true; }
+    const a = T.at(s); c.place(add(a.p, a.r, lat ?? a.o * .5), a.t, a.u); c.body.setLinvel(mul(a.t, v0), true); c.prog = s; c.s = ((s % T.len) + T.len) % T.len; c.idx = a.i; c.lost = 0; c.out = c.offK = 0; c.cut = null; c.stuck = 0; c.at = null; c.hurt = 0; c.wantBack = null; c.safe = s; c.ghost = 1.6; c.events.push(['rescue', why]); return true; }
   // A bump between cars is a nudge. The solver works out an honest crash, and that turned the car that was hit and threw it off the road (a car driven from another machine even hit like a wall, for it never gives way).
   // So of what a bump does to a car, most of the turning and tipping is taken back, and the push to the side is rationed; whoever drove into the other loses the speed instead.
   pairs(dt) {
@@ -76,7 +78,7 @@ export class World {
     for (const [a, b, d, m] of deep) { const u = a.n, f = sub(m, mul(u, dot(m, u))), l = len(f); if (l < .5) continue; const h = mul(f, 1 / l), i = Math.max(0, a.idx), r = this.track.R[i], t = this.track.T[i], hr = dot(h, r), hf = dot(h, t), p = a.body.linvel(), q = b.body.linvel(), df = dot(sub(p, q), t) * hf, va = Math.max(0, dot(p, r) * hr) + (hf > 0 ? Math.max(0, df) : 0), vb = Math.max(0, -dot(q, r) * hr) + (hf < 0 ? Math.max(0, df) : 0), go = Math.min(.12, (d - .02) * .5), A = (va + .5) / (va + vb + 1); a.body.setTranslation(add(a.body.translation(), h, -go * A), true); b.body.setTranslation(add(b.body.translation(), h, go * (1 - A)), true); const c = dot(sub(p, q), h); if (c > 0) { const o = va > vb ? a : b; if (!o.remote) o.body.setLinvel(add(o.body.linvel(), h, (o === a ? -1 : 1) * Math.min(c, 6) * .3), true); } }
   }
   step() {
-    const dt = DT; this.t += dt; for (const p of this.pieces) p.tick && p.tick(this, dt); if (this.gifts) this.gifts.tick(dt, this.clock ?? this.t); for (const c of this.cars) if (c.ride && !c.remote) (c.ride.by || this.gifts).drive(c, dt); else if (!c.remote) { c.step(dt); c.locate_ = this.locate(c, dt); if (c.ghost > 0) { c.ghost -= dt; } } else c.follow && c.follow(dt);
+    const dt = DT; this.t += dt; for (const p of this.pieces) p.tick && p.tick(this, dt); if (this.mach) { for (const c of this.cars) if (c.p) c.read(); this.mach.tick(dt, this.now ?? this.t); } if (this.gifts) this.gifts.tick(dt, this.clock ?? this.t); for (const c of this.cars) if (c.ride && !c.remote) (c.ride.by || this.gifts).drive(c, dt); else if (!c.remote) { c.step(dt); c.locate_ = this.locate(c, dt); if (c.ghost > 0) { c.ghost -= dt; } } else c.follow && c.follow(dt);
     if ((this.k_ = (this.k_ | 0) + 1) % 12 === 0) for (const c of this.cars) { if (c.remote || !c.p) continue; let tow = 0; for (const o of this.cars) if (o !== c && o.p) { const d = sub(o.p, c.p), x = dot(d, c.f); if (x > 3 && x < 15 && Math.abs(dot(d, c.r)) < 1.5 && Math.abs(d.y) < 3 && c.speed > 24) tow = 1; } c.tow = clamp((c.tow || 0) + (tow ? .12 : -.2), 0, 1); }
     const near = this.pairs(dt); this.w.step(this.q); if (near.length) this.soften(near, dt); this.q.drainContactForceEvents(e => { const f = e.totalForceMagnitude(); if (f < 90) return; const a = this.surf.get(e.collider1()), b = this.surf.get(e.collider2()); this.hits.push([f * dt, a, b, e]); if (this.hits.length > 24) this.hits.shift(); });
   }

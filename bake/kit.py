@@ -51,7 +51,7 @@ class Room:
         return s.add(o,m,col,lm,cm)
     def artbox(s,c,d,faces,base='page',col='prop',rot=(0,0,0),bev=.08,gloss=False,lm='near'):
         """A box whose named faces (+x -x +y -y +z -z) carry pictures from the atlas."""
-        o=box('a',c,d,None,None,0,rot); me=o.data; me.materials.append(s.mat(base)); me.materials.append(s.mat('artg' if gloss else 'art')); uv=me.uv_layers.new(name='uv0'); nm={(1,0,0):'+x',(-1,0,0):'-x',(0,1,0):'+y',(0,-1,0):'-y',(0,0,1):'+z',(0,0,-1):'-z'}
+        o=box('a',c,d,None,None,0,rot); me=o.data; me.materials.append(s.mat(base)); me.materials.append(s.mat(gloss if isinstance(gloss,str) else 'artg' if gloss else 'art')); uv=me.uv_layers.new(name='uv0'); nm={(1,0,0):'+x',(-1,0,0):'-x',(0,1,0):'+y',(0,-1,0):'-y',(0,0,1):'+z',(0,0,-1):'-z'}
         for p in me.polygons:
             k=nm[tuple(int(round(q)) for q in p.normal)]; r=faces.get(k) or faces.get('*')
             for li in p.loop_indices:
@@ -64,7 +64,7 @@ class Room:
         if bev: bevel(o,bev,2)
         cm=(np.array([v.co[:] for v in me.vertices],np.float32),np.array([t for p in me.polygons for t in((p.vertices[0],p.vertices[1],p.vertices[2]),(p.vertices[0],p.vertices[2],p.vertices[3]))],np.int32)); s.o.append(dict(o=o,m='*',col=col,lm=lm,cm=cm if col else None)); return o
     def decal(s,c,d,r,rz=0,lm='share',gloss=False,z=None):  # a flat picture on something level
-        o=box('d',c,(d[0],d[1],.02),None,None,0,(0,0,rz)); me=o.data; me.materials.append(s.mat('artg' if gloss else 'art')); uv=me.uv_layers.new(name='uv0')
+        o=box('d',c,(d[0],d[1],.02),None,None,0,(0,0,rz)); me=o.data; me.materials.append(s.mat(gloss if isinstance(gloss,str) else 'artg' if gloss else 'art')); uv=me.uv_layers.new(name='uv0')
         for p in me.polygons:
             for li in p.loop_indices: v=me.vertices[me.loops[li].vertex_index].co; uv.data[li].uv=(r[0]+(v.x/d[0]+.5)*r[2],r[1]+(v.y/d[1]+.5)*r[3])
         s.o.append(dict(o=o,m='*',col=None,lm=lm,cm=None)); return o
@@ -108,7 +108,7 @@ class Room:
             u=np.array(q[7] if q[7] else (0,0,1),float); t=T[i]; u=u-t*u.dot(t); u/=np.linalg.norm(u); r=np.cross(t,u); b=math.radians(q[5]); u=u*math.cos(b)+r*math.sin(b); U.append(u)
         U=np.array(U); s.Wd=np.array([q[3] for q in S]); s.St=[q[4] for q in S]
         # a slide lies on the floor, never in it: where a bank would push one side under, the whole slide rises
-        ed=p[:,2]-np.abs(np.cross(T,U)[:,2])*s.Wd/2; pl=np.array([q in('plastic','card') for q in s.St]); nd=np.where(pl,np.maximum(0,.05-ed),0); hi=np.max([np.roll(nd,k) for k in range(-5,6)],0); p[:,2]+=np.where(pl,np.mean([np.roll(hi,k) for k in range(-5,6)],0),0)
+        ed=p[:,2]-np.abs(np.cross(T,U)[:,2])*s.Wd/2; pl=np.array([q in('plastic','card') for q in s.St]); nd=np.where(pl,np.maximum(0,s.meta.get('base',0)+.05-ed),0); hi=np.max([np.roll(nd,k) for k in range(-5,6)],0); p[:,2]+=np.where(pl,np.mean([np.roll(hi,k) for k in range(-5,6)],0),0)
         s.P,s.T,s.U,s.R=p,T,U,np.cross(T,U); ds=np.linalg.norm(np.roll(p,-1,0)-p,axis=1); s.L=np.r_[0,np.cumsum(ds)]; print('COURSE',s.name,'length',round(s.L[-1]),'samples',len(p),flush=True); return s
     def segs(s,styles):   # contiguous index ranges of these styles, wrapping round the start
         n=len(s.P); ok=[x in styles for x in s.St]
@@ -200,8 +200,8 @@ class Room:
         for a,b in((0,0),(1,1),(1,-1),(-1,1),(-1,-1),(1,0),(0,1),(-1,0),(0,-1)):
             h=T.ray_cast(Vector((x+a*hx*c-b*hy*q,y+a*hx*q+b*hy*c,z)),Vector((0,0,-1)));
             if h[0] is not None and h[1].z<.5: return None      # started inside something
-            H.append(h[0].z if h[0] is not None else 0.)
-        return None if max(H)-min(H)>tol else max(0.,max(H))
+            H.append(h[0].z if h[0] is not None else s.meta.get('base',0.))
+        return None if max(H)-min(H)>tol else max(s.meta.get('base',0.),max(H))
     def free(s,T,x,y,z0,z1,hx,hy,yaw):    # does a box of this size stand clear of everything?
         from mathutils.bvhtree import BVHTree
         m=Matrix.Translation((x,y,(z0+z1)/2))@Matrix.Rotation(yaw,4,'Z'); v=[m@Vector((a*hx,b*hy,c*(z1-z0)/2)) for a in(-1,1) for b in(-1,1) for c in(-1,1)]; B=BVHTree.FromPolygons(v,[(0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3)])
@@ -281,7 +281,7 @@ def fulltris(s):
         ks=[sl.material['k'] for sl in o.material_slots]; ext=co.max(0)-co.min(0); fl=pc.reshape(-1,3,3); fn=np.cross(fl[:,1]-fl[:,0],fl[:,2]-fl[:,0]); ax=np.abs(fn).argmax(1); off=r.rand(2)*8
         for k in np.unique(mi):
             sel=mi==k; name=ks[k]; md=MATS[name]; c3=np.repeat(sel,3); pp=pc[c3]; aa=np.repeat(ax[sel],3)
-            if uv is not None and (md['tex']=='atlas' or name==q['m']): U=uv[c3]
+            if uv is not None and (md['tex'].startswith('atlas') or name==q['m']): U=uv[c3]
             else:
                 U=np.zeros((len(pp),2),np.float32)
                 for a in range(3):
@@ -335,7 +335,7 @@ def finish(s,pano=(0,0,14),floorsize=2048,nearsize=2048,farsize=1024,spp=96):
     if os.environ.get('NEARONLY'):   # the course changed a little: NEARONLY=near or floor,near lights only that again (NEARONLY=no nothing) and keeps the rest
         J=json.load(open(f'{OUT}{s.name}.json')); g=J['grid']; b=open(f'{OUT}{s.name}.bin','rb').read(); k=g['nx']*g['ny']*len(g['zs'])*18; keep=(b[g['o']:g['o']+k],b[g['h']:g['h']+k] if g['h'] is not None else None); layers_=layers; layers={k:v for k,v in layers.items() if k in os.environ['NEARONLY'].split(',')}
     # little cubes that record the light arriving from six sides, for everything that moves
-    x0,x1,y0,y1,h=s.B; nx,ny=(30,24) if not QUICK else (16,12); zs=[1.4,6,14,24,36,52]; zs=[z for z in zs if z<h-4]; nz=len(zs); C=np.array([[x0+(i+.5)*(x1-x0)/nx,y0+(j+.5)*(y1-y0)/ny,z] for z in zs for j in range(ny) for i in range(nx)]); DV=[(1,0,0),(-1,0,0),(0,0,1),(0,0,-1),(0,-1,0),(0,1,0)]; cols=nx*6; S2=2; pw,ph=cols*S2,ny*nz*S2; ps=max(pw,ph); V_=[];F=[];UV=[]
+    x0,x1,y0,y1,h=s.B; nx,ny=(30,24) if not QUICK else (16,12); zs=s.meta.get('zs') or [1.4,6,14,24,36,52]; zs=[z for z in zs if z<h-4]; nz=len(zs); C=np.array([[x0+(i+.5)*(x1-x0)/nx,y0+(j+.5)*(y1-y0)/ny,z] for z in zs for j in range(ny) for i in range(nx)]); DV=[(1,0,0),(-1,0,0),(0,0,1),(0,0,-1),(0,-1,0),(0,1,0)]; cols=nx*6; S2=2; pw,ph=cols*S2,ny*nz*S2; ps=max(pw,ph); V_=[];F=[];UV=[]
     for n_,c in enumerate(C):
         i=n_%nx; j=n_//nx
         for d,dv in enumerate(DV):
@@ -367,7 +367,7 @@ def finish(s,pano=(0,0,14),floorsize=2048,nearsize=2048,farsize=1024,spp=96):
     for q in s.o:
         if q['lm'] in('floor','near','far'): q['o'].hide_render=False
     for lm,(o,*_) in layers.items(): o.hide_render=True
-    po.hide_render=True; sc=s.s; c=D.cameras.new('p'); co=D.objects.new('p',c); sc.collection.objects.link(co); sc.camera=co; c.type='PANO'; c.panorama_type='EQUIRECTANGULAR'; co.location=pano; co.rotation_euler=(math.pi/2,0,-math.pi/2); c.clip_end=2000; sc.render.resolution_x,sc.render.resolution_y=1024//f,512//f; sc.cycles.samples=96//f; sc.render.image_settings.file_format='OPEN_EXR'; sc.render.filepath=f'/tmp/{s.name}_p.exr'; sc.view_settings.view_transform='Raw'; bpy.ops.render.render(write_still=True); im=D.images.load(f'/tmp/{s.name}_p.exr'); im.colorspace_settings.name='Non-Color'; w_,h_=im.size; a=np.empty(w_*h_*4,np.float32); im.pixels.foreach_get(a); savehdr(np.minimum(a.reshape(h_,w_,4)[...,:3],12),f'{OUT}{s.name}_env.webp',90)
+    po.hide_render=True; sc=s.s; c=D.cameras.new('p'); co=D.objects.new('p',c); sc.collection.objects.link(co); sc.camera=co; c.type='PANO'; c.panorama_type='EQUIRECTANGULAR'; co.location=pano; co.rotation_euler=(math.pi/2,0,-math.pi/2); c.clip_end=2000; sc.render.resolution_x,sc.render.resolution_y=1024//f,512//f; sc.cycles.samples=int(os.environ.get('PSPP',96))//f; sc.cycles.use_denoising='PSPP' in os.environ; sc.render.image_settings.file_format='OPEN_EXR'; sc.render.filepath=f'/tmp/{s.name}_p.exr'; sc.view_settings.view_transform='Raw'; bpy.ops.render.render(write_still=True); im=D.images.load(f'/tmp/{s.name}_p.exr'); im.colorspace_settings.name='Non-Color'; w_,h_=im.size; a=np.empty(w_*h_*4,np.float32); im.pixels.foreach_get(a); savehdr(np.minimum(a.reshape(h_,w_,4)[...,:3],12),f'{OUT}{s.name}_env.webp',90)
     write(s,G,layers,pr,ph_,(nx,ny,nz,zs),pano); print('DONE',s.name,round(time.time()-t0),'s',flush=True)
 def yup(a): return a[...,[0,2,1]]*np.array([1,1,-1])
 def write(s,G,layers,pr,ph_,gr,pano):

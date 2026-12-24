@@ -1,7 +1,7 @@
 # Tileable surface pictures made from numbers: <name>_a = colour, <name>_n = bump direction (rg) and shine (b, 128 = as given)
 import numpy as np, os
 from PIL import Image
-FLAT=('check','hex','wtile')     # nearly flat: a lossy picture leaves blocks that lean one way or another, seen as patches on the floor
+FLAT=('check','hex','wtile','lane')     # nearly flat: a lossy picture leaves blocks that lean one way or another, seen as patches on the floor
 O='/home/user/race/game/public/tex/'; R=np.random.RandomState
 def pn(n,lo,hi,seed,ax=1.,ay=1.,beta=1.):     # periodic noise from a band of frequencies, -1..1
     r=R(seed); f=np.fft.fftfreq(n)*n; fx,fy=np.meshgrid(f,f); k=np.hypot(fx*ax,fy*ay); a=np.where((k>=lo)&(k<=hi),1/np.maximum(k,1e-6)**beta,0); s=np.fft.ifft2(a*np.exp(2j*np.pi*r.rand(n,n))*n*n).real; s-=s.mean(); return s/(np.abs(s).max()+1e-9)
