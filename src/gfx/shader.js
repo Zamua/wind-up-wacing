@@ -5,7 +5,7 @@ precision highp float; precision highp int;
 #define NL ${NL}
 uniform int uNL; uniform vec3 uCp[NL], uCf[NL], uCu[NL], uCr[NL]; uniform vec4 uCh[NL]; uniform vec4 uCl[NL];   // place, axes, half size + lamp x, lamps/boost/brake/ghost
 uniform vec3 uCo[NL], uCw[NL], uCv[NL], uCx[NL];   // where the headlights are and where they look: ahead, up, right. In the story they turn, for there they are eyes
-uniform float uT, uHall, uFlick; uniform vec3 uFire, uMoon, uEye; uniform vec4 uHallBeam, uHaze;
+uniform float uT, uHall, uFlick; uniform vec3 uFire, uMoon, uEye; uniform vec4 uHallBeam, uHaze; uniform vec3 uFilm;   // uFilm: what a film on a screen throws into the room, on top of the hall light
 uniform sampler2D tEnv; uniform vec3 uPano, uB0, uB1; uniform float uEnvK;
 uniform sampler2D tSh; uniform mat4 uShM; uniform float uShOn;
 vec3 dec(vec3 c){ return pow(c, vec3(LMP))*LMR; }
@@ -120,7 +120,7 @@ void main(){
 #endif
  vec3 irr; float spk=1.;
 #ifdef STATIC
- vec3 lm=dec(texture2D(tL,vL).rgb), lh=uHall>.001?dec(texture2D(tH,vL).rgb)*uHall:vec3(0.); vec3 fd=vP-uFire; lm*=1.+uFlick*exp(-dot(fd,fd)/1700.);
+ vec3 lm=dec(texture2D(tL,vL).rgb), lh=uHall+uFilm.g>.001?dec(texture2D(tH,vL).rgb)*(uHall+uFilm):vec3(0.); vec3 fd=vP-uFire; lm*=1.+uFlick*exp(-dot(fd,fd)/1700.);
  float cs=carShade(vP,normalize(vN),-1,.62); irr=(lm+lh)*cs; 
 #else
  #ifdef INST

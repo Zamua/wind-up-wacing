@@ -45,3 +45,38 @@ class Laundry extends Machine {
   busy(p) { return this.M.drums.some(D => Math.abs(p.x - D.x) < 20 && p.z > D.z[0] - 46); }   // no toys on the way into a dryer
 }
 KINDS.laundry = Laundry;
+
+// ---- the movie theater. Spilled popcorn that every car kicks about: each piece is a little ball of its own, and it stays wherever it is thrown
+export class Corn {
+  constructor(o) {
+    this.o = o; const n = this.n = 460, P = this.p = new Float32Array(n * 3), S = this.s = new Float32Array(n); this.v = new Float32Array(n * 3); this.spin = new Float32Array(n * 2); this.on = new Uint8Array(n).fill(1); let k = 0;
+    for (let i = 0; k < n && i < 40000; i++) { const x = lerp(o.x[0], o.x[1], hash(i, 11)), z = lerp(o.z[0], o.z[1], hash(i, 12)), dx = x - o.src[0], dz = z - o.src[1], d = Math.hypot(dx * .8 - 4, dz * .62 - 6), w = Math.exp(-d * d / 420) + .10; if (hash(i, 13) > w) continue; const s = S[k] = .40 + .26 * hash(i, 14), near = Math.exp(-(dx * dx + dz * dz) / 60); P[k * 3] = x; P[k * 3 + 1] = s * .72 + near * 2.6 * hash(i, 15); P[k * 3 + 2] = z; this.spin[k * 2] = hash(i, 16) * 6.28; this.spin[k * 2 + 1] = hash(i, 17) * 6.28; k++; }
+    this.i = 0;
+  }
+  tick(dt, cars, say) {
+    const { o, p, v, s, spin, on, n } = this, x0 = o.x[0] - .5, x1 = o.x[1] + 1, z0 = o.z[0] - 14, z1 = o.z[1];
+    for (const c of cars) {
+      if (!c.p || c.p.y > 4 || c.ghost > 0 || c.p.x < x0 - 4 || c.p.x > x1 + 4 || c.p.z < z0 - 4 || c.p.z > z1 + 4) { if (c.corn) c.corn = 0; continue; } const f = c.f, r = c.r, sp = c.speed || 0, L = c.half + .55; let hit = 0, under = 0;
+      for (let i = 0; i < n; i++) {
+        const j = i * 3, dx = p[j] - c.p.x, dz = p[j + 2] - c.p.z; if (dx > 4 || dx < -4 || dz > 4 || dz < -4) continue; const a = dx * f.x + dz * f.z, b = dx * r.x + dz * r.z; if (a < -L || a > L || b < -1.35 || b > 1.35 || p[j + 1] > c.p.y + 1.2) continue; under++; if (sp < 1.5) { const q = Math.sign(b || 1) * 2; v[j] += r.x * q; v[j + 2] += r.z * q; on[i] = 1; continue; } if (v[j + 1] > 1.5) continue;
+        const h = hash(this.i++, i), g = hash(this.i, i + 7), u = hash(this.i, i + 19), out = (h - .5) * .62 * sp + Math.sign(b) * 2, up = (.10 + .34 * g * g) * sp + 2, go = (.25 + .55 * u) * sp; v[j] = f.x * go + r.x * out; v[j + 1] = up; v[j + 2] = f.z * go + r.z * out; on[i] = 1; hit++;
+      }
+      c.corn = lerp(c.corn || 0, under, .2); if (hit && !c.remote && !c.ride) { c.push(mul(c.f, -Math.min(.5, hit * .05))); if (c.corn > .1) { c.slick = Math.max(c.slick || 0, .10); c.slip = .62; } } if (hit && sp > 8 && say) say('set', c.p, Math.min(.34, .07 + hit * .05));
+    }
+    for (let i = 0; i < n; i++) {
+      if (!on[i]) continue; const j = i * 3, r = s[i] * .72; v[j + 1] -= 34 * dt; p[j] += v[j] * dt; p[j + 1] += v[j + 1] * dt; p[j + 2] += v[j + 2] * dt; spin[i * 2] += v[j] * dt * 1.6; spin[i * 2 + 1] += v[j + 2] * dt * 1.6;
+      if (p[j] < x0) { p[j] = x0; v[j] = Math.abs(v[j]) * .4; } if (p[j] > x1) { p[j] = x1; v[j] = -Math.abs(v[j]) * .4; } if (p[j + 2] < z0) { p[j + 2] = z0; v[j + 2] = Math.abs(v[j + 2]) * .4; } if (p[j + 2] > z1) { p[j + 2] = z1; v[j + 2] = -Math.abs(v[j + 2]) * .4; }
+      if (p[j + 1] < r) { p[j + 1] = r; const k = Math.exp(-dt * 7); if (v[j + 1] < -3) v[j + 1] *= -.38; else v[j + 1] = 0; v[j] *= k; v[j + 2] *= k; if (Math.abs(v[j]) + Math.abs(v[j + 2]) < .25 && v[j + 1] === 0) { v[j] = v[j + 2] = 0; on[i] = 2; } } if (on[i] === 2) on[i] = 0;
+    }
+  }
+}
+class Cinema extends Machine {
+  constructor(w, M) { super(w, M); this.corn = new Corn(M.pop); }
+  tick(dt, t) {
+    this.bt = t; this.corn.tick(dt, this.w.cars, (...e) => { if (!(t < this.crT)) { this.crT = t + .05; this.say(...e); } }); const [X, Z, R, Y] = this.M.platter, w = this.M.w;
+    this.cars(c => { const dx = c.p.x - X, dz = c.p.z - Z, on = dx * dx + dz * dz < (R + .6) ** 2 && c.p.y > Y - 1 && c.p.y < Y + 5; if (on) { c.belt = V(-w * dz, 0, w * dx); c.beltW = V(0, -w, 0); c.plat = true; } else if (c.plat) { c.belt = c.beltW = null; c.plat = false; } });
+  }
+  hums(e) { const [X, Z, , Y] = this.M.platter; return [['roll', V(X, Y, Z), .28, .8], ['reel', V(...this.M.lens), .5, 1]]; }
+  busy(p) { const [X, Z, R, Y] = this.M.platter; return Math.hypot(p.x - X, p.z - Z) < R + 6 && p.y > Y - 4; }
+}
+KINDS.cinema = Cinema;
