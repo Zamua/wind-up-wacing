@@ -173,4 +173,4 @@ export class Session {
   draw(extra = {}) { const L = this.lights(); this.core.setCars(L); const c = this.follow && this.follow.c, sp = c ? sat((c.speed - 30) / 24) : 0; this.core.draw(this.t, { lamp: L[0], foc: this.cam.foc || 7, dofk: !this.shot || this.core.qn === 'low' || this.gv && this.gv.blind ? 0 : .75, ex: this.way ? this.way.ex : ({ kitchen: 1.95, bathroom: 1.7, bedroom: 2.1, bowling: 1.7, arcade: 1.9, yard: 1.5, toystore: 1.9, museum: 1.75, airport: 1.6, street: 1.5, theater: 1.9 })[this.room] || 1.6, speed: this.shot ? 0 : sp * .5 + (this.cam.bk || 0) * .7, flash: this.flash, ...extra, ...(this.way ? { fade: Math.max(extra.fade || 0, this.dark || 0) } : 0) }); }
   dispose() { this.dead = true; hush(); unhum(); this.dropKey(); if (this.gh) this.gh.v.dispose(); if (this.gv) this.gv.dispose(); if (this.gifts) this.gifts.dispose(); for (const o of this.cars) o.v.dispose(); for (const p of this.pieces) p.v.dispose(); this.pv.dispose(); this.dust.dispose(); this.skids.dispose(); this.glows && this.glows.dispose(); this.rv.dispose(); this.w.w.free(); }
 }
-export { R, slotsOf, PIECES };
+export { R, slotsOf, PIECES, TONE };

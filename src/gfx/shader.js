@@ -73,7 +73,8 @@ uniform sampler2D tA, tN; uniform vec3 uTint; uniform vec3 uPbr; uniform float u
  uniform sampler2D tDust; uniform vec4 uDustR; uniform vec2 uDustY;
 #endif
 #ifdef CAR
- varying vec3 vC; varying vec4 vM; varying vec3 vO, vOn; uniform vec3 uA, uBc, uCc; uniform int uSty; uniform float uFlash, uFade, uDirt; uniform sampler2D tNum; uniform vec4 uGlow; uniform vec3 uLid, uGaze; uniform vec4 uEye2, uPod;
+ varying vec3 vC; varying vec4 vM; varying vec3 vO, vOn; uniform vec3 uA, uBc, uCc; uniform int uSty; uniform float uFlash, uFade, uDirt; uniform sampler2D tNum, tBase; uniform vec4 uBase;   // the plate stamped into the belly, only in the garage: its middle, half length, half width, and how far the car is tipped over
+ uniform vec4 uGlow; uniform vec3 uLid, uGaze; uniform vec4 uEye2, uPod;
 #endif
 #ifdef INST
  varying vec3 vTop, vSide; varying vec4 vTint; varying vec3 vO, vOn;
@@ -100,7 +101,8 @@ void main(){
  vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n; vec3 v=normalize(uEye-vP); float dist=length(uEye-vP); vec3 alb; float ro=uPbr.x, me=uPbr.y, coat=0., occ=1.; vec3 em=vec3(0.); float al=1.;
 #ifdef CAR
  vec3 on=normalize(vOn); alb=vC; ro=vM.x; me=vM.y; float kd=vM.z*255.; em=vec3(0.);
- if(kd<.5){} else if(kd<1.5){ ro=.34; alb=paint(vO,on,ro,me); coat=1.; } else if(kd<2.5){ coat=1.2; alb=vec3(.012,.014,.018); ro=.08; }
+ if(kd<.5){} else if(kd<1.5){ ro=.34; alb=paint(vO,on,ro,me); coat=1.;
+  if(uBase.z>0.&&on.y<-.9&&vO.y<.5){ vec2 q=vec2(vO.x-uBase.x,vO.z)/uBase.yz; if(max(abs(q.x),abs(q.y))<1.){ vec2 u=q*.5+.5, e=vec2(.004,.006); float h=texture2D(tBase,u).r, hx=texture2D(tBase,u+vec2(e.x,0.)).r-texture2D(tBase,u-vec2(e.x,0.)).r, hy=texture2D(tBase,u+vec2(0.,e.y)).r-texture2D(tBase,u-vec2(0.,e.y)).r; alb=mix(vec3(.20,.205,.21),vec3(.82,.79,.72),h); me=.45; ro=mix(.42,.24,h); coat=0.; if(uSelf==0) n=normalize(n-(uCf[0]*hx+uCr[0]*hy)*.55); } } } else if(kd<2.5){ coat=1.2; alb=vec3(.012,.014,.018); ro=.08; }
  else if(kd<3.5){ float L=uEye2.z>.5?0.:uGlow.x; if(uPod.x>=0.&&vO.y>.79&&vO.y<1.05&&vO.x>1.7){ float k=vO.z*-1.; L=k<-.26?uPod.x:k<0.?uPod.y:k<.26?uPod.z:uPod.w; if(uEye2.w>.5) L*=.62; } em=vec3(1.,.86,.62)*L*2.6; if(L<.02) alb=vec3(.23,.22,.20); coat=1.; } else if(kd<4.5){ em=vec3(1.,.03,.01)*(uGlow.x*.35+uGlow.z*2.6); coat=1.; } else if(kd>5.5&&kd<6.5){ alb=vC.x>.5?uLid:uLid*.72; ro=.30; coat=1.; }
  else if(kd>6.5&&kd<7.5){ vec3 q=normalize(vO); float an=acos(clamp(dot(q,uGaze),-1.,1.)); vec3 a1=normalize(cross(uGaze,vec3(0.,1.,0.))), a2=cross(a1,uGaze); float ph=atan(dot(q,a2),dot(q,a1)); float w=fwidth(an)+.02; float core=smoothstep(uEye2.y+w,uEye2.y-w,an), rim=smoothstep(uEye2.y+.10+w,uEye2.y+.10-w,an)-core; float rib=.85+.15*cos(ph*28.)*smoothstep(uEye2.y+.1,1.1,an); float g=uEye2.x; vec3 wm=mix(vec3(1.,.55,.22),vec3(1.,.86,.62),clamp(g,0.,1.)); em=wm*g*(core*2.9+(1.-core)*(.30*rib*smoothstep(1.75,.7,an)+.05)-rim*.16); alb=mix(vec3(.20,.19,.17),vec3(.03),core); ro=.10; coat=1.; }
  else if(kd>7.5){ em=vec3(0.); }
@@ -130,7 +132,7 @@ void main(){
  #endif
  irr*=carShade(vP,normalize(vN),uSelf,.5);
  #ifdef CAR
- occ=smoothstep(-.1,.9,vO.y)*.6+.4; irr*=occ;
+ occ=mix(smoothstep(-.1,.9,vO.y)*.6+.4,1.,uBase.w); irr*=occ;
  #endif
 #endif
  float li=dot(irr,vec3(.3,.6,.1)); spk=clamp(li*5.,0.,1.); 
