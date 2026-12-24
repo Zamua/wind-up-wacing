@@ -38,6 +38,8 @@ export class Turf {
     const R = this.R, r = Math.ceil(R / CELL), ci = Math.floor(c.x / CELL), cj = Math.floor(-c.z / CELL), want = []; for (let i = ci - r; i <= ci + r; i++) for (let j = cj - r; j <= cj + r; j++) { const d = Math.hypot((i + .5) * CELL - c.x, (j + .5) * CELL + c.z); if (d < R + 8 && !this.cells.has(i + ',' + j)) want.push([d, i, j]); } if (want.length) { want.sort((a, b) => a[0] - b[0]); for (const [, i, j] of want.slice(0, all ? 1e3 : 2)) this.cells.set(i + ',' + j, this.make(i, j)); }
     const nr = this.core.qn === 'low' ? 18 : this.core.qn === 'mid' ? 25 : 36; for (const [k, q] of this.cells) { if (!q) { const [i, j] = k.split(',').map(Number); if (Math.hypot((i + .5) * CELL - c.x, (j + .5) * CELL + c.z) > R + 60) this.cells.delete(k); continue; } const d = Math.hypot(q.x - c.x, q.z - c.z); if (d > R + 50) { this.drop(q); this.cells.delete(k); continue; } const f = d > nr + c.y * .3 ? 1 : 0, G = q.G[f]; q.o.visible = d < R + 16; if (q.o.geometry !== G) { q.o.geometry = G; q.o.material = this.mats[f]; } G.instanceCount = f ? Math.ceil(q.n * cl(1.15 - d / R * .55, .45, 1)) : q.n; }
   }
+  // one square with both kinds of grass, for the picture behind the loading picture: else the first near blades hold up the drive
+  both() { const q = this.make(2, 11), o = new T.Mesh(q.G[0], this.mats[0]); o.matrixAutoUpdate = false; this.g.add(o); return () => { this.g.remove(o); this.drop(q); }; }
   drop(q) { this.g.remove(q.o); for (const G of q.G) { for (const k of ['position', 'aB', 'aR']) G.deleteAttribute(k); G.dispose(); } }
   dispose() { for (const q of this.cells.values()) q && this.drop(q); this.cells.clear(); this.core.scene.remove(this.g); this.mats.forEach(m => m.dispose()); }
 }

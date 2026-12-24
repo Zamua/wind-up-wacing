@@ -1,37 +1,40 @@
-# The map of the open story: the first street as a child draws it. Three layers of one size: blank paper, pencil (seen from high up), crayon (been there). python3 bake/hoodmap.py
-import numpy as np, math
+# The map of the open story: the first street as a child draws it. Three layers of one size: blank paper, pencil (seen from high up), crayon (been there). python3 bake/hoodmap.py, and with Z=2 the same drawing twice as big, for the page that a tap on the small map opens
+import numpy as np, math, os
+Z=int(os.environ.get('Z',1))     # everything that is measured in points of the picture goes along with it
 from PIL import Image,ImageDraw,ImageFilter
 from scipy import ndimage as nd
-K=.62; WX0,WX1,WY0,WY1=-700,1000,-560,560; W,H=int((WX1-WX0)*K),int((WY1-WY0)*K); R=np.random.RandomState(4)
+K=.62*Z; WX0,WX1,WY0,WY1=-700,1000,-560,560; W,H=int((WX1-WX0)*K),int((WY1-WY0)*K); R=np.random.RandomState(4)
 px=lambda x,y:((x-WX0)*K,(WY1-y)*K)
 def noise(sy,sx,seed,rot=0):
-    q=np.random.RandomState(seed); S=int(math.hypot(W,H))+8; a=q.rand(int(S/sy)+4,int(S/sx)+4).astype(np.float32); a=nd.zoom(a,(S/a.shape[0],S/a.shape[1]),order=1)[:S,:S]
+    q=np.random.RandomState(seed); S=(int(math.hypot(W//Z,H//Z))+8); a=q.rand(int(S/sy)+4,int(S/sx)+4); S*=Z; a=a.astype(np.float32); a=nd.zoom(a,(S/a.shape[0],S/a.shape[1]),order=1)[:S,:S]
     if rot: a=nd.rotate(a,rot,reshape=False,order=1,mode='wrap')
     y=(a.shape[0]-H)//2; x=(a.shape[1]-W)//2; return a[y:y+H,x:x+W]
 grain=noise(1.6,1.6,1)*.55+noise(3.2,3.2,2)*.45; fib=noise(2,30,3,8)
 paper=np.stack([np.full((H,W),v,np.float32) for v in(.955,.915,.82)],-1)*(1-.055*(grain[...,None]-.5)-.03*(fib[...,None]-.5)-.05*(noise(180,240,5)[...,None]-.5))
 fold=np.zeros((H,W),np.float32)
-for i in(1,2,3): x=int(W*i/4); fold[:,x-2:x+1]+=.10; fold[:,x+1:x+7]-=.03
-fold[H//2-2:H//2+1]+=.10; fold[H//2+1:H//2+7]-=.03; paper*=(1-nd.gaussian_filter(fold,1.2))[...,None]
+for i in(1,2,3): x=int(W*i/4); fold[:,x-2*Z:x+Z]+=.10; fold[:,x+Z:x+7*Z]-=.03
+fold[H//2-2*Z:H//2+Z]+=.10; fold[H//2+Z:H//2+7*Z]-=.03; paper*=(1-nd.gaussian_filter(fold,1.2*Z))[...,None]
 HA={a:noise(3.0,70,20+i,a)*.62+noise(5.5,160,40+i,a+4)*.38 for i,a in enumerate((18,-24,52,-62,84))}; AK=list(HA)
 cray=paper.copy(); pen=paper.copy()
 rgb=lambda h:np.array([int(h[i:i+2],16)/255 for i in(1,3,5)],np.float32)
 def lay(C,m,col,a): m=(m*a)[...,None]; C*=1-m*(1-rgb(col)*1.0)     # wax lies on paper: it multiplies
 def wob(P,amp=3.5,step=16,seed=0):      # a hand that shakes
-    P=[np.array(p,float) for p in P]; out=[]; q=np.random.RandomState(seed+len(P)*7+int(abs(P[0][0]))%991)
+    amp*=Z; step*=Z
+    P=[np.array(p,float) for p in P]; out=[]; q=np.random.RandomState(seed+len(P)*7+int(abs(P[0][0]/Z)+1e-6)%991)
     for a,b in zip(P,P[1:]):
         n=max(1,int(np.hypot(*(b-a))/step)); [out.append(a+(b-a)*i/n+(q.normal(0,amp,2) if i else q.normal(0,amp*.7,2))) for i in range(n)]
     out.append(P[-1]+q.normal(0,amp*.7,2)); return out
 def box_(P,pad): P=np.array(P); x0,y0=np.floor(P.min(0)-pad).astype(int); x1,y1=np.ceil(P.max(0)+pad).astype(int); return max(0,x0),max(0,y0),min(W,x1),min(H,y1)
 def fill(P,col,ang=0,dens=.62,layer=True,world=True,clean=1):
-    Q=[px(*p) for p in P] if world else P; Q=wob(Q+[Q[0]],2.2,22); x0,y0,x1,y1=box_(Q,6)
+    Q=[px(*p) for p in P] if world else P; Q=wob(Q+[Q[0]],2.2,22); x0,y0,x1,y1=box_(Q,6*Z)
     if x1<=x0 or y1<=y0: return
-    im=Image.new('L',(x1-x0,y1-y0),0); ImageDraw.Draw(im).polygon([(a-x0,b-y0) for a,b in Q],fill=255); m=np.asarray(im.filter(ImageFilter.GaussianBlur(1.0)),np.float32)/255; h=HA[AK[ang%5]][y0:y1,x0:x1]; g=grain[y0:y1,x0:x1]
-    t=1-dens; c=np.clip((h*.75+g*.5-t*.98)/.16,0,1); m=m*(c*.80+.13); S=cray[y0:y1,x0:x1]; e=(np.asarray(im.filter(ImageFilter.GaussianBlur(1.6)),np.float32)/255*clean)[...,None]; S[:]=S*(1-e)+paper[y0:y1,x0:x1]*e; lay(S,m,col,.95)
+    im=Image.new('L',(x1-x0,y1-y0),0); ImageDraw.Draw(im).polygon([(a-x0,b-y0) for a,b in Q],fill=255); m=np.asarray(im.filter(ImageFilter.GaussianBlur(1.0*Z)),np.float32)/255; h=HA[AK[ang%5]][y0:y1,x0:x1]; g=grain[y0:y1,x0:x1]
+    t=1-dens; c=np.clip((h*.75+g*.5-t*.98)/.16,0,1); m=m*(c*.80+.13); S=cray[y0:y1,x0:x1]; e=(np.asarray(im.filter(ImageFilter.GaussianBlur(1.6*Z)),np.float32)/255*clean)[...,None]; S[:]=S*(1-e)+paper[y0:y1,x0:x1]*e; lay(S,m,col,.95)
 def line(P,col='#2c2622',w=3.2,world=True,pencil=True,amp=1.6,crayon=True,step=18):
-    Q=[px(*p) for p in P] if world else P; x0,y0,x1,y1=box_(Q,12)
+    Q=[px(*p) for p in P] if world else P; x0,y0,x1,y1=box_(Q,12*Z)
     if x1<=x0 or y1<=y0: return
-    for C,ww,cc,st in ((cray,w,col,.92) if crayon else (None,)*4,(pen,1.5,'#5a5650',.62) if pencil else (None,)*4):
+    w*=Z
+    for C,ww,cc,st in ((cray,w,col,.92) if crayon else (None,)*4,(pen,1.5*Z,'#5a5650',.62) if pencil else (None,)*4):
         if C is None: continue
         for k in range(1 if C is cray else 2):
             q=wob(Q,amp*(.8 if C is cray else 1.),step,k*31); im=Image.new('L',((x1-x0)*2,(y1-y0)*2),0); d=ImageDraw.Draw(im); d.line([((a-x0)*2,(b-y0)*2) for a,b in q],fill=255,width=max(1,int(ww*2)),joint='curve'); [d.ellipse(((a-x0)*2-ww,(b-y0)*2-ww,(a-x0)*2+ww,(b-y0)*2+ww),fill=255) for a,b in q]
@@ -94,5 +97,4 @@ carr(-400,52,'#b9c1c8',-1); carr(-430,-66,'#e6a823'); carr(44,-66,'#f093ac'); ca
 shape(rect(98,300,146,320),'#d6402c',1,.9,INK,2.4); [shape(circ(x,298,6,10),'#3a3633',1,.9,INK,2) for x in(108,136)]
 line([(-618,-104),(-618,104)],'#d6402c',7); line([(-618,-60),(-618,-20)],'#fbf3e0',7,pencil=False); line([(-618,30),(-618,70)],'#fbf3e0',7,pencil=False)
 squirrel_(-392,-262,.8); clown_(226,300,'#8a4fb0',.52); clown_(0,300,'#d6402c',.52)
-import os
-for n,C,q in(('paper',paper,60),('pencil',pen,80),('crayon',cray,84)): p=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','public','img',f'hood_{n}.webp'); im=Image.fromarray((np.clip(C,0,1)*255).astype(np.uint8)); im.save(p,quality=q); im.save(f'/tmp/hood_{n}.png'); print(n,im.size,os.path.getsize(p))
+for n,C,q in(('paper',paper,60),('pencil',pen,80 if Z<2 else 66),('crayon',cray,84 if Z<2 else 72)): p=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','public','img',f'hood_{n}{Z if Z>1 else ""}.webp'); im=Image.fromarray((np.clip(C,0,1)*255).astype(np.uint8)); im.save(p,quality=q); im.save(f'/tmp/hood_{n}.png'); print(n,im.size,os.path.getsize(p))

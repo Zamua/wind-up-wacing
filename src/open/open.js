@@ -1,5 +1,5 @@
 // The open story: one street without loading, and whoever lives on it goes about its own business. It stands on the same stage as the story in rooms (tale/), so cars, clowns, scenes and races work the same.
-import * as T from 'three'; import { Tale } from '../tale/tale.js'; import { Host, V, facing, clamp, lerp } from '../tale/stage.js'; import { SC } from '../tale/scenes.js'; import { save, keep } from '../save.js'; import { tsfx } from '../tale/sound.js'; import { sfx } from '../audio.js';
+import * as T from 'three'; import { Tale } from '../tale/tale.js'; import { Host, V, facing, clamp, lerp } from '../tale/stage.js'; import { SC } from '../tale/scenes.js'; import { save, keep } from '../save.js'; import { tsfx } from '../tale/sound.js'; import { sfx, hush } from '../audio.js';
 import { DAY, P, HOLE, DEN, DRIP, FLEE, LEAD } from './day.js'; import { ACT } from './acts.js'; import { Turf } from './turf.js'; import { beast } from './beast.js'; import { Squirrel, PAWS } from './squirrel.js'; import { Nosy } from './nosy.js'; import { Item } from './things.js'; import { Gnomes, SHRINE } from './gnomes.js'; import { Corner, POST, X_IN, X_OUT } from './corner.js'; import { Map_ } from './map.js'; import { Leaves } from './leaves.js'; import { Postie, BOX, TOP } from './postie.js';
 const PI = Math.PI, H = PI / 2, flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), YARD = P(112, 232), E = new T.Euler();
 // how far you are. 0: wind me up. 1: tracks lead away from the door. 2: the squirrel has your friend's hubcap. 3: it wants an acorn. 4: you have one. 5: the hubcap is yours, and the tracks go on. 6: across the road
@@ -13,14 +13,17 @@ export class Open extends Tale {
   // everybody takes their place
   live_() {
     const S = this.sess, k = this.k, w = S.w, me = S.me; this.clown = this.host; this.stuck = this.held = null; this.done_ = false; this.turf = new Turf(this.core, S.rv, S.J, S.rv.buf, S.rv.tex); this.mum = new Host(this, 'home', P(0, 484, 26, -H)); this.hosts.push(this.mum); this.mum.up_().mood('friend');
-    const at = k < 2 ? YARD : k > 5 ? POST : DEN; this.sq = new Squirrel(this.core, S.rv, this.shapes.squirrel, w, { x: at.x, y: this.turf.y(at.x, at.z), z: at.z, yaw: -2 }); this.nosy = new Nosy(this, this.sq, YARD); this.yard = YARD; this.gnomes = new Gnomes(this, k > 4 ? 'follow' : 'calm'); this.corner = new Corner(this); this.cap = new Item(this, 'cap', { ...DRIP, y: 6.06 }); this.nut = new Item(this, 'acorn', { ...SHRINE, y: this.turf.y(SHRINE.x, SHRINE.z) }); this.map = new Map_(this.hud); this.post = new Postie(this, this.shapes.post);
+    const at = k < 2 ? YARD : k > 5 ? POST : DEN; this.sq = new Squirrel(this.core, S.rv, this.shapes.squirrel, w, { x: at.x, y: this.turf.y(at.x, at.z), z: at.z, yaw: -2 }); this.nosy = new Nosy(this, this.sq, YARD); this.yard = YARD; this.gnomes = new Gnomes(this, k > 4 ? 'follow' : 'calm'); this.corner = new Corner(this); this.cap = new Item(this, 'cap', { ...DRIP, y: 6.06 }); this.nut = new Item(this, 'acorn', { ...SHRINE, y: this.turf.y(SHRINE.x, SHRINE.z) }); this.map = new Map_(this.hud, () => this.big()); this.post = new Postie(this, this.shapes.post);
     this.leaves = new Leaves(this.core, this.turf, S.rv.tex); this.extra.push(this.leaves, this.turf, this.sq, this.gnomes, this.corner, this.cap, this.nut, this.map, this.post); if (k === 3 || k === 4) this.cap.to(() => [this.sq.at('chest', V(2.6, -1.6, 0)), this.flat(this.sq.dir + H, 1.4), 1.35]); if (k > 4) { this.cap.to(me); this.carry_('cap'); this.nut.lie(DEN.x + 5, this.turf.y(DEN.x + 5, DEN.z - 5), DEN.z - 5); } this.nut.spin = k < 4 ? .8 : 0;
     this.nosy.mode(k < 2 ? 'nosy' : k === 5 ? 'lead' : 'sit', { route: LEAD }); if (save.hoodWon) { this.stage = 2; for (const o of this.crew) { this.wake(o); this.mood(o, 'warm'); } this.clown.up_().mood('friend'); this.seats(); } else this.clown.up_().mood('fold');
-    if (k) { this.put(me, k < 2 ? P(0, 446, 26, -H) : k > 5 ? P(610, 150, 6, PI) : P(-392, -240, 6, PI + .4)); this.W = 3; this.lamps_(); this.settle_(); this.roam(); } else { this.settle_(); super.scene(ACT.door(this), 'door'); }
+    if (k) { this.put(me, k < 2 ? P(0, 446, 26, -H) : k > 5 ? P(610, 150, 6, PI) : P(-392, -240, 6, PI + .4)); this.W = 3; this.lamps_(); this.settle_(); this.ready_(); this.roam(); } else { this.settle_(); this.ready_(); super.scene(ACT.door(this), 'door'); }
   }
   settle_() { const c = this.core.cam, p = this.sess.me.v.mid; c.position.set(p.x, p.y + 4, p.z + 8); this.turf.tick(true); this.fade = 1; this.fadeTo = 0; this.fadeV = 1.6; }
+  ready_() { const away = this.turf.both(); this.compile(this.sess); away(); }   // what has been added since the room was drawn once
   flat(yaw, tilt = 0) { return new T.Quaternion().setFromEuler(E.set(0, yaw, tilt, 'YZX')); }
   carry_(k) { this.map.carry(k); }
+  // your spring. With something on the roof it stands still and you are as fast as ever: carrying costs nothing (asked for by the user). Without, you are told what is wrong the moment you get slow, for it is easy to blame it on something else
+  drain(dt) { const W = this.W; if (this.map.has) { if (W < .5) { this.W = .5; this.lamps_(); } dt = 0; } super.drain(dt); if (W >= .5 && this.W < .5 || W > 0 && !this.W) this.hud.bubble('me', 'key', () => this.above(this.sess.me), { t: 2.6 }); }
   // ---- what the scenes leave behind
   end_(snap) { const f = this['after_' + this.name]; if (f) { this.tws = []; f.call(this, snap); } else super.end_(snap); this.host = this.clown; }
   after_door(snap) { const q = this.sq; this.W = 3; this.sess.me.keyAt = undefined; q.on = true; if (snap || flat(q.p, YARD) > 90) q.p.set(YARD.x, this.turf.y(YARD.x, YARD.z), YARD.z); this.nosy.mode('nosy'); this.nosy.calm = this.sess.t + 3; this.nosy.go_('sit'); this.mum.up_().mood('friend'); this.put(this.sess.me, P(0, 452, 26, -H)); this.to(1); this.roam(); }
@@ -30,7 +33,8 @@ export class Open extends Tale {
   after_plant() { const me = this.sess.me, y = this.turf.y(HOLE.x, HOLE.z); this.held = null; const a = this.down ?? 2.4; this.stuck = { n: 0, a, w: 0, s: 0, y }; this.pose_(0); const q = this.sq; this.nosy.mode('nosy'); this.nosy.go_('bored', 14); this.nosy.calm = this.sess.t + 26; if (flat(q.p, HOLE) < 12) q.go([[YARD.x + 20, YARD.z]], 50); this.roam(); this.mood(me, 'cross'); this.cam({ x: HOLE.x, y, z: HOLE.z, yaw: a }, [-10, 5.6, 9], [0, 1.9, 0], 38, { e2: [-8.4, 4.6, 7.8], d: 9 }); }
   after_post() { this.since = this.sess.t; this.roam(); this.mood(this.sess.me, 'asleep'); this.dead = true; }
   after_lifted() { const b = this.post, B = this.boxAt(this.sess.me.v.mid); this.held = null; this.fade = Math.min(this.fade, 1); this.fadeTo = 0; this.fadeV = 5; this.perch(B); b.p.set(B.x + b.to * 60, 6, B.z + 20); b.yaw = b.to > 0 ? 0 : Math.PI; b.a.set({ go: 1, card: 1, reach: 0, hy: 0, cp: .05, hp: -.42, hd: -.1 }); b.done = 1; save.hoodPost = 1; this.map.high(B.x, -B.z, 330); this.roam(); this.mood(this.sess.me, 'awake'); }
-  after_over() { this.to(6); const { app } = this; app.home(); }
+  // the end of what there is so far: the map, with the tracks going on off the paper
+  after_over() { this.to(6); this.put(this.sess.me, P(610, 150, 6, PI)); this.roam(); this.big(true); }
   // ---- things that happen
   boxAt(p) { return BOX.reduce((a, b) => Math.abs(b.x - p.x) < Math.abs(a.x - p.x) ? b : a); }
   perch(B) { this.put(this.sess.me, { x: B.x, y: 6 + TOP - 5.6, z: B.z, yaw: -H }); }
@@ -72,6 +76,15 @@ export class Open extends Tale {
   // what is worth finding, as it is drawn on the map
   marks() { const L = [], a = (k, p) => L.push([k, p.x, p.z]), k = this.k; if (k === 1) a('friend', DRIP); if (k === 2 || k === 4) a('sq', this.sq.p); if (k === 3) a('acorn', SHRINE); if (k === 5) a('walk', POST); if (this.stage === 1) a('flag', this.lead.v.mid); if (this.W < 1) a('key', this.stage === 2 ? this.clown.at : this.mum.at); return L; }
   // before each picture is drawn
+  // ---- the whole map: the world waits while somebody looks at it. A tap anywhere, the button, M or Esc folds it up again
+  big(end) {
+    if (this.mode !== 'roam' || this.paused || this.busy || this.ui.cur) return; this.paused = true; this.bigT = performance.now(); hush(); sfx('paper'); document.body.classList.add('bigMap'); document.querySelector('#thumbs').classList.remove('on'); const me = this.sess.me, r = this.map.e.getBoundingClientRect(), at = end ? { x: 916, z: -150 } : me.v.mid;
+    const el = this.ui.screen('hood', `<div class="hoodS"><canvas></canvas></div>${end ? '<div class="row"><h2>To be continued</h2><button class="btn sm" id="quit">Back to the menu</button><button class="btn red sm" id="shut">Explore the street</button></div>' : '<button class="btn red sm" id="shut">Keep driving</button>'}`, 'dim mid'), s = el.firstElementChild, q = s.getBoundingClientRect();
+    this.map.sheet(s, at, end ? 0 : Math.atan2(-me.v.f.z, me.v.f.x), end ? [] : this.marks(), end); if (r.width) s.animate([{ transform: `translate(${r.x + r.width / 2 - q.x - q.width / 2}px,${r.y + r.height / 2 - q.y - q.height / 2}px) rotate(-1.6deg) scale(${r.width / q.width})`, opacity: .6 }, { transform: 'rotate(-.6deg)', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,.9,.3,1)' });
+    el.addEventListener('click', e => { if (e.target.id === 'quit') return this.app.home(); if (e.target.id === 'shut' || !end && performance.now() - this.bigT > 350) this.resume(); });
+  }
+  resume() { document.body.classList.remove('bigMap'); super.resume(); }
+  press(k) { if (k === 'map') return this.big(); super.press(k); }
   far(at) { if (this.mode !== 'roam') return 0; const C = this.core.cam, v = V(at.x, at.y + 4, at.z).applyMatrix4(C.matrixWorldInverse), d = -v.z, w = Math.tan(C.fov * Math.PI / 360) * C.aspect; return d < -14 || Math.abs(v.x) > w * Math.max(0, d) + 14 ? 2 : d > 120 ? 1 : 0; }   // 2: out of sight, 1: far away
   live(dt) {
     const S = this.sess, me = S.me, roam = this.mode === 'roam'; this.turf.tick(); if (!this.paused) this.leaves.tick(dt, me, -me.v.mid.z < 396); if (roam) this.nosy.tick(dt); this.sq.act(dt); if (this.held) this.carry(me, ...this.held()); if (!this.paused) { this.post.tick(dt); this.post.act(dt); } this.cap.tick(dt); this.nut.tick(dt); if (roam) this.gnomes.tick(dt); this.corner.tick(dt); if (roam) this.map.tick(dt, me.v.mid, Math.atan2(-me.v.f.z, me.v.f.x), this.marks());
