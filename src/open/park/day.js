@@ -1,0 +1,14 @@
+// What there is in the park and where. Places are written as in bake/park.py: x to the east, y to the north.
+import { trail, WET } from '../../tale/clue.js';
+const PI = Math.PI, H = PI / 2;
+export const P = (x, y, z = 0, yaw = 0) => ({ x, y: z, z: -y, yaw });
+export const JETTY = [P(1524, -590), P(1592, -622)], DOCK = P(1602.5, -627, 0, -2.0), SHORE = P(1602, -806, 0, -H - .1), STONES = P(1598, -866, 0, -H - .1), BREAD = P(1571, -385), BLANKET = P(1600, -372), GATE = P(1150, -196), BRIDGE = [P(1192, -722), P(1192, -620)], SAND = P(1130, -985), PERCH = P(1046, -446, 0, .6);
+// the way your friend took to the end of the landing, and yours from there on: over the bridge and out by the gate
+export const TRACKS = [[[950, 300], [953, 316], [964, 332], [1004, 352], [1080, 354], [1140, 344], [1200, 322], [1290, 306], [1380, 330], [1452, 392], [1490, 462], [1512, 540], [1528, 592], [1588, 620]], [[1116, 800], [1150, 780], [1180, 748], [1192, 716], [1192, 620], [1166, 560], [1166, 510], [1164, 420], [1154, 330], [1150, 250], [1150, 190]]];
+// round the island, where she swims when nobody wants anything
+export const ROUND = [[1610, -664], [1664, -760], [1744, -806], [1850, -806], [1936, -738], [1930, -650], [1846, -604], [1716, -604]].map(q => ({ x: q[0], z: -q[1] }));
+export const DAY = {
+  room: 'park', look: 'dozer', no: 'fold', wind: 3, quiet: false, look_: { mirror: 0, ex: 1.42 }, crew: [['dozer', ['#5d7f4a', '#efe3c4', '#2b2a2c', 0, '1'], .89], ['dozer', ['#7a8a4a', '#2b2a2c', '#e6b21c', 0, '7'], .86], ['dozer', ['#4a5f3a', '#c2502a', '#efe3c4', 0, '12'], .84]],
+  start: () => P(950, -314, 6, -H - .4), clown: S => P(1136, -964, S.ground(1136, 964), H), dress: () => { }, ways: () => TRACKS, way: S => S.k < 1 ? 0 : S.k > 4 && !S.done_ ? 1 : -1, tick: (S, dt) => S.turf && S.live(dt), opened: S => S.freed(),
+  seats: S => [[9.4, 5.6, .5], [7.0, -6.4, -.6], [12.6, -8.4, -.4]].map(q => S.host.spot(...q)),
+};

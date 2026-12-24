@@ -1,6 +1,6 @@
 // A place of the open story. It stands on the same stage as the story in rooms (tale/), so cars, clowns, scenes and races work the same, and it has a scene, a physics and actors of its own. trip.js puts one place beside the next. How a place is made: README.md
 import * as T from 'three'; import { Tale } from '../tale/tale.js'; import { Session } from '../session.js'; import { Host, V, clamp } from '../tale/stage.js'; import { SC } from '../tale/scenes.js'; import { curve } from '../tale/props.js'; import { music, hush, sfx } from '../audio.js'; import { song } from '../tale/sound.js'; import { input } from '../input.js'; import { ROOMS } from '../rooms.js'; import { save } from '../save.js';
-import R from '@dimforge/rapier3d-compat'; import { World } from '../sim/world.js'; import { Track } from '../sim/track.js'; import { RoomView } from '../gfx/room.js'; import { Wander } from '../tale/wander.js'; import { beast } from './beast.js'; import { Turf } from './turf.js'; import { Leaves } from './leaves.js'; import { Top } from './things.js'; import { log, note } from './log.js';
+import R from '@dimforge/rapier3d-compat'; import { World } from '../sim/world.js'; import { Track } from '../sim/track.js'; import { RoomView } from '../gfx/room.js'; import { Wander } from '../tale/wander.js'; import { beast } from './beast.js'; import { Turf } from './turf.js'; import { Leaves } from './leaves.js'; import { Top } from './things.js'; import { log, note } from './log.js'; import { Locks } from './locks.js';
 export const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z); const E = new T.Euler(), LAPS = 2, v3 = p => V(p.x, p.y, p.z);
 export class Place extends Tale {
   static id = ''; static D = null; static ACT = {};
@@ -30,8 +30,9 @@ export class Place extends Tale {
     let w, rv; if (slow) { const track = new Track(A.J, A.buf, true); yield; yield* track.pull(); w = new World(R, A.J, A.buf, { slow, track }); yield; rv = new RoomView(this.core, A.J, A.buf, A.tex, A.mats, slow); yield; }
     const S = this.sess = new Session(this.core, this.kit, D.room, A, { w, rv, laps: LAPS, free: true, hasKey: true, seed: 8, cam: save.cam === 2 ? 0 : save.cam, entrants: [{ id: 'me', name: save.name, kind: 'captain', me: true, slot: crew.length }, ...crew], view: e => this.actor(e), onFinish: o => this.home_(o) }); yield; while (!S.w.feed()) yield; while (!S.rv.feed(A.buf)) yield;
     S.w.roam = this.free_ = new Wander(S.w); S.phase = 'race'; S.clock = 0; if (S.w.mach) S.w.mach.calm = true; for (const o of S.cars) { o.e.bot = 0; this.dress(o); o.c.roam = o === S.me ? null : this.free_; } S.face = (o, dt) => this.face(o, dt); S.others = () => this.lights([]); this.lead = S.cars[1]; this.crew = S.cars.slice(1);
-    const won = this.flag('won_' + this.id), at = D.clown && D.clown(S); this.stage = won ? 2 : 0; this.clown = this.host = at ? new Host(this, D.look, at, D.host) : null; if (this.host) this.hosts.push(this.host); this.ways = (D.ways ? D.ways(this) : []).map(P => curve(P, 1)); this.trails = D.trails ? D.trails(this) : []; this.extra.push(...this.trails); yield;
-    if (S.J.meta.hills) { this.turf = new Turf(this.core, S.rv, S.J, S.rv.buf, S.rv.tex); this.leaves = new Leaves(this.core, this.turf, S.rv.tex); this.extra.push(this.leaves, this.turf); } this.top = new Top(this); this.extra.push(this.top); yield;
+    if (S.J.meta.hills || S.J.meta.land) { this.turf = new Turf(this.core, S.rv, S.J, S.rv.buf, S.rv.tex); this.leaves = new Leaves(this.core, this.turf, S.rv.tex); this.extra.push(this.leaves, this.turf); } yield;
+    const won = this.flag('won_' + this.id), at = D.clown && D.clown(this); this.stage = won ? 2 : 0; this.clown = this.host = at ? new Host(this, D.look, at, D.host) : null; if (this.host) this.hosts.push(this.host); this.ways = (D.ways ? D.ways(this) : []).map(P => curve(P, 1)); this.trails = D.trails ? D.trails(this) : []; this.extra.push(...this.trails); yield;
+    this.top = new Top(this); this.locks = new Locks(this); this.extra.push(this.top, this.locks); yield;
     this.roomy(); this.seats(true); this.put(S.me, D.start(S)); S.me.c.base_ = this.spotOf(D.start(S)); for (const o of this.crew) o.c.base_ = this.spotOf(o.seat || D.start(S)); if (this.host) this.host.up_().mood(won ? 'friend' : D.grim || (D.no === 'palm' ? 'palm' : D.no ? 'fold' : 'friend')); if (won) for (const o of this.crew) { this.wake(o); this.mood(o, 'warm'); } yield;
     const r = this.live_(); if (r && r.next) yield* r; if (!slow) return; for (let i = 0; i < 40; i++) { S.w.step(); if (i % 4 === 3) yield; } S.w.hits.length = 0; for (const o of S.cars) { o.c.read(); o.p0 = v3(o.c.p); o.p1 = o.p0.clone(); o.q0 = o.q1 = { ...o.c.q }; o.c.events.length = 0; }   // everybody has come to rest
   }
@@ -57,6 +58,10 @@ export class Place extends Tale {
     S.rv.tick(S.t, dt, S.hall, 0); S.dust.tick(dt); S.pv.tick(dt, S.hall); for (const h of this.hosts) h.tick(dt); for (const s of this.shades) s.tick(dt); this.live_all(dt);
   }
   // ---- small things
+  // how high the ground is there, below somebody at that height
+  ground(x, z, y) { return this.turf && this.turf.land.wl !== undefined && y === undefined ? this.turf.y(x, z) : Tale.under(this.sess.w, x, (y ?? 6) + 3, z, 40) ?? (this.turf ? this.turf.y(x, z) : 0); }
+  lock(o) { return this.locks.add(o); }                           // a locked spot (locks.js)
+  poster(toy, at, yaw, w) { return this.locks.poster(toy, at, yaw, w); }
   flat(yaw, tilt = 0) { return new T.Quaternion().setFromEuler(E.set(0, yaw, tilt, 'YZX')); }
   over_(h) { const q = h.head; q.y += 2.4; return q; }
   // your spring. With something on the roof it stands still and you are as fast as ever: carrying costs nothing (asked for by the user). Without, you are told what is wrong the moment you get slow, for it is easy to blame it on something else
@@ -64,7 +69,7 @@ export class Place extends Tale {
   end_(snap) { const f = this['after_' + this.name]; if (f) { this.tws = []; f.call(this, snap); } else super.end_(snap); this.host = this.clown; }
   // ---- driving about. can: what the horn would do here, each [what, picture, over whom, how urgent, who or a function that does it]
   think(dt, can = []) {
-    const S = this.sess, me = S.me, p = me.v.mid, H_ = this.hud, st = this.stage, h = this.host = this.clown, dh = h ? flat(p, h.at) : 1e9, dl = this.lead ? flat(p, this.lead.v.mid) : 1e9; this.drain(dt); if (st === 0 && h && dh < (this.D.near || 23) && !this.shy()) return this.scene(SC.meet(this), 'meet');
+    const S = this.sess, me = S.me, p = me.v.mid, H_ = this.hud, st = this.stage, h = this.host = this.clown, dh = h ? flat(p, h.at) : 1e9, dl = this.lead ? flat(p, this.lead.v.mid) : 1e9; this.drain(dt); this.locks.think(can); if (st === 0 && h && dh < (this.D.near || 23) && !this.shy()) return this.scene(SC.meet(this), 'meet');
     if (!this.full) for (const q of this.winders()) if (flat(p, q.at) < 13) can.push(['wind', 'key', () => this.over_(q), -1, q]); const ask = st === 1 && !!this.lead; if (ask ? dl < 24 || dh < 26 : st > 1 && dl < 13) can.push(['race', 'flag', () => this.above(this.lead), dl]);
     can.sort((a, b) => a[3] - b[3]); const c = this.can = can[0] || null; if (this.lead) H_.bubble('lead', c && c[0] === 'race' ? 'flag' : null, () => this.above(this.lead), { call: true }); H_.bubble('host', c && c[2] && c[0] !== 'race' ? c[1] : null, () => c[2](), { call: true }); H_.act(c ? c[1] : null); if (ask && c && c[0] === 'race') this.dares(dt, dl);
     for (const o of this.crew) { const d = flat(p, o.v.mid); if (!o.mum) o.eye = d < 30 ? 'me' : null; if (!o.eye) o.a.set({ gx: 0, gy: 0 }); } this.path(dt); this.rest(dt, p);
@@ -74,8 +79,9 @@ export class Place extends Tale {
   toot() { const S = this.sess, c = this.can; if (this.mode === 'roam' && !(S.hornT > S.t - .35) && c) { if (c[0] === 'wind') { S.hornT = S.t; this.honk(S.me); this.host = c[4]; return this.scene(SC.refill(this), 'refill'); } if (typeof c[4] === 'function') { S.hornT = S.t; this.honk(S.me); return c[4](); } } super.toot(); }
   rest(dt, p) { if (this.trip.near(this, 40)) { this.idle = 0; if (this.lazy) { this.lazy = false; this.free(); } } super.rest(dt, p); }   // in an opening the camera stays behind the car
   // ---- the drawn map
+  after_lock(snap) { this.locks.done(snap); }
   marks() { return []; }   // what is worth finding, each [picture, x, z]
-  marks_() { const L = this.marks(); if (this.W < 1 && !this.map.has) { const p = this.sess.me.v.mid, w = this.winders().sort((a, b) => flat(p, a.at) - flat(p, b.at))[0]; if (w) L.push(['key', w.at.x, w.at.z]); } return L; }
+  marks_() { const L = [...this.marks(), ...this.locks.marks()]; if (this.W < 1 && !this.map.has) { const p = this.sess.me.v.mid, w = this.winders().sort((a, b) => flat(p, a.at) - flat(p, b.at))[0]; if (w) L.push(['key', w.at.x, w.at.z]); } return L; }
   // the whole sheet: the world waits while somebody looks at it. A tap anywhere, the button, M or Esc folds it up again. end: that was all there is so far, the tracks go on from there off the paper
   big(end) {
     if (this.mode !== 'roam' || this.paused || this.busy || this.ui.cur) return; this.paused = true; this.bigT = performance.now(); hush(); sfx('paper'); document.body.classList.add('bigMap'); document.querySelector('#thumbs').classList.remove('on'); const me = this.sess.me, r = this.map.e.getBoundingClientRect(), at = end || me.v.mid;
@@ -88,7 +94,7 @@ export class Place extends Tale {
   far(at) { if (this.mode === 'scene' || this.mode === 'race') return 0; const C = this.core.cam, v = V(at.x, at.y + 4, at.z).applyMatrix4(C.matrixWorldInverse), d = -v.z, w = Math.tan(C.fov * Math.PI / 360) * C.aspect; return d < -14 || Math.abs(v.x) > w * Math.max(0, d) + 14 ? 2 : d > 120 ? 1 : 0; }   // 2: out of sight, 1: far away
   // ---- every picture
   // once everybody is where they are, and before it is drawn (D.tick in the rooms)
-  live_all(dt) { const me = this.sess.me; if (this.turf) this.turf.tick(); if (!this.paused && this.leaves) this.leaves.tick(dt, me, this.outside(me.v.mid)); this.live(dt); if (this.held) this.carry(me, ...this.held()); this.top.tick(dt); if (this.mode === 'roam') this.map.tick(dt, me.v.mid, Math.atan2(-me.v.f.z, me.v.f.x), this.marks_()); }
+  live_all(dt) { const me = this.sess.me; if (this.turf) this.turf.tick(); if (!this.paused && this.leaves) this.leaves.tick(dt, me, this.outside(me.v.mid)); this.live(dt); this.locks.tick(this.paused ? 0 : dt); if (this.held) this.carry(me, ...this.held()); this.top.tick(dt); if (this.mode === 'roam') this.map.tick(dt, me.v.mid, Math.atan2(-me.v.f.z, me.v.f.x), this.marks_()); }
   live() { }
   outside() { return true; }   // where leaves fall
   face(o, dt) { super.face(o, dt); if (!this.D.dark) o.v.lamps = 0; }   // D.dark: a place where one needs lamps

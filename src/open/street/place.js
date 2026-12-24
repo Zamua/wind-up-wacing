@@ -24,12 +24,12 @@ export class Street extends Place {
   after_trade() { const q = this.sq; this.lose('acorn'); this.cap.to(this.sess.me); this.gain('cap'); this.nut.lie(DEN.x + 5, this.turf.y(DEN.x + 5, DEN.z - 5), DEN.z - 5); this.nut.spin = 0; q.nib = 0; const me = this.sess.me, m = me.v.mid; this.put(me, { x: m.x, y: m.y, z: m.z, yaw: facing(m, { x: LEAD[1][0], z: LEAD[1][1] }) }); this.nosy.mode('lead', { route: LEAD }); this.gnomes.mode = 'follow'; this.to(5); this.roam(); }
   after_plant() { const me = this.sess.me, y = this.turf.y(HOLE.x, HOLE.z); this.held = null; const a = this.down ?? 2.4; this.stuck = { n: 0, a, w: 0, s: 0, y }; this.pose_(0); const q = this.sq; this.nosy.mode('nosy'); this.nosy.go_('bored', 14); this.nosy.calm = this.sess.t + 26; if (flat(q.p, HOLE) < 12) q.go([[YARD.x + 20, YARD.z]], 50); this.roam(); this.mood(me, 'cross'); this.cam({ x: HOLE.x, y, z: HOLE.z, yaw: a }, [-10, 5.6, 9], [0, 1.9, 0], 38, { e2: [-8.4, 4.6, 7.8], d: 9 }); }
   after_post() { this.since = this.sess.t; this.roam(); this.mood(this.sess.me, 'asleep'); this.dead = true; }
-  after_lifted() { const b = this.post, B = this.boxAt(this.sess.me.v.mid); this.held = null; this.fade = Math.min(this.fade, 1); this.fadeTo = 0; this.fadeV = 5; this.perch(B); b.p.set(B.x + b.to * 60, 6, B.z + 20); b.yaw = b.to > 0 ? 0 : Math.PI; b.a.set({ go: 1, card: 1, reach: 0, hy: 0, cp: .05, hp: -.42, hd: -.1 }); b.done = 1; this.flag('post', 1); this.map.high(B.x, -B.z, 330); this.roam(); this.mood(this.sess.me, 'awake'); }
+  after_lifted() { const b = this.post, B = this.boxAt(this.sess.me.v.mid); this.held = null; this.fade = Math.min(this.fade, 1); this.fadeTo = 0; this.fadeV = 5; this.onto(B); b.p.set(B.x + b.to * 60, 6, B.z + 20); b.yaw = b.to > 0 ? 0 : Math.PI; b.a.set({ go: 1, card: 1, reach: 0, hy: 0, cp: .05, hp: -.42, hd: -.1 }); b.done = 1; this.flag('post', 1); this.map.high(B.x, -B.z, 330); this.roam(); this.mood(this.sess.me, 'awake'); }
   // the end of what there is so far: the map, with the tracks going on off the paper
   after_over() { this.to(6); this.put(this.sess.me, P(610, 150, 6, PI)); this.roam(); this.big({ x: 916, z: -150 }); }
   // ---- things that happen
   boxAt(p) { return BOX.reduce((a, b) => Math.abs(b.x - p.x) < Math.abs(a.x - p.x) ? b : a); }
-  perch(B) { this.put(this.sess.me, { x: B.x, y: 6 + TOP - 5.6, z: B.z, yaw: -H }); }
+  onto(B) { this.put(this.sess.me, { x: B.x, y: 6 + TOP - 5.6, z: B.z, yaw: -H }); }
   // somebody is about: whoever moves in front of their eyes is found
   guard(dt) {
     const b = this.post, S = this.sess, me = S.me, p = me.v.mid, v = Math.abs(me.c.speed), d = b.dist(); if (!b.on) { if (!this.flag('post') && (this.k === 3 || this.k === 4) && p.z < -118 && p.z > -196 && p.x < -120 && p.x > -470 && me.v.f.x < .1 && !this.gnomes.close) { b.start(p.x + 190, -660); this.scene(ACT.post(this), 'post'); return true; } return false; }
