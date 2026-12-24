@@ -1,6 +1,6 @@
 # Wind-Up Wacing
 
-A multiplayer toy car racing game for the browser, on laptop and phone, for up to eight players over the internet. In the game itself it is still called Small Hours, until the new name goes in.
+A multiplayer toy car racing game for the browser, on laptop and phone, for up to eight players over the internet.
 
 Play: https://usgz5ray.hostthis.dev
 
