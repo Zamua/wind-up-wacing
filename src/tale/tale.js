@@ -88,7 +88,7 @@ export class Tale extends Stage {
     for (const q of this.D.spots ? this.D.spots(this) : []) if (q.toot && flat(p, q) < (q.r || 9) + 3) q.toot(this, q);
   }
   later(s, f) { const g = this.gen; (this.due = this.due || []).push([this.sess.t + s, () => g === this.gen && f()]); }
-  pause() { if (this.paused || this.busy && !this.show || this.ui.cur) return; this.paused = true; hush(); song.stop(); if (this.show) this.show.tick(0, true); this.ui.pause({ online: false, set: { free: true } }); $('#thumbs').classList.remove('on'); }
+  pause() { if (this.paused || this.busy && !this.show || this.ui.cur) return; this.paused = true; hush(); song.stop(); if (this.show) this.show.tick(0, true); this.ui.pause({ online: false, set: { free: true }, spec: this.show ? { room: 'shelf' } : this.spec }); $('#thumbs').classList.remove('on'); }
   resume() { this.paused = false; this.ui.screen(null); if (this.sess && this.mode !== 'scene') { this.ui.hud(true); if (!this.sess.me.done) $('#thumbs').classList.add('on'); } if (this.sess && this.mode !== 'race') this.song_(); }
   song_() { if (this.D && !this.D.quiet) song.start({ v: 'CLl', speed: 3.3, g: .5, rest: 5 }); }
   hear() { const S = this.sess; if (!song.on || !S) return; const h = this.host, d = h ? S.cam.p.distanceTo(h.head) : 60, k = clamp(1.25 - d / 95, .16, 1), n = h ? S.near(h.head) : { pan: 0 }, w = clamp(this.W / .5, 0, 1); song.set({ g: (this.mode === 'scene' ? .55 : .75) * k, pan: n.pan * clamp(1 - d / 160, .15, .8), speed: this.mode === 'roam' ? lerp(2.1, 3.3, w) : 3.3, bend: this.mode === 'roam' ? -1.2 * (1 - w) : 0 }); }
