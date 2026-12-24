@@ -1,5 +1,5 @@
 // The scenes that every chapter shares. Places are given as seen from the clown's box: [ahead, to its right].
-import { MOOD, V, clamp, lerp, facing } from './stage.js'; import { tsfx } from './sound.js'; import { sfx } from '../audio.js';
+import { MOOD, V, clamp, lerp, facing, rel } from './stage.js'; import { tsfx } from './sound.js'; import { sfx } from '../audio.js';
 const PI = Math.PI;
 const cast = S => ({ me: S.sess.me, lead: S.lead, crew: S.crew, rest: S.crew.filter(o => o !== S.lead), h: S.host, D: S.D, m: S.D.mir || 1, at: (a, s, y = 0) => S.host.spot(a, s * (S.D.mir || 1), y * (S.D.mir || 1)), cam: (e, a, f, o = {}) => { const m = S.D.mir || 1, x = p => p && [p[0], p[1], p[2] * m]; S.cam(S.host.at, x(e), x(a), f, { ...o, e2: x(o.e2), a2: x(o.a2) }); } });
 const lamps = S => { const o = S.sess.me; return [0, 1, 2].slice(0, S.D.full || 3).map(i => () => { o.a.set({ ['p' + i]: 1 }).hit({ bob: .5 }); S.W = i + 1; tsfx('lamp', { k: i, v: .8 }); S.hud.light(i + 1); }); };
@@ -26,7 +26,8 @@ export const SC = {
     *away(S, h) { h.on = null; h.pose('rest', { smile: -.2, lid: .62, bl: .5 }); yield .4; h.a.set({ hy: 1.0, hp: .22 }); h.say('hmpf', { v: .6 }); yield .6; h.a.set({ rx: 1.3, ry: 6.6, rz: 1.5, ra: 1.3 }); h.hands('open'); for (let i = 0; i < 2; i++) { h.a.hit({ rz: 4 }); h.say('pat', { k: .3 }); yield .3; } yield .5; },
     *chin(S, h) { h.pose('chin'); h.say('huh'); yield 1.2; h.a.set({ hy: -.35 }); yield .5; h.a.set({ hy: .35 }); yield .5; },
   },
-  *dare(S) { const { me, lead } = cast(S); S.fadeV = 4; me.eye = lead; lead.eye = me; const b = () => { const p = me.v.mid, q = lead.v.mid, y = facing(p, q); return { x: (p.x + q.x) / 2, y: p.y, z: (p.z + q.z) / 2, yaw: y }; }, l = Math.max(9, me.v.mid.distanceTo(lead.v.mid)); S.cam(b(), [-.1 * l, 1.6, .72 * l + 2.4], [0, .4, 0], 38, { e2: [-.05 * l, 1.4, .62 * l + 2], d: 2 }); S.mood(me, 'firm'); S.mood(lead, 'cross'); yield .35; S.honk(lead, .9); tsfx('rev', S.near(lead.v.mid)); yield .75; yield* S.black(.35); },
+  *dare(S) { const { me, lead, h } = cast(S); S.fadeV = 4; me.eye = lead; lead.eye = me; const b = () => { const p = me.v.mid, q = lead.v.mid, y = facing(p, q); return { x: (p.x + q.x) / 2, y: p.y, z: (p.z + q.z) / 2, yaw: y }; }, l = Math.max(9, me.v.mid.distanceTo(lead.v.mid)), far = k => { const q = rel(b(), 0, 0, 9 * k); return Math.hypot(q.x - h.at.x, q.z - h.at.z); }, m = h && far(-1) > far(1) ? -1 : 1;   // from the side where no clown stands in the picture
+    S.cam(b(), [-.1 * l, 1.6, .72 * l * m + 2.4 * m], [0, .4, 0], 38, { e2: [-.05 * l, 1.4, .62 * l * m + 2 * m], d: 2 }); S.mood(me, 'firm'); S.mood(lead, 'cross'); yield .35; S.honk(lead, .9); tsfx('rev', S.near(lead.v.mid)); yield .75; yield* S.black(.35); },
   // beaten fairly. The hand comes down on your key after all
   *won(S) {
     const { me, lead, rest, h, D, at, cam } = cast(S); S.seats(); S.put(me, at(14.5, -.8, PI)); me.eye = h; S.mood(me, 'happy'); S.mood(lead, 'ashamed'); lead.eye = me; for (const o of rest) { S.mood(o, 'awake'); o.eye = me; } h.up_('fold'); h.on = me; h.live = null; cam([18.6, 1.7, 3.4], [6, 2.4, -.2], 42, { e2: [17.6, 1.9, 3.0], d: 5 }); yield* S.light(.5); yield .6;
@@ -46,7 +47,9 @@ export const SC = {
   // a clown who likes you
   *refill(S) { const { me, h, at, cam, D } = cast(S); yield* S.black(.22); S.put(me, at(5, 1.5)); S.mood(me, 'warm'); me.eye = null; me.a.set({ gx: 0 }); dim(S); h.up_('rest', { fx: 1.6 }); cam([16.2, 2.8, -4.4], [3.6, 3.1, -.4], 38, { e2: [15.4, 2.7, -4.0], d: 4 }); yield* S.light(.25); yield* S.wind(h, me, 4, lamps(S), { per: .44, d: .28 }); S.mood(me, 'happy'); S.hop(me, 1.1); S.honk(me, .6); yield .5; },
   // off, through the door
-  *leave(S) { const { me, D, h } = cast(S), O = D.out(S); me.eye = null; S.mood(me, 'awake'); me.a.set({ gx: 0 }); if (O.put) { yield* S.black(.3); S.put(me, O.b); S.fadeTo = 0; } S.cam(O.b, ...O.cam); S.go(me, O.p, O.v || 13, { through: true }); if (O.wave && h) h.mood('friend'); yield 1.4; tsfx('call', { v: .5 }); yield O.t || 1.4; yield* S.black(.7); yield .2; },
+  *leave(S) { const { me, D, h } = cast(S), O = D.out(S); me.eye = null; S.mood(me, 'awake'); me.a.set({ gx: 0 }); if (O.put) { yield* S.black(.3); S.put(me, O.b); S.fadeTo = 0; } S.cam(O.b, ...O.cam); // a room's walls and floor end in the doorway, the way out doesn't
+    const w = S.sess.w, [a, z] = O.p.slice(-2), l = Math.hypot(z[0] - a[0], z[1] - a[1]); for (const q of w.walls) q.setEnabled(false); for (const q of me.c.cols) q.setCollisionGroups(2 << 16); w.fixed(w.R.ColliderDesc.cuboid(48, 1, 48).setTranslation(z[0], (O.b.y || 0) - 1.02, z[1]), 'wood');
+    S.go(me, [...O.p, [z[0] + (z[0] - a[0]) / l * 34, z[1] + (z[1] - a[1]) / l * 34]], O.v || 13, { through: true }); if (O.wave && h) h.mood('friend'); yield 1.4; tsfx('call', { v: .5 }); yield O.t || 1.4; yield* S.black(.7); yield .2; },
   // what your friend did here, some nights ago: a mint shimmer that drives away from you
   *memory(S, q, path, o = {}) { const { me } = cast(S); tsfx('answer', { v: .7 }); const P = path, a = P[0], y = o.y || 0, g = S.shade('biscuit', { x: a[0], z: a[1], y, yaw: facing({ x: P[0][0], z: P[0][1] }, { x: P[1][0], z: P[1][1] }) }, { fade: .55, shine: .22 }); g.fade = 0; me.eye = () => g.mid.clone(); S.mood(me, 'startled'); yield .5; S.mood(me, 'happy'); if (o.act) yield* o.act(g); yield* g.drive(P, o.d || 2.6, o); g.fd = 0; me.eye = null; S.mood(me, 'lonely'); yield .5; },
   after: {
