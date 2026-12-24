@@ -28,6 +28,7 @@ export const hud = {
 };
 export function loading(sp) { const g = VS[sp.vs.game], L = $('#load'); $('h1', L).textContent = g.name; $('p', L).textContent = g.say; const p = $('.pic', L); p.style.backgroundImage = `url(${img('room_' + g.room)})`; p.style.opacity = 1; }
 // ---- alone, against the computer drivers
+export const pics = () => ORDER.map(k => 'room_' + VS[k].room);   // one for each game, for the lobby
 export function menu(app) {
   const ui = app.ui, go = game => app.start({ mode: 'party', game, rooms: [], need: NEED, skill: save.skill ?? 1, cars: 8 }).start();
   ui.screen('vsm', `<div class="col g16" style="width:min(1000px,100%)"><div class="row g16"><button class="btn sm back" id="bk">Back</button><h2 style="font-size:36px">Party games</h2><span class="sp"></span><span class="dark row g10"><span class="small">Drivers</span>${ui.seg('sk', [[0, 'Drowsy'], [1, 'Awake'], [2, 'Wide awake']], save.skill ?? 1)}</span></div><div class="vs-pick">${ORDER.map((k, i) => `<button data-g="${k}" style="--a:${[-1, .7, -.5][i]}deg"><img src="${img('room_' + VS[k].room)}" alt=""><h3>${VS[k].name}</h3><p>${VS[k].say}</p></button>`).join('')}</div><div class="row g16"><button class="btn red" id="all" style="--a:-.6deg">All three, in turn</button><span class="small" style="font-size:16px">Win a round and one of your candles is lit. Three candles win the party.</span></div></div>`, 'dim mid');
