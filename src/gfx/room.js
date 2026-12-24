@@ -1,5 +1,5 @@
 // Turns the packed room into meshes, and looks up the baked light for anything that moves.
-import * as T from 'three'; import { Movers } from './movers.js'; import './farmovers.js';
+import * as T from 'three'; import { Movers } from './movers.js'; import './farmovers.js'; import './night.js';
 const SKYFN = `vec3 skyAt(vec3 p){ vec3 d=normalize(p-vec3(-40.,40.,0.)); float h=clamp((p.y-30.)/70.,0.,1.); vec3 c=mix(vec3(.11,.17,.32),vec3(.035,.06,.15),h); vec2 g=floor(p.zy*3.2+p.xx*3.2); float s=hash(g); c+=step(.988,s)*vec3(.5,.6,.8)*(.6+.4*sin(uT*2.+s*900.)); vec2 m=vec2(p.z+p.x*0.+4.,p.y-78.); float r=length(m); c+=vec3(.9,.92,.85)*smoothstep(5.2,4.8,r)*1.6+vec3(.10,.13,.2)*exp(-r*.09); float roof=step(p.y-41.,6.*abs(fract(p.z/22.+p.x/22.)-.5)+3.*hash(floor(vec2(p.z/22.+p.x/22.,1.)))); c=mix(c,vec3(.012,.016,.03),roof);
  for(int i=0;i<3;i++){ float k=float(i); vec2 q=vec2(p.z+p.x,p.y)*(.35+.18*k); q.y+=uT*(1.1+.3*k); q.x+=sin(uT*.4+k*2.+floor(q.y)*1.7)*.4; vec2 id=floor(q); vec2 f=fract(q)-.5-(vec2(hash(id+k),hash(id+k+7.))-.5)*.6; c+=vec3(.55,.62,.75)*smoothstep(.07,.02,length(f))*step(.45,hash(id+k*3.)); } return c*1.5; }\n`;
 const YARDSKY = `float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y); } float fb(vec2 p){ return vn(p)*.5+vn(p*2.03+7.)*.25+vn(p*4.1+3.)*.125+vn(p*8.3)*.0625; }
@@ -9,7 +9,7 @@ vec3 skyAt(vec3 p){ vec3 d=normalize(p-uEye); float az=atan(d.z,d.x), el=asin(cl
  float h=.30+.17*vn(vec2(az*2.4,1.))+.05*vn(vec2(az*17.,4.))+.035*vn(vec2(az*61.,9.))+.02*vn(vec2(az*170.,2.)); c=mix(c,vec3(.010,.016,.022),smoothstep(h+.004,h-.004,el)); return c*1.25; }\n`;
 export class RoomView {
   constructor(core, J, buf, tex, mats) {
-    this.core = core; this.J = J; const g = this.g = new T.Group(), U = core.U, b = J.bounds; this.mine = []; this.geos = []; core.scene.add(g); core.lm = { r: J.lmr, p: J.lmp };
+    this.core = core; this.J = J; const g = this.g = new T.Group(), U = core.U, b = J.bounds; this.mine = []; this.geos = []; core.scene.add(g); core.lm = { r: J.lmr, p: J.lmp }; core.cam.far = Math.max(420, Math.hypot(b[1] - b[0], b[3] - b[2]) + 12);
     U.uB0.value.set(b[0], (J.meta.base || 0) - 1, -b[3]); U.uB1.value.set(b[1], b[4], -b[2]); U.uPano.value.fromArray(J.pano); U.tEnv.value = tex.env; U.uEnvK.value = 1; const M = J.meta; if (M.fire) { U.uFire.value.fromArray(M.fire); } this.fire = !!M.fire; U.uMoon.value.fromArray(M.moonDir || [-.3, -1, 0]).normalize();
     const at = (A, o, n) => new A(buf, o, n);
     for (const m of J.meshes) {

@@ -76,18 +76,18 @@ class Room:
     def prop(s,kind,x,y,z=0,rz=0,**k): s.props.append(dict(k=kind,p=[round(x,2),round(z,2),round(-y,2)],r=round(rz,3),**k))
     # ------------------------------------------------ the course
     def course(s,runs,step=1.0):
-        """runs: lists of (x,y,z,width,style,bank°); a run can end with ('loop',R,side) which rolls over and goes on `side` units to the right."""
+        """runs: lists of (x,y,z,width,style,bank°); a run can end with ('loop',R,side) which rolls over and goes on `side` units to the right, or with ('path',f): f(x,y,z) gives samples (x,y,z,width,style,up) about a unit apart, for ways no plan view can draw."""
         S=[]
         for ri,run in enumerate(runs):
             loop=None
-            if run[-1][0]=='loop': loop=run[-1]; run=run[:-1]
+            if run[-1][0] in('loop','path'): loop=run[-1]; run=run[:-1]
             elif len(runs)>1: run=run+[runs[(ri+1)%len(runs)][0]]     # no loop between: the road curves on into the next stretch
             pts=[tuple(p)+(0,)*(6-len(p)) for p in run]; P=np.array([[p[0],p[1]] for p in pts],float); closed=len(runs)==1
             if closed: G=np.r_[P[-3:],P,P[:3]]; off=3
             else:
                 nxt=runs[(ri+1)%len(runs)]; prv=runs[ri-1]
                 def cont(a,b): d=b-a; return b+d/np.linalg.norm(d)*20
-                g0=np.array(prv[-1][:2],float) if prv[-1][0]!='loop' else cont(P[1],P[0]); g1=np.array(nxt[1][:2],float) if not loop else cont(P[-2],P[-1]); G=np.r_[[g0],P,[g1]]; off=1
+                g0=np.array(prv[-1][:2],float) if prv[-1][0] not in('loop','path') else cont(P[1],P[0]); g1=np.array(nxt[1][:2],float) if not loop else cont(P[-2],P[-1]); G=np.r_[[g0],P,[g1]]; off=1
             # centripetal Catmull-Rom, sampled finely
             Q=[]; W=[]; n=len(P); ns=n if closed else n-1
             for i in range(ns):
@@ -99,7 +99,8 @@ class Room:
             W=np.array(W); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(Q,axis=0),axis=1))]; m=max(2,int(round(L[-1]/step))); u=np.linspace(0,L[-1],m+1); xy=np.stack([np.interp(u,L,Q[:,k]) for k in(0,1)],1); w=np.interp(u,L,W); lk=np.interp(np.arange(n+(1 if closed else 0)),W,L)
             col=lambda k:np.array([p[k] for p in pts]+([pts[0][k]] if closed else []),float); z=pchip(lk,col(2),u); wd=pchip(lk,col(3),u); bk=pchip(lk,col(5),u)
             for i in range(m if (closed or not loop) else m+1): S.append([xy[i,0],xy[i,1],z[i],wd[i],pts[min(n-1,int(w[i]+1e-6))][4],bk[i],ri,None])
-            if loop:
+            if loop and loop[0]=='path': a0=S.pop(); S+=[[*q[:5],0,ri,tuple(q[5])] for q in loop[1](*a0[:3])]
+            elif loop:
                 _,R,side=loop; f=xy[-1]-xy[-2]; f/=np.linalg.norm(f); rt=np.array([f[1],-f[0]]); k=int(2*math.pi*R/step*1.02); a0=S.pop()
                 for i in range(k):
                     a=2*math.pi*i/k; e=side*sstep(0.05,.95,i/k); c=xy[-1]+f*(R*math.sin(a))+rt*e; S.append([c[0],c[1],z[-1]+R*(1-math.cos(a)),wd[-1],'loop',0,ri,(-f[0]*math.sin(a),-f[1]*math.sin(a),math.cos(a))])

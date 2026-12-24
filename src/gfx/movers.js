@@ -14,7 +14,7 @@ const GFS = `varying vec3 vP, vI; varying float vt, vk, vClip; uniform vec3 cA, 
 void main(){ if(vClip<0.) discard; vec3 v=normalize(uEye-vP), n=normalize(vec3(0.,.55,0.)+v*.8); vec3 a=mix(cA,cB,smoothstep(0.,1.,vt)); a=mix(a,cC,smoothstep(.72,1.,vk)*vt); a*=.72+.5*fract(vk*7.3); vec3 dl,sl; lamps(vP,n,v,.45,-1,dl,sl); float cs=carShade(vP,vec3(0.,1.,0.),-1,.5); vec3 rim=vec3(.55,.68,1.)*pow(max(dot(normalize(uMoon),v)*-1.,0.),3.)*0.; gl_FragColor=vec4(a*(vI*mix(.22,1.35,vt)*cs+dl*mix(.35,1.,vt)+rim)+sl*.10*vt+a*vI*.0,1.); }`;
 export class Movers {
   constructor(core, rv, J, buf, tex, world, kit) {
-    Object.assign(this, { core, rv, J, w: world, kit }); this.plain = []; const M = J.meta; this.g = new T.Group(); core.scene.add(this.g); this.f = []; this.mats = []; this.geos = [];
+    Object.assign(this, { core, rv, J, buf, tex, w: world, kit }); this.plain = []; const M = J.meta; this.g = new T.Group(); core.scene.add(this.g); this.f = []; this.mats = []; this.geos = [];
     if (M.lawn) this.lawn(M.lawn, buf, tex); if (M.sprinkler) this.water(M.sprinkler); if (M.swing) this.swing(M.swing); const K = world && world.mach; if (K && this[M.mach.k]) this[M.mach.k](K); if (M.balls) this.balls(M.balls); if (M.hallwin) this.window(M.hallwin);
   }
   mesh(parts, p, pos) { const G = vgeo(parts), m = dyn(this.core), o = new T.Mesh(G, m); this.geos.push(G); this.mats.push(m); (p || this.g).add(o); o.lit = (q, hall = 0) => this.rv.light(q, hall, m.uniforms.uAmb.value); return o; }

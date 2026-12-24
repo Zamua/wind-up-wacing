@@ -1,0 +1,47 @@
+// The moving parts of the laundromat and the movie theater. Like those in machines.js they follow the race clock, so that every player sees the same drum at the same angle.
+import { V, add, sub, mul, dot, len, norm, clamp, sat, lerp } from './math.js'; import { Machine, KINDS, hash, knock } from './machines.js';
+const mod = (a, n) => ((a % n) + n) % n, ss = (a, b, x) => { const k = sat((x - a) / (b - a)); return k * k * (3 - 2 * k); };
+// a dryer turns one way for a while, slows down and turns the other way. Its angle and its speed at t
+export const TURN = { T: 8, r: 1.3, w: .62 };
+export function turn(t, o = 0) { const { T, r, w } = TURN, u = mod(t + o, 2 * T), a = u < T, q = a ? u : u - T, A = w * (q < r ? q * q / 2 / r : q < T - r ? q - r / 2 : T - r - (T - q) ** 2 / 2 / r), full = w * (T - r); return [a ? A : full - A, (a ? 1 : -1) * w * clamp(Math.min(q, T - q) / r, 0, 1)]; }
+// ---- foam that a car ploughs through: a field of heights. Whoever comes first makes the way, those behind drive in it, and it slowly closes again
+export class Foam {
+  constructor(o) {
+    this.o = o; const c = this.c = 1.25, nx = this.nx = Math.ceil((o.x[1] - o.x[0]) / c) + 1, nz = this.nz = Math.ceil((o.z[1] - o.z[0]) / c) + 1, b = this.base = new Float32Array(nx * nz); this.k = 0;
+    const n2 = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, s = q => q * q * (3 - 2 * q), g = (a, d) => hash(i + a + 40, j + d + 90); return lerp(lerp(g(0, 0), g(1, 0), s(u)), lerp(g(0, 1), g(1, 1), s(u)), s(v)); };
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = o.x[0] + i * c, z = o.z[0] + j * c, w = 9 * n2(x / 13, z / 13) + 3 * n2(x / 5, z / 5), e = Math.min(x - o.x[0], o.x[1] - x, o.z[1] - z) - w, near = Math.exp(-((x - o.src[0]) ** 2 + (z - o.src[1]) ** 2) / 260), lump = .62 + .75 * n2(x / 7 + 3, z / 7) + .22 * n2(x / 2.6, z / 2.6); b[j * nx + i] = Math.max(0, ss(0, 9, e) * o.h * lump + near * o.top * ss(0, 6, e + 8)); }
+    this.h = Float32Array.from(b);
+  }
+  at(x, z) { const o = this.o, u = (x - o.x[0]) / this.c, v = (z - o.z[0]) / this.c, i = Math.floor(u), j = Math.floor(v), n = this.nx; if (i < 0 || j < 0 || i >= n - 1 || j >= this.nz - 1) return 0; const a = u - i, b = v - j, h = this.h, k = j * n + i; return lerp(lerp(h[k], h[k + 1], a), lerp(h[k + n], h[k + n + 1], a), b); }
+  clear(x, z, k = 0) { const i = Math.round((x - this.o.x[0]) / this.c), j = Math.round((z - this.o.z[0]) / this.c); if (i >= 0 && j >= 0 && i < this.nx && j < this.nz) { const q = j * this.nx + i; this.h[q] = Math.min(this.h[q], this.base[q] * k); } }
+  tick(dt) {   // it wells up again and its walls sag
+    if (++this.k % 8) return; const d = dt * 8, { nx, nz, h, base } = this, up = this.o.h / 13 * d; for (let j = 1; j < nz - 1; j++) for (let i = 1; i < nx - 1; i++) { const k = j * nx + i, a = (h[k - 1] + h[k + 1] + h[k - nx] + h[k + nx]) / 4 - h[k]; h[k] = Math.min(base[k], h[k] + up + Math.max(0, a) * .55 * d); }
+  }
+}
+const WAY = [[-3.7, .80], [-2.6, .42], [-1.4, 0], [-.4, 0], [.4, 0], [1.4, 0], [2.6, .42], [3.7, .80]];   // how much foam is left beside a car, from one side to the other
+class Laundry extends Machine {
+  constructor(w, M) { super(w, M); this.foam = new Foam(M.foam); this.fresh = new Map(); }
+  drum(c) { const p = c.p; for (const D of this.M.drums) { if (p.z < D.z[0] - 1 || p.z > D.z[1] + 1) continue; const x = p.x - D.x, y = p.y - D.y, q = Math.hypot(x, y); if (q < D.r + 1 && q > D.r - 3.2) return [D, x / q, y / q]; } return null; }
+  // The way in turns from straight ahead to round and round within two car lengths of the back wall. The drum takes a car along a little, so that nobody has to steer upside down
+  guide(c, dt) {
+    const T = this.w.track, i = c.idx; if (!(i >= 0) || T.St[i] !== 'loop' || c.ground < 2 || c.speed < 8 || !c.f) return; const w = T.W[i]; if (Math.abs(c.lat) > w / 2 + 8) return; const j = (i + 3) % T.n, U = T.U[i], R = T.R[i], T1 = T.T[j]; if (dot(c.f, T.T[i]) < .2) return;
+    const lv = dot(c.v, R), bend = dot(sub(T.T[(i + 5) % T.n], T.T[i]), R) / 5 * c.speed, e = Math.asin(clamp(dot(c.f, R) - dot(T1, R) + c.lat * .045, -1, 1)), a = c.body.angvel(), wu = dot(a, U), want = e * 6 - bend, k = Math.min(1, dt * 9) * .8; c.body.setAngvel(add(a, U, (want - wu) * k), true); const slow = 21 - dot(c.v, T.T[i]); if (slow > 0 && c.input.gas > .3) c.push(mul(T.T[i], Math.min(slow, 10) * 3.2 * dt)); c.push(mul(R, (bend * c.speed * .55 + clamp(-c.lat * 7 - lv * 3, -60, 60)) * dt));
+  }
+  tick(dt, t) {
+    const F = this.foam; this.bt = t;
+    for (const c of this.w.cars) {
+      if (!c.p) continue; const near = c.p.y < 3 && c.p.x > F.o.x[0] - 4 && c.p.x < F.o.x[1] + 4 && c.p.z > F.o.z[0] - 4 && c.p.z < F.o.z[1] + 4;
+      if (near) { if (!c.remote && !c.ride) { let h = 0; for (const s of [-.8, 0, .8]) { const q = add(add(c.p, c.f, c.half + 1.2), c.r, s); h += F.at(q.x, q.z) / 3; } const v = c.speed; if (h > .8 && !(c.foam > .3) && v > 12 && !(t < c.foamT)) { this.say('splash', c.p, .35); c.foamT = t + 1.2; } c.foam = h; if (h > .3 && v > 3) c.push(mul(c.f, -Math.min(1, h / 3.2) * 8.5 * sat(v / 22) * dt)); c.slick = Math.max(c.slick || 0, .12); c.slip = .66; } for (let a = -c.half - .2; a <= c.half + .5; a += .8) for (const s of WAY) { const q = add(add(c.p, c.f, a), c.r, s[0]); F.clear(q.x, q.z, s[1]); } } else c.foam = 0;
+    }
+    F.tick(dt);
+    this.cars(c => {   // inside a drum the ground goes round
+      this.guide(c, dt); const d = this.drum(c); if (!d) { c.belt = null; c.rib = undefined; return; } const [D, x, y] = d, [a, w] = turn(t, D.o); c.belt = V(-y * w * D.r, x * w * D.r, 0);
+      const f = mod(Math.atan2(x, -y) - a, 2.0944); if (c.rib !== undefined && Math.abs(f - c.rib) > 1.2 && c.ground >= 2) { c.push(V(-x * 1.3, -y * 1.3, 0)); this.say('thud', c.p, .22); } c.rib = f;
+    });
+    this.M.drums.forEach((D, k) => this.once('d' + k, Math.floor((t + D.o) / TURN.T), () => this.say('clunk', V(D.x, D.y, D.z[0]), .5)));
+    this.once('f', Math.floor(t / .73), () => { const L = this.M.tumble; if (L && L.length) { const q = L[Math.floor(hash(Math.floor(t / .73), 4) * L.length)]; this.say('thud', V(q[0], q[1], q[2]), .16); } });
+  }
+  hums(e) { let b = null, bd = 1e9, g = 0; for (const D of this.M.drums) { const d = Math.hypot(D.x - e.x, D.y - e.y, D.z[0] + 10 - e.z); if (d < bd) { bd = d; b = V(D.x, D.y, D.z[0] + 10); g = Math.abs(turn(this.bt || 0, D.o)[1]) / TURN.w; } } const o = this.foam.o; return [['roll', b, .55 * g, .5 + .25 * g], ['water', V(o.src[0], 3, o.src[1]), .45, 1.5]]; }
+  busy(p) { return this.M.drums.some(D => Math.abs(p.x - D.x) < 20 && p.z > D.z[0] - 46); }   // no toys on the way into a dryer
+}
+KINDS.laundry = Laundry;
