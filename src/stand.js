@@ -31,8 +31,11 @@ export class Stand {
   stick([x, y, z], dt) { const q = v => Math.abs(v) < .14 ? 0 : v; x = q(x); y = q(y); if (x || y) { this.turn_ = this.idle = 0; this.to.yaw += x * dt * 2.8; this.to.pit = clamp(this.to.pit + y * dt * 2.2, UNDER, OVER); } else if (Math.abs(this.to.pit) < .2) this.to.pit = 0; if (Math.abs(z) > .05) this.near(Math.exp(z * dt * 1.6), (this.mid()[0] + 1) / 2 * view.w, (1 - this.mid()[1]) / 2 * view.h); }
   // a poke: the key winds it up, a wheel spins, anywhere else it hoots
   tap(px, py) {
-    this.idle = 0; const v = this.v, R = new T.Raycaster(); R.setFromCamera(new T.Vector2(px / view.w * 2 - 1, 1 - py / view.h * 2), v.core.cam); const W = v.wheels.map(w => w.m), hit = R.intersectObjects([v.body, ...W], false)[0], key = v.key.localToWorld(new T.Vector3(0, .42, 0)), on = R.ray.distanceToPoint(key) < .5 && (!hit || hit.distance > R.ray.origin.distanceTo(key) - .45);
-    if (on) { this.wind = Math.min(3, this.wind + 1); this.tick_ = 0; this.buzz = 0; this.bv -= .5; return 'key'; } if (!hit) return ''; const i = W.indexOf(hit.object); if (i >= 0) { this.wv[i] = 26; this.lv += v.d.hubs[i][2] > 0 ? 1 : -1; sfx('crank', { v: .5 }); return 'wheel'; }
+    this.idle = 0; const v = this.v, R = new T.Raycaster(), o = R.ray.origin; R.setFromCamera(new T.Vector2(px / view.w * 2 - 1, 1 - py / view.h * 2), v.core.cam); const hit = R.intersectObject(v.body, false)[0], far = hit ? hit.distance : 1e9, key = v.key.localToWorld(new T.Vector3(0, .42, 0));
+    if (R.ray.distanceToPoint(key) < .5 && o.distanceTo(key) - .45 < far) { this.wind = Math.min(3, this.wind + 1); this.tick_ = 0; this.buzz = 0; this.bv -= .5; return 'key'; }
+    // a wheel counts as a full disc, for one can see through between the spokes
+    let i = -1, l = far + .12; v.wheels.forEach((w, k) => { const c = w.getWorldPosition(new T.Vector3()), t = c.clone().sub(o).dot(v.r) / R.ray.direction.dot(v.r); if (t > 0 && t < l && R.ray.at(t, new T.Vector3()).distanceTo(c) < v.d.wr + .03) { l = t; i = k; } });
+    if (i >= 0) { this.wv[i] = 26; this.lv += v.wheels[i].dir; sfx('crank', { v: .5 }); return 'wheel'; } if (!hit) return '';
     this.hoot(hit.point.clone().sub(this.c).dot(v.r) > 0 ? 1 : -1); return 'car';
   }
   hoot(s = 1) { this.bv -= 2.4; this.lv += s * 1.6; this.wink = .5; if (this.own === false) sfx('tin', { k: .35, v: .5 }); else sfx('horn', { v: .6, k: TONE[this.k] || 1 }); }
