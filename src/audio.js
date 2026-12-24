@@ -12,6 +12,7 @@ document.addEventListener('visibilitychange', () => { if (!C) return; document.h
 function nz(t, dur, f, q, v, type = 'bandpass', dst, f2) { const s = C.createBufferSource(); s.buffer = noise; s.loop = true; const b = C.createBiquadFilter(); b.type = type; b.frequency.setValueAtTime(f, t); if (f2) b.frequency.exponentialRampToValueAtTime(f2, t + dur); b.Q.value = q; const g = C.createGain(); env(g, t, .002, dur, v); s.connect(b).connect(g).connect(dst); s.start(t, R()); s.stop(t + dur + .05); }
 function tone(t, f, dur, v, type = 'sine', dst, f2, a = .002) { const o = C.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur); const g = C.createGain(); env(g, t, a, dur, v); o.connect(g).connect(dst); o.start(t); o.stop(t + a + dur + .05); return o; }
 const bus = (pan = 0, v = 1, wet = .25) => { const g = C.createGain(); g.gain.value = v; const p = C.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p).connect(fxb); const w = C.createGain(); w.gain.value = wet; p.connect(w).connect(rev); return g; };
+export const tools = () => C && C.state === 'running' ? { C, bus, tone, nz, noise, fxb, rev } : null;   // for the sounds of the presents, in giftsound.js
 export function sfx(n, o = {}) {
   if (!C || C.state !== 'running') return; const t = C.currentTime + .005, v = o.v ?? 1; if (v < .02) return; const b = bus(o.pan || 0, v, o.wet ?? .25), k = o.k || 1;
   switch (n) {

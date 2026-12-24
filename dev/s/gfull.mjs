@@ -1,0 +1,12 @@
+// a whole evening alone, as a person has it: race one, back to the menu, race two in another room, every drawing counted. Computer hands on the wheel, presents used with the real button. RA, RB: the rooms
+export default async ({ open, log }) => {
+  const RA = process.env.RA || 'living', RB = process.env.RB || 'bathroom', p = await open('Robin', { races: 2, seen: { start: 1, gas: 1, self: 1 } }); await p.scr('home'); await p.evaluate(() => { __sh.freeze(true); window.C = { max: 0, tris: 0, says: {} }; });
+  for (const [n, room] of [['1', RA], ['2', RB]]) {
+    await p.evaluate(r => __sh.app.single(r), room); await p.till(() => { const M = __sh.app.match, S = __sh.sess; if (S && M && M.sess) __sh.step(.001); return M && M.sess && M.phase !== 'load'; });
+    await p.evaluate(() => { const S = __sh.sess, say = S.say.bind(S); S.say = (k, d) => { if (k === 'gift') C.says[d.k] = (C.says[d.k] || 0) + 1; say(k, d); }; window.D = S.draw.bind(S); S.draw = () => { }; __sh.step(1 / 30, 1); });
+    let k = 0; for (let i = 0; i < 90; i++) {
+      const r = await p.evaluate(() => { const S = __sh.sess, M = __sh.app.match; if (!S || M.phase !== 'race') return null; const m = S.me; if (S.phase === 'race' && m && !m.bot) { m.bot = new __sh.Bot(m.c, S.w, 1.0, 3); m.auto = true; } for (let j = 0; j < 45; j++) { __sh.step(1 / 30, 1); if (m && m.c.gift && S.gifts.ready(m.c) && Math.random() < .03) __sh.input.press.add('use'); } S.draw = D; __sh.step(1 / 30, 1); S.draw = () => { }; const q = __sh.core; C.max = Math.max(C.max, q.calls); C.tris = Math.max(C.tris, q.tris); return { t: +S.clock.toFixed(1), pos: m.pos, lap: m.lap, gift: m.c.gift && m.c.gift.k, calls: q.calls, tris: q.tris, done: m.done, geo: q.gl ? q.gl.info.memory.geometries : 0, tex: q.gl ? q.gl.info.memory.textures : 0 }; });
+      if (!r) break; if (i % 12 === 0) log('race', n, room, JSON.stringify(r)); if (i === 8 || i === 20) await p.shot('full' + n + '_' + k++);
+    } log('end of race', n, await p.evaluate(() => JSON.stringify({ ...C, phase: __sh.app.match.phase, sub: document.querySelector('#scr h2') && document.querySelector('#scr h2').textContent }))); await p.shot('full' + n + '_end'); await p.evaluate(() => __sh.app.leave()); await p.scr('home'); await p.evaluate(() => __sh.step(1 / 30, 2)); log('home again', await p.evaluate(() => { const q = __sh.core; return JSON.stringify({ scene: q.scene.children.length, geo: q.gl ? q.gl.info.memory.geometries : 0, tex: q.gl ? q.gl.info.memory.textures : 0 }); }));
+  }
+};
