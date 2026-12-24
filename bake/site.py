@@ -9,7 +9,7 @@ X0,X1,Y0,Y1=-1100,1100,-675,675; KH=6.; BED=-53.; WATER=-52.3
 s=Room('site',(X0,X1,Y0,Y1,420)); r=s.rng; A=s.ART; MOON=Vector((-.60,.62,.46)).normalized(); s.meta.update(base=BED-1,zs=[-49,-22,1.4,8,16,36,84,150,226],baseSurf='tile',probes=(104,62),far=3700)
 hour(s,MOON,'#141f42','#2c3c6a','#50689f',.66,.8,3); moon(s,0,tuple(-MOON),5.6,(.50,.68,1.))
 # ---- materials: those of the other places where there is one
-M('asphalt','tarmac','#c9ccd4',.55,0,60,'#4b4e54',surf='tile'); M('slabs','slabs','#e6e2da',.6,0,74,'#a29c90',surf='tile'); M('kerb','concrete','#e6dfd0',.8,0,60,'#a8a295'); M('earth','stone','#d2a279',1,0,46,'#7d5e44',surf='rug'); M('sandp','concrete','#ffdfa4',1,0,14,'#c3a875',surf='rug'); M('gravel','soil','#f4efe2',1,0,16,'#7d776c',surf='rug'); M('lawn','lawn','#cfe29a',1,0,46,'#5c7a30',surf='grass'); M('wetroad','tarmac','#6c7078',.12,0,60,'#2c2e32'); M('puddle','plain','#4a5a70',.03,0,16,'#28323e')
+M('asphalt','tarmac','#c9ccd4',.55,0,60,'#4b4e54',surf='tile'); M('slabs','slabs','#e6e2da',.6,0,74,'#a29c90',surf='tile'); M('kerb','concrete','#e6dfd0',.8,0,60,'#a8a295'); M('earth','stone','#d2a279',1,0,46,'#7d5e44',surf='rug'); M('sandp','plaster','#d9b679',1,0,20,'#cfae75',surf='rug'); M('gravel','soil','#f4efe2',1,0,16,'#7d776c',surf='rug'); M('lawn','lawn','#cfe29a',1,0,46,'#5c7a30',surf='grass'); M('wetroad','tarmac','#6c7078',.12,0,60,'#2c2e32'); M('puddle','plain','#4a5a70',.03,0,16,'#28323e')
 M('block','concrete','#d9d2c4',.85,0,34,'#a39c90'); M('bkN','brick','#e0a08a',.9,0,30,'#8a4a34'); M('bkM','brick','#c99a86',.95,0,30,'#74483a'); M('mortar','concrete','#cfc8ba',.95,0,20,'#a8a094'); M('fresh','concrete','#9aa0a0',.16,0,60,'#6d7272',surf='cloth'); M('plank','wood','#d9b483',.75,0,34,'#a98a5c',surf='wood'); M('plankd','wood','#a88660',.8,0,34,'#80664a',surf='wood'); M('board','wood','#b98d5c',.85,0,40,'#8a6a46'); M('galv','plain','#a9b1b6',.4,.7,16); M('rust','paint','#8a4a2a',.85,.2,20)
 M('net','plastic','#ee6418',.5,0,30); M('digger','paint','#e8a92a',.35,0,30,'#c98f24'); M('cone','plastic','#ee6418',.4,0,30); M('hydr','plastic','#c4281e',.22,0,30); M('chutey','plastic','#e8b22e',.22,0,40,'#d9a42a',surf='plastic'); M('blueb','plastic','#2f6fae',.3,0,30); M('tarp','fabric','#3d6fa8',.6,0,18); M('hut','paint','#4a7a86',.5,0,34); M('hutw','paint','#e6e0cf',.5,0,34); M('trim','paint','#f6f1e4',.5,0,40); M('barkt','wood','#8a6d54',1,0,16,'#6d543e',ns=2.2); M('hedg','paint','#46622c',1,0,14,'#3c5a28'); M('hedg2','paint','#6b8a3a',.7,0,14)
 M('ly0','paint','#e8b030',.62,0,14); M('ly1','paint','#d98f26',.62,0,14); M('lg0','paint','#7f9f3a',.62,0,14); M('lg1','paint','#5f8a30',.62,0,14); M('aut0','paint','#d2561a',.62,0,14); M('aut1','paint','#e39230',.62,0,14); M('aut2','paint','#a8341c',.62,0,14); M('stones','stone','#cfc9bd',.85,0,20,'#8c867c'); M('stonew','stone','#8f8d88',.35,0,20,'#5c5a56'); M('foam_','plain','#cfe0e8',.4,0,16); M('reed','paint','#8a8a48',.8,0,14)
@@ -21,17 +21,17 @@ ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 XC=lambda y:-50+22*np.sin(np.asarray(y,float)*.008+1)            # the middle of the creek
 HEAPS=((-905,-255,120,58),(-985,-150,84,30),(-625,-215,74,19))    # earth, earth, and the sand under the chute: x, y, radius, height
 PY=-200.                                                          # the drain pipe
-def yard(x,y):
+def yard(x,y,heaps=HEAPS):
     x,y=np.asarray(x,float),np.asarray(y,float); e=ss(0,40,np.minimum(np.minimum(x+1056,405-y),y+345)); z=KH+e*(1.5*np.sin(x*.031+1)*np.cos(y*.027)+.8*np.sin(x*.083+y*.061)+.5*np.sin(y*.11-x*.05))
-    for hx,hy,hr,hh in HEAPS: d=np.hypot(x-hx,y-hy)/hr; z=z+hh*ss(1,.12,d)*(1+.05*np.sin(x*.19)*np.sin(y*.23))
+    for hx,hy,hr,hh in heaps: d=np.hypot(x-hx,y-hy)/hr; z=z+hh*ss(1,.12,d)*(1+.05*np.sin(x*.19)*np.sin(y*.23))
     flat_=np.zeros_like(z)
     for a,b,c,d in((-575,-245,28,345),(-1010,-790,318,405),(-565,-395,-115,5),(-770,-630,330,405)): flat_=np.maximum(flat_,ss(26,0,np.maximum(np.maximum(a-x,x-b),np.maximum(c-y,y-d))))      # level under the house, the hut, the new concrete and before the gate
     return z+(KH-z)*flat_
-def gz(x,y):
+def gz(x,y,heaps=HEAPS):
     x,y=np.asarray(x,float),np.asarray(y,float); c=XC(y); bed=BED+.35*np.sin(x*.21+y*.1)*np.sin(y*.17); wy=ss(-345,-285,y)*ss(-55,-115,y); foot=c-62; steep=ss(foot-40,foot,x); gentle=ss(-385,foot+18,x)**1.0; k=steep*(1-wy)+gentle*wy; k=np.where(x>c,1,k)
-    fe=c+62+(52-(c+62))*ss(-330,-285,y)*ss(-70,-115,y); e=ss(fe,fe+34,x); top=np.where(x<c,yard(x,y),KH); return np.where(x>c,BED+(KH-BED)*e+(bed-BED)*(1-e),top+(bed-top)*k)
+    fe=c+62+(52-(c+62))*ss(-330,-285,y)*ss(-70,-115,y); e=ss(fe,fe+34,x); top=np.where(x<c,yard(x,y,heaps),KH); return np.where(x>c,BED+(KH-BED)*e+(bed-BED)*(1-e),top+(bed-top)*k)
 def patch(X,Y,m,col,cut=None): return s.sheet(X,Y,gz(X,Y),m,col,'floor',0,cut)
-xs,ys=np.linspace(-1060,-380,69),np.linspace(-345,405,76); patch(*np.meshgrid(xs,ys,indexing='ij'),'earth','rug',cut=lambda x,y:math.hypot(x-HEAPS[2][0],y-HEAPS[2][1])<HEAPS[2][2]*.82)   # the sand lies on nothing else
+xs,ys=np.meshgrid(np.linspace(-1060,-380,69),np.linspace(-345,405,76),indexing='ij'); s.sheet(xs,ys,gz(xs,ys,HEAPS[:2]),'earth','rug','floor',0)   # level under the sand
 D_=np.r_[np.linspace(0,1,14)]; yy=np.linspace(Y0,412,78); rows=[]
 for y in yy: c=float(XC(y)); fe=float(c+62+(52-(c+62))*ss(-330,-285,y)*ss(-70,-115,y)); rows.append(np.r_[np.linspace(-380,c-106,15),c-102,c-94,c-86,c-78,c-70,c-62])
 X=np.array(rows).T; Y=np.broadcast_to(yy,X.shape); patch(X,Y,'earth','rug')
@@ -159,7 +159,7 @@ shell_(sec,'chutey','plastic',False); out=[[p+(p-(np.mean(g,0)))/np.linalg.norm(
 for e in(0,-1): s.tube([tuple(g[e]) for g in sec],1.0,'net',res=6)
 for i in range(6,len(sec)-3,9): s.tube([tuple(p) for p in out[i]],1.3,'net',res=6)
 for i in range(9,len(sec)-6,9): p=Q[i]; z=float(gz(p[0],p[1])); [s.tube([(p[0]+e*20,p[1]+f_*14,z),(p[0]-e*4,p[1]-f_*3,p[2]-2)],1.3,'galv',False,None,6) for e,f_ in((1,1),(-1,1),(1,-1),(-1,-1))]
-hx,hy,hr,hh=HEAPS[2]; a,b=np.meshgrid(np.linspace(0,1,14),np.linspace(0,2*np.pi,40),indexing='ij'); s.sheet(hx+hr*1.02*a*np.cos(b),hy+hr*1.02*a*np.sin(b),gz(hx+hr*1.02*a*np.cos(b),hy+hr*1.02*a*np.sin(b))+.5*ss(1,.9,a)-.4*ss(.94,1,a),'sandp','fluff','near')
+hx,hy,hr,hh=HEAPS[2]; a,b=np.meshgrid(np.linspace(0,1,14),np.linspace(0,2*np.pi,40),indexing='ij'); s.sheet(hx+hr*1.02*a*np.cos(b),hy+hr*1.02*a*np.sin(b),gz(hx+hr*1.02*a*np.cos(b),hy+hr*1.02*a*np.sin(b))+.3*ss(1,.9,a)-.5*ss(.95,1,a),'sandp','fluff','near')
 # ---- the new concrete. Your friend came over it when it was soft: src/open/site draws both tracks
 CX0,CX1,CY0,CY1=-560,-400,-110,0; s.box(((CX0+CX1)/2,(CY0+CY1)/2,KH-.6),(CX1-CX0,CY1-CY0,2),'fresh','sticky' if False else 'cloth',.1,lm='floor')
 for y in(CY0-1.4,CY1+1.4): s.box(((CX0+CX1)/2,y,KH-.45),(CX1-CX0+6,2.6,2.0),'plank',None,.2)
