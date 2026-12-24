@@ -6,7 +6,7 @@ vec3 tw(vec3 v){ return v+2.*cross(iQ.xyz,cross(iQ.xyz,v)+iQ.w*v); }
 void main(){ vec3 q=position; q.y+=(q.x*q.x*.22-q.z*q.z*.10); vN=tw(normalize(vec3(-q.x*.44,1.,q.z*.2))); vec3 p=tw(q*iA.w)+iA.xyz; vP=p; vC=iC*(.80+.34*smoothstep(-.9,.9,position.z)); vI=max(pow(texture2D(tL,uL.zw+p.xz*uL.xy).rgb,vec3(LMP))*LMR,vec3(.40,.38,.42)); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
 const FS = `varying vec3 vP, vN, vI, vC; #HZ
 void main(){ vec3 v=normalize(uEye-vP), n=normalize(vN); if(dot(n,v)<0.) n=-n; vec3 dl,sl; lamps(vP,n,v,.6,-1,dl,sl); float su=pow(max(-dot(v,-uMoon),0.),3.); vec3 c=vC*(vI*(.62+.38*abs(n.y))+dl)+sl*.05+vC*vI*su*.9;
- if(uHaze.w>0.){ float hz=1.-exp(-max(0.,length(uEye-vP)-70.)*uHaze.w); c=mix(c,mix(uHaze.rgb,vec3(1.5,.72,.30),pow(max(0.,dot(v,uMoon)),5.)*.85),hz); } gl_FragColor=vec4(c,1.); }`;
+ if(uHaze.w>0.){ float hz=1.-exp(-max(0.,length(uEye-vP)-70.)*uHaze.w); c=mix(c,mix(uHaze.rgb,uHazeS,pow(max(0.,dot(v,uMoon)),5.)*.85),hz); } gl_FragColor=vec4(c,1.); }`;
 export class Leaves {
   constructor(core, turf, tex) {
     this.core = core; this.turf = turf; const G = this.G = new T.InstancedBufferGeometry(), P = [0, 0, 0], X = []; OUT.forEach(([x, y], i) => { P.push(x, 0, -y); X.push(0, 1 + i, 1 + (i + 1) % OUT.length); }); G.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); G.setIndex(X); const at = (k, s) => { const a = new T.InstancedBufferAttribute(new Float32Array(N * s), s); a.setUsage(T.DynamicDrawUsage); G.setAttribute(k, a); return a; }; this.A = at('iA', 4); this.Q = at('iQ', 4); this.C = at('iC', 3);

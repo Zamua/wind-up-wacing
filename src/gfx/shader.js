@@ -5,7 +5,7 @@ precision highp float; precision highp int;
 #define NL ${NL}
 uniform int uNL; uniform vec3 uCp[NL], uCf[NL], uCu[NL], uCr[NL]; uniform vec4 uCh[NL]; uniform vec4 uCl[NL];   // place, axes, half size + lamp x, lamps/boost/brake/ghost
 uniform vec3 uCo[NL], uCw[NL], uCv[NL], uCx[NL];   // where the headlights are and where they look: ahead, up, right. In the story they turn, for there they are eyes: uEyes
-uniform float uT, uHall, uFlick, uEyes; uniform vec3 uFire, uMoon, uEye; uniform vec4 uHallBeam, uHaze; uniform vec3 uFilm; uniform vec2 uLift;   // uFilm: what a film on a screen throws into the room, on top of the hall light. uLift: in rooms where the hall light only falls in through a crack, what it leaves dim is brought up, and what is bright already stays as it is
+uniform float uT, uHall, uFlick, uEyes; uniform vec3 uFire, uMoon, uEye; uniform vec4 uHallBeam, uHaze; uniform vec3 uHazeS; uniform vec3 uFilm; uniform vec2 uLift;   // uFilm: what a film on a screen throws into the room, on top of the hall light. uLift: in rooms where the hall light only falls in through a crack, what it leaves dim is brought up, and what is bright already stays as it is
 uniform sampler2D tEnv; uniform vec3 uPano, uB0, uB1; uniform float uEnvK;
 uniform sampler2D tSh; uniform mat4 uShM; uniform float uShOn;
 vec3 dec(vec3 c){ return pow(c, vec3(LMP))*LMR; }
@@ -166,7 +166,7 @@ void main(){
  float gs=1.-ro; vec3 c=alb*(1.-me)*(irr+dl)+ev*F*(.35+.65*gs)*mix(1.,occ,.5)+sl*mix(vec3(1.),alb,me);
  if(coat>0.){ float fc=.04+.96*pow(1.-nv,5.); fc*=coat; c=c*(1.-min(fc,.9))+envAt(vP,rd,.02)*fc*mix(.4,1.,spk)*1.3; }
  c+=em+alb*uEmit*(1.+uFlick*1.4);
- if(uHaze.w>0.){ float hz=1.-exp(-max(0.,dist-70.)*uHaze.w); c=mix(c,mix(uHaze.rgb,vec3(1.5,.72,.30),pow(max(0.,dot(v,uMoon)),5.)*.85),hz); }
+ if(uHaze.w>0.){ float hz=1.-exp(-max(0.,dist-70.)*uHaze.w); c=mix(c,mix(uHaze.rgb,uHazeS,pow(max(0.,dot(v,uMoon)),5.)*.85),hz); }
 #ifdef GLOWR
  { float q=fract(uT*.21-vU.x/11.), k=.62+1.05*exp(-q*7.); cs=carShade(vP,normalize(vN),-1,0.); float g=0.; for(int i=0;i<NL;i++){ if(i>=uNL) break; vec3 d=vP-uCp[i]; g+=uCl[i].w*exp(-dot(d,d)/90.); } c+=alb*uEmit*(k-1.+min(g,1.2)*1.1)*1.; c*=mix(.30,1.,cs); }
 #endif

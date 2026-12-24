@@ -11,7 +11,7 @@ void main(){ float t=aB.w, y0=iB.w, h=iA.w*aR.x, an=iA.z+aB.x; vec2 d=vec2(cos(a
  p.y=y0+y; vP=p; vt=t; vk=iB.z; vI=pow(texture2D(tL,iB.xy).rgb,vec3(LMP))*LMR; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
 const FS = `varying vec3 vP, vI; varying float vt, vk; uniform vec3 cA, cB, cC; uniform vec4 uHaze;
 void main(){ vec3 v=normalize(uEye-vP), n=normalize(vec3(0.,.55,0.)+v*.8); vec3 a=mix(cA,cB,smoothstep(0.,1.,vt)); a=mix(a,cC,smoothstep(.80,1.,vk)*vt); a*=.74+.5*fract(vk*7.3); vec3 dl,sl; lamps(vP,n,v,.45,-1,dl,sl); float cs=carShade(vP,vec3(0.,1.,0.),-1,.5), su=pow(max(dot(v,uMoon),0.),4.); vec3 c=a*(vI*mix(.30,1.30,vt)*cs+dl*mix(.35,1.,vt))+sl*.10*vt+vec3(.95,1.05,.35)*a*vI*su*vt*1.5;
- if(uHaze.w>0.){ float hz=1.-exp(-max(0.,length(uEye-vP)-70.)*uHaze.w); c=mix(c,mix(uHaze.rgb,vec3(1.5,.72,.30),pow(max(0.,dot(v,uMoon)),5.)*.85),hz); } gl_FragColor=vec4(c,1.); }`;
+ if(uHaze.w>0.){ float hz=1.-exp(-max(0.,length(uEye-vP)-70.)*uHaze.w); c=mix(c,mix(uHaze.rgb,uHazeS,pow(max(0.,dot(v,uMoon)),5.)*.85),hz); } gl_FragColor=vec4(c,1.); }`;
 export class Turf {
   constructor(core, rv, J, buf, tex) {
     this.core = core; this.g = new T.Group(); core.scene.add(this.g); this.cells = new Map(); this.J = J; this.L = J.meta.hills; this.bare = J.meta.bare; this.beds = J.meta.beds; this.R = core.qn === 'low' ? 62 : core.qn === 'mid' ? 92 : 120; const R = rnd(77);

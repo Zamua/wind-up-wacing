@@ -33,4 +33,4 @@ def dress(s):
     for cx,sg in((0,1),(-420,1),(420,1),(420,-1),(0,-1)): y=sg*(FY-26); ball(s,(cx,y,PORCH+137),3.6,'porchn',lm='none'); s.glow((cx,y,PORCH+137),'#ffc46a',4.4,.7); light('POINT',(cx,y,PORCH+128),30000 if cx or sg<0 else 46000,(1.,.70,.36),4)
     for x,y,R,sd,z in((-50,FY-20,11,1,PORCH),(-38,FY-34,7,2,PORCH),(476,FY-20,12,3,PORCH),(362,FY-14,8,4,PORCH)): face(s,x,y,z,R,sd)
     face(s,-466,-FY+22,PORCH,10,5,1)
-    MATS['nightsky'].update(tint='#2a4272',avg='#2a4272'); sd=MOON; s.meta.update(title='Lullaby Lane at night',sky='street',moonDir=[-sd.x,-sd.z,sd.y],haze=[.050,.066,.125,.00050])
+    MATS['nightsky'].update(tint='#2a4272',avg='#2a4272'); sd=MOON; s.meta.update(title='Lullaby Lane at night',sky='street',moonDir=[-sd.x,-sd.z,sd.y],haze=[.050,.066,.125,.00050],hazeSun=[.17,.21,.33])
