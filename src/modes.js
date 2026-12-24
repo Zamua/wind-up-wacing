@@ -4,6 +4,9 @@
 //   say     one plain sentence, shown in the lobby once it is chosen
 //   solo    (app) => start it alone from the title menu; leave it out if it needs friends
 //   online  true if the host may choose it in the lobby
+//   tip     (optional) shown while the room loads
 //   place   true if it is played on a map that the host chooses; false if it brings its own place
-export const MODES = [];
+export const MODES = [
+  { id: 'surprise', name: 'Surprise party', say: 'All of you together: fetch what the birthday party needs before the sun comes up. Up to eight, and toys help out if you are few.', tip: 'Drive through what a clown holds out, and bring it to the tray on the table.', solo: app => app.surprise(), online: true, place: false },
+];
 export const modeOf = set => set && set.mode && MODES.find(m => m.id === set.mode) || null;
