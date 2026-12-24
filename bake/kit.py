@@ -15,7 +15,7 @@ M('page','paint','#e9dfc6',.85,0,24); M('stone','stone','#ffffff',.75,0,36,'#777
 def hexrgb(h): return np.array(rgb(h)[:3])
 class Room:
     def __init__(s,name,bounds):   # bounds x0,x1,y0,y1,height
-        s.name=name; s.s=reset(); s.B=bounds; s.o=[]; s.props=[]; s.glows=[]; s.samples=[]; s.slots=[]; s.bm={}; s.meta={}; s.hall=[]; s.boxes=[]; s.over=[]; s.soft=None; s.rng=random.Random(sum(map(ord,name))); s.anim=[]
+        s.name=name; s.s=reset(); s.B=bounds; s.o=[]; s.props=[]; s.glows=[]; s.samples=[]; s.slots=[]; s.bm={}; s.meta={}; s.hall=[]; s.boxes=[]; s.over=[]; s.soft=None; s.base=None; s.own=(); s.rng=random.Random(sum(map(ord,name))); s.anim=[]
         w=s.s.world; w.use_nodes=True; w.node_tree.nodes.clear(); s.w=w; n=N(w); s.bg=n.a('ShaderNodeBackground',{0:rgb('#24375c'),1:.10}); n.l.new(s.bg.outputs[0],n.a('ShaderNodeOutputWorld').inputs[0])
     def mat(s,k):
         if k not in s.bm: d=MATS[k]; m=mat(k,d['avg'],max(.4,d['rough']),0); s.bm[k]=m; m['k']=k
@@ -416,6 +416,7 @@ def write(s,G,layers,pr,ph_,gr,pano):
     for k,(P,Nn,U) in G.items():
         lm,name=k; Pq=yup(P); Nq=yup(Nn)
         if name in os.environ.get('DROP','-').split(','): continue
+        if s.base and name not in s.own: continue      # a place in other light: its shapes are in the file of the place it is made from
         if lm=='share': L=np.stack([(P[:,0]-x0)/(x1-x0),(P[:,1]-y0)/(y1-y0)],1); lmn='floor'
         elif lm in layers: L=uvl[lm][k]; lmn=lm
         else: L=np.zeros((len(P),2)); lmn='none'
@@ -423,7 +424,7 @@ def write(s,G,layers,pr,ph_,gr,pano):
         T=T[np.argsort(T.min(1),kind='stable')]; r=dict(m=name,lm=lmn,v=n,i=T.size,us=us,**({} if sq==100 else {'q':1/sq})); z=np.zeros((n,1),np.int32); r['p']=put(np.concatenate([u[:,:3],z],1).astype('<i2').tobytes()); r['n']=put(np.concatenate([u[:,3:6],z],1).astype('i1').tobytes()); r['u']=put(u[:,6:8].astype('<i2').tobytes()); r['l']=put(u[:,8:10].astype('<u2').tobytes()); r['x']=put(T.astype('<u4' if n>65535 else '<u2').tobytes()); J['meshes'].append(r); tot+=len(T)
     C={}
     for q in s.o:
-        if q['col'] and q['cm']: A=np.array(q['o'].matrix_world); v,t=q['cm']; v=v@A[:3,:3].T+A[:3,3]; C.setdefault(q['col'],[]).append((v,t if np.linalg.det(A[:3,:3])>0 else t[:,::-1]))
+        if q['col'] and q['cm'] and not s.base: A=np.array(q['o'].matrix_world); v,t=q['cm']; v=v@A[:3,:3].T+A[:3,3]; C.setdefault(q['col'],[]).append((v,t if np.linalg.det(A[:3,:3])>0 else t[:,::-1]))
     ct=0
     for k,L in C.items():
         V_=[];T=[];n=0
@@ -431,6 +432,7 @@ def write(s,G,layers,pr,ph_,gr,pano):
         V_=yup(np.concatenate(V_)).astype('<f4'); T=np.concatenate(T).astype('<u4'); J['cols'].append(dict(s=k,v=len(V_),i=T.size,p=put(V_.tobytes()),x=put(T.tobytes()))); ct+=len(T)
     b=lambda a:a if isinstance(a,bytes) else np.clip(np.round(np.clip(a/LMR,0,1)**LMP*255),0,255).astype(np.uint8).tobytes(); nx,ny,nz,zs=gr; J['grid']=dict(nx=nx,ny=ny,zs=zs,o=put(b(pr)),h=put(b(ph_)) if ph_ is not None else None)
     P=yup(s.P); U=yup(s.U); sty=sorted(set(s.St)); J['track']=dict(len=round(float(s.L[-1]),3),n=len(P),styles=sty,p=put(P.astype('<f4').tobytes()),u=put(U.astype('<f4').tobytes()),w=put(s.Wd.astype('<f4').tobytes()),st=put(np.array([sty.index(x) for x in s.St],np.uint8).tobytes()))
+    if s.base: J['base']=s.base
     J.update(props=s.props,glows=s.glows,slots=s.slots,meta=s.meta,anim=s.anim); open(f'{OUT}{s.name}.bin','wb').write(blob); json.dump(J,open(f'{OUT}{s.name}.json','w'),separators=(',',':')); json.dump(MATS,open(OUT+'mats_'+s.name+'.json','w'),separators=(',',':')); print('WROTE',s.name,len(blob)//1024,'KB',tot,'tris',ct,'collider tris',len(J['meshes']),'meshes',len(s.props),'props',flush=True)
 def look(s,path,loc,at_,lens=22,spp=24,w=960,h=540,ev=1.4):   # quick picture while building
     s.s.view_settings.look='AgX - Medium High Contrast'; s.s.view_settings.exposure=ev; s.s.cycles.sample_clamp_indirect=3; camera(loc,at_,lens); render(path,w,h,spp)

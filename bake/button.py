@@ -14,8 +14,11 @@ Room.tube=tube_
 X0,X1,Y1=-620,960,420; RY,PV,KH,FY,PORCH=110,190,6.,400,26.
 _bx=Room.box; Room.box=lambda self,c,d,m,col='wood',bev=.3,rot=(0,0,0),lm='near',seg=2: _bx(self,c,d,m,col,bev,rot,lm,seg if bev>.7 else 1)      # a small round edge needs one step
 s=Room('button',(X0,X1,-Y1,Y1,420)); r=s.rng; SUN=(.80,-.345,.50); s.meta.update(zs=[1.4,7.6,14,27,44,80,140,230],baseSurf='tile',probes=(98,52),far=2900)
-hour(s,SUN,'#6fa4dc','#e9d9c4','#ffd9a0',1.95,1.0,6); sun=light('SUN',(0,0,0),6.0,(1.,.80,.56),.022); sun.rotation_euler=Vector(SUN).to_track_quat('Z','Y').to_euler()
-for x,y,e in((-428,-252,.30),(-206,-150,.22)): p=Vector((x,y,6))+Vector(SUN).normalized()*350; o=light('SPOT',tuple(p),9e6,(1.,.80,.56),8); o.rotation_euler=Vector(SUN).to_track_quat('Z','Y').to_euler(); o.data.spot_size=e; o.data.spot_blend=.35      # where the sun finds a gap between two houses
+NIGHT=os.environ.get('NIGHT')=='1'      # the same street after dark: the same shapes, other light (night.py). Writes night_*.webp, and night.bin/.json with only what the day doesn't have
+if NIGHT: import night; night.sky(s)
+else:
+    hour(s,SUN,'#6fa4dc','#e9d9c4','#ffd9a0',1.95,1.0,6); sun=light('SUN',(0,0,0),6.0,(1.,.80,.56),.022); sun.rotation_euler=Vector(SUN).to_track_quat('Z','Y').to_euler()
+    for x,y,e in((-428,-252,.30),(-206,-150,.22)): p=Vector((x,y,6))+Vector(SUN).normalized()*350; o=light('SPOT',tuple(p),9e6,(1.,.80,.56),8); o.rotation_euler=Vector(SUN).to_track_quat('Z','Y').to_euler(); o.data.spot_size=e; o.data.spot_blend=.35      # where the sun finds a gap between two houses
 M('asphalt','tarmac','#c9ccd4',.85,0,60,'#4b4e54',surf='tile'); M('drive','concrete','#efe9dc',.8,0,90,'#b9b3a6',surf='tile'); M('kerb','concrete','#e6dfd0',.8,0,60,'#a8a295'); M('slabs','slabs','#efe6d6',.75,0,74,'#a29c90',surf='tile'); M('flag','slabs','#f0ddbf',.8,0,50,'#b3a68e',surf='tile'); M('lawn','lawn','#dff2a0',1,0,46,'#5c7a30',surf='grass'); M('mud','stone','#e0ab80',1,0,22,'#6a4c34',surf='rug'); M('wetslab','slabs','#8f8a84',.22,0,74,'#5a564e'); M('wetroad','tarmac','#7c8088',.2,0,60,'#2c2e32')
 for k,c in dict(sidA='#a9bfca',sidB='#e8d6a6',sidD='#e6b8a0',sidE='#ebe6d8',sidF='#8fa9a4').items(): M(k,'paint',c,.6,0,40,c)
 M('bkS','brick','#f0c4a0',.9,0,30,'#a5714e'); M('bkA','brick','#ffd2be',.9,0,30,'#a06a52')
@@ -300,4 +303,5 @@ for f_ in(-1,1): s.cyl((150,52+f_*10.6,3.6),.55,7.4,'chalkb' if f_>0 else 'chalk
 # loose things
 for k,x,y in(('ball',-26,300),('ball',300,-150),('can',178,-98),('can',-560,-104),('cork',392,-150),('crayon',560,164),('crayon',572,158),('crayon',412,140),('duck',-96,152),('marble',120,-88),('marble',126,-91),('can',588,-160)): s.prop(k,x,y,ground(x,y),x*.1)
 dome(s,'day',SUN,'#a9cdee'); s.meta.update(title='Lullaby Lane',walls=[X0,X1,-Y1,530,420],dome=7.5,haze=[.78,.72,.62,.00042],hills=[[round(float(v),2) for v in L] for L in LAWNS],bare=[[-112,262,12],[-540,268,12],[330,252,12],[548,300,12],[-480,-300,22],[-316,-250,11],[96,-268,12],[330,-262,11],[566,-300,12],[WX,WY,27],[PX,PY,PR+4],[MX,MY,12],[HX,HY,8],[SX,SY,11]],beds=[[-151,-73,370,400],[73,141,370,400],[-579,-493,370,400],[-347,-283,370,400],[493,567,370,400],[283,347,370,400],[-141,-73,-400,-370],[493,567,-400,-370],[-278,-256,200,400],[142,164,296,400],[-164,-144,-400,-248],[255,275,-302,-204],[298,358,-388,-350]])
+if NIGHT: night.dress(s)
 if __name__=='__main__': main(s,(0,40,16),nearsize=int(os.environ.get('NEAR',4096)),floorsize=int(os.environ.get('FLOOR',4096)),farsize=int(os.environ.get('FAR',2048)))
