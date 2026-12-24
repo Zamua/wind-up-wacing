@@ -24,7 +24,7 @@ def opening(a0,a1,z0,z1,lit=True,door=False):
 opening(-34,26,2,82,True,True); opening(70,112,40,80,True); opening(-112,-72,40,80,False)
 [s.box((x,-108.75,z),(w,.25,h),'curt',None,0) for x,z,w,h in((-28.5,42,10,80),(20.5,42,10,80),(74,60,7,40),(108,60,7,40))]; [s.box((x,-108.7,80-6),(w,.3,10),'curt',None,0) for x,w in((91,42),)]
 light('AREA',(-4,-106,44),24000,(1.,.66,.32),52,(-4,-60,0)); light('AREA',(91,-106,60),8000,(1.,.66,.32),30,(91,-60,0)); s.box((-4,-105,.9),(70,6,1.8),'concrete','prop',.3)
-s.box((-52,-107,62),(3,3,8),'iron',None,.4); s.glow((-52,-104.4,60),'#ffc880',1.0,1.); light('POINT',(-52,-103,60),14000,(1.,.74,.42),1.2)
+s.box((-52,-107,62),(3,3,8),'iron',None,.4); s.box((-52,-109,63),(1.6,2.4,1.6),'iron',None,.2); s.glow((-52,-104.4,60),'#ffc880',1.0,1.); light('POINT',(-52,-103,60),14000,(1.,.74,.42),1.2)
 # ---- the fence
 def picket(x,y,ax,h=62): s.box((x,y,h/2),(6.2,1.3,h) if ax=='x' else (1.3,6.2,h),'fence',None,.15,(r.uniform(-.008,.008),r.uniform(-.008,.008),0),lm='far')
 for i in range(46): picket(-149+i*6.6,109,'x',62+r.uniform(-1,1))
@@ -66,15 +66,15 @@ for y in(Ta,Tb):
         U,V=np.meshgrid(np.linspace(0,1,12),np.linspace(0,1,12),indexing='ij'); wd=(.34-.22*np.sin(np.pi*np.clip(V*1.0,0,1))**2)*(1-V)+.02; X=TX+sg*HW*(1-V)*(1-0*U)-sg*HW*wd*U*1.7; Y=y+(1 if y==Ta else -1)*(-.4-1.4*np.sin(U*9+V*2)*.5*(1-V)); s.sheet(X,Y,RZ*V,'canvasg',None,'near',.15)
 s.cyl((TX,(Ta+Tb)/2,RZ+.2),.6,Tb-Ta+4,'oak','Y',None,14,.1)
 for y in(Ta+2,(Ta+Tb)/2,Tb-2):
-    for sg in(1,-1): s.tube([(TX+sg*(HW+.2),y,1.0),(TX+sg*(HW+8),y,.2)],.13,'cream'); s.box((TX+sg*(HW+8),y,1.2),(.5,.5,3.4),'steel',None,.1,(0,sg*-.4,0))
+    for sg in(1,-1): V=.2; sg_=math.sin(math.pi*(y-Ta)/(Tb-Ta)); s.tube([(TX+sg*(HW*(1-V)-1.7*math.sin(math.pi*V)*sg_*1.4-.1),y,RZ*V-1.6*sg_*V),(TX+sg*(HW+8),y,1.6)],.16,'cream'); s.box((TX+sg*(HW+8),y,1.2),(.5,.5,3.4),'steel',None,.1,(0,sg*-.4,0))
 s.box((TX,(Ta+Tb)/2,.01),(HW*2-1,Tb-Ta-.6,.06),'canvasd',None,0,lm='share')
 # someone is asleep in there
 bx=-63.5; Y_=np.linspace(28,66,34); 
 P=np.array([[(bx+(5.4+.7*math.sin(y*.2))*math.cos(t)*(1.0 if y<62 else .8),y,max(.1,(4.6+1.0*math.sin((y-28)*.16)+(.35*math.sin(y*1.1+t*3)))*math.sin(t))) for t in np.linspace(0,math.pi,17)] for y in Y_]); v,f=grid(P); s.add(mesh('sb',v,[g for g in f],None,True),'bag','cloth')
 for q in(1,-1): s.lathe((bx+q*2.0,25.6,3.2),[(2.0*math.sin(t),-3.0*math.cos(t)) for t in np.linspace(0,math.pi,13)],'cream','cloth',20,scale=(.9,.85,1.15)); s.lathe((bx+q*2.0,25.3,5.6),[(1.5*math.sin(t),-1.5*math.cos(t)) for t in np.linspace(0,math.pi/2,8)][::1],'pinr',None,18)
-s.box((bx,66,2.0),(12,7,3.4),'cream','cloth',1.5,seg=4)
-lx,ly=-33.5,50; s.cyl((lx,ly,.9),2.2,1.8,'xred','Z','prop',24,.3); s.cyl((lx,ly,4),1.7,4.6,'bulbw','Z',None,22,.3,lm='none'); s.cyl((lx,ly,6.9),2.2,1.4,'xred','Z',None,24,.3); s.tube([(lx-2,ly,7),(lx-1.6,ly,10),(lx+1.6,ly,10),(lx+2,ly,7)],.16,'steel'); s.glow((lx,ly,4),'#ffbf70',1.6,1.); light('POINT',(lx,ly,8.6),9000,(1.,.66,.30),1.6); light('POINT',(TX+2,44,26),15000,(1.,.62,.28),4)
-s.artbox((-33,33,.35),(8,11,.4),{'+z':A['comic']},'page','paper',(0,0,.5),.02,gloss='art2'); s.artbox((-33,61,3.4),(4.4,3.2,6.8),{'*':A['juice']},'orange','prop',(0,0,.4),.1,gloss='art2'); s.tube([(-33,61,6.6),(-32.4,61.4,9)],.18,'pinw')
+s.box((bx+1.2,66,2.0),(11,7,3.4),'cream','cloth',1.5,seg=4)
+lx,ly=-36.8,50; s.cyl((lx,ly,.9),2.2,1.8,'xred','Z','prop',24,.3); s.cyl((lx,ly,4),1.7,4.6,'bulbw','Z',None,22,.3,lm='none'); s.cyl((lx,ly,6.9),2.2,1.4,'xred','Z',None,24,.3); s.tube([(lx-2,ly,7),(lx-1.6,ly,10),(lx+1.6,ly,10),(lx+2,ly,7)],.16,'steel'); s.glow((lx,ly,4),'#ffbf70',1.6,1.); light('POINT',(lx,ly,8.6),9000,(1.,.66,.30),1.6); light('POINT',(TX+2,44,26),15000,(1.,.62,.28),4)
+s.artbox((-34.2,33,.35),(8,11,.4),{'+z':A['comic']},'page','paper',(0,0,.5),.02,gloss='art2'); s.artbox((-35,61,3.4),(4.4,3.2,6.8),{'*':A['juice']},'orange','prop',(0,0,.4),.1,gloss='art2'); s.tube([(-35,61,6.6),(-34.4,61.4,9)],.18,'pinw')
 light('AREA',(TX,Ta-3,16),5200,(1.,.55,.22),20,(TX,-10,0)); light('AREA',(TX,Tb+3,16),5200,(1.,.55,.22),20,(TX,100,0)); [light('AREA',(TX+sg*(HW+3),47,14),2600,(1.,.5,.2),30,(TX+sg*60,47,0)) for sg in(1,-1)]
 # ---- the old tree and its swing
 tx,ty=-92,52; na,nz=72,40; ang_=np.linspace(0,2*np.pi,na,endpoint=False); P=[]
@@ -110,7 +110,7 @@ def leafcl(x,y,z,R,n,m,seed,lm='near',big=1.):
     s.add(mesh('lv',V_,F_,None,False),m,None,lm)
 for i,(x,y) in enumerate(((-98,-38),(-84,-38),(-70,-38))):
     s.cyl((x,y,20),.5,32,'pine','Z',None,10,0); [leafcl(x+math.sin(z)*1.4,y+math.cos(z*1.3)*1.4,z,4.6-z*.05,46,('leaf','leafd','leafl')[k%3],i*9+k) for k,z in enumerate((11,17,23,29))]
-    for q in range(7): a,z=q*2.4+i,9+q*3; s.lathe((x+math.cos(a)*4.2,y+math.sin(a)*4.2,z),[(1.75*math.sin(t),-1.55*math.cos(t)) for t in np.linspace(0,math.pi,11)],'xred' if q%3 else 'tang',None,18)
+    for q in range(7): a,z=q*2.4+i,9+q*3; s.lathe((x+math.cos(a)*4.2,y+math.sin(a)*4.2,z),[(1.75*math.sin(t),-1.55*math.cos(t)) for t in np.linspace(0,math.pi,11)],'xred' if q%3 else 'tang',None,18); s.tube([(x,y,z+2.2),(x+math.cos(a)*2.4,y+math.sin(a)*2.4,z+3.0),(x+math.cos(a)*4.2,y+math.sin(a)*4.2,z+1.4)],.2,'leaf',res=4)
 for i in range(9):
     x=-102+i*4.6; s.lathe((x,-17+math.sin(i)*.6,5.2),[(0,-2),(1.1,-.5),(1.25,.4),(.6,1.0),(0,1.1)],'tang',None,14); [s.tube([(x,-17,6),(x+math.cos(a)*1.6,-17+math.sin(a)*1.6,10),(x+math.cos(a)*3.2,-17+math.sin(a)*3.2,11.4)],.16,'leaf') for a in np.arange(i,i+6.2,1.05)]; leafcl(x,-17,10.4,2.6,16,'leafl',80+i,big=.6)
 for i,x in enumerate((-101,-87,-73)): s.box((x,-26.6,8),(.5,.5,7),'pine',None,.1); s.artbox((x,-27,12.4),(6,.3,8.8),{'-y':A[f'seed{i}'],'+y':A[f'seed{i}']},'page',None,(-.12,0,.08*(i-1)),0,gloss='art2')
@@ -120,7 +120,7 @@ def gnome(x,y,z,rz,k=1.):
 gnome(-56,-24,0,.35,1.15); gnome(140,-44,0,2.6,1.1)
 # ---- patio things
 gx,gy=66,-98; s.lathe((gx,gy,22),[(0,-7),(5,-6),(8,-2.4),(8.8,0),(8.8,.4)],'iron','prop',36); s.lathe((gx,gy,22.6),[(8.9,0),(8.6,3),(5.6,6.6),(1.4,8),(0,8.1)],'pinr',None,36); [s.tube([(gx+math.cos(a)*5,gy+math.sin(a)*5,17),(gx+math.cos(a)*9,gy+math.sin(a)*9,0)],.6,'steel',False,'prop') for a in(.5,2.6,4.7)]; s.cyl((gx,gy,31.4),.7,2.4,'black','Z',None,14,.2)
-def pot(x,y,R,m='terra',fl='petal',seed=1): s.lathe((x,y,0),[(0,.2),(R*.62,.2),(R*.86,R*1.35),(R,R*1.35),(R,R*1.65),(R*.86,R*1.65),(R*.8,R*1.4),(0,R*1.35)],m,'prop',32); leafcl(x,y,R*2.3,R*.95,60,'leafd',seed); leafcl(x,y,R*2.7,R*.7,40,'leaf',seed+1); [flower(x+math.cos(a)*R*q,y+math.sin(a)*R*q,R*2.9+q*2,1.5,fl,a) for a,q in((.4,.6),(1.9,.4),(3.1,.7),(4.4,.5),(5.6,.65))]
+def pot(x,y,R,m='terra',fl='petal',seed=1): s.lathe((x,y,0),[(0,0),(R*.62,0),(R*.86,R*1.35),(R,R*1.35),(R,R*1.65),(R*.86,R*1.65),(R*.8,R*1.4),(0,R*1.35)],m,'prop',32); leafcl(x,y,R*2.3,R*.95,60,'leafd',seed); leafcl(x,y,R*2.7,R*.7,40,'leaf',seed+1); [flower(x+math.cos(a)*R*q,y+math.sin(a)*R*q,R*2.9+q*2,1.5,fl,a) for a,q in((.4,.6),(1.9,.4),(3.1,.7),(4.4,.5),(5.6,.65))]
 def flower(x,y,z,R,m,rz=0,tilt=.35):
     n=9; V_=[];F_=[]; Mx=Matrix.Translation((x,y,z))@Euler((tilt,0,rz)).to_matrix().to_4x4()
     for q in range(n): a=2*math.pi*q/n; i=len(V_); V_+=[tuple(Mx@Vector((math.cos(a+d)*l*R,math.sin(a+d)*l*R,h*R))) for d,l,h in((0,.18,0),(-.30,.72,.10),(0,1.08,.02),(.30,.72,.10))]; F_+=[(i,i+1,i+2),(i,i+2,i+3)]
@@ -130,7 +130,7 @@ def flip(x,y,rz,m):
     n=40; pts=[(5.6*math.cos(t),(2.3+.35*math.cos(t))*math.sin(t)*(1-.18*math.exp(-((math.cos(t)+.15)/.35)**2)),0) for t in np.linspace(0,2*np.pi,n,endpoint=False)]; v=pts+[(a,b,.9) for a,b,_ in pts]; o=mesh('ff',v,[tuple(range(n))[::-1],tuple(range(n,2*n))]+[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)],None,False); o.location=(x,y,.02); o.rotation_euler=(0,0,rz); s.add(o,m,'prop'); C,Sn=math.cos(rz),math.sin(rz); [s.tube([(x+a*C-b*q*Sn,y+a*Sn+b*q*C,z) for a,b,z in((3.4,0,.9),(2.6,.9,2.2),(1.0,1.9,1.9),(-.6,2.3,.8))],.28,'xblue') for q in(1,-1)]
 flip(-54,-97,.5,'tang'); flip(-46,-99,.9,'tang')
 def chair(x,y,rz): 
-    C,Sn=math.cos(rz),math.sin(rz); P=lambda a,b,c:(x+a*C-b*Sn,y+a*Sn+b*C,c); [s.box(P(0,-9+q*4.5,17+.0*q),(19,3.8,1.1),'deckw','prop',.2,(0,0,rz)) for q in range(5)]; [s.box(P(-8+q*4,12+0,28),(3.4,1.1,30),'deckw','prop',.2,(-.28,0,rz)) for q in range(5)]; [s.box(P(a*10,b,9 if b>0 else 12),(1.8,3.4,18 if b>0 else 24),'deckw','prop',.2,(0,0,rz)) for a in(1,-1) for b in(-9,9)]; [s.box(P(a*10.4,0,24.4),(4.4,24,1.1),'deckw','prop',.2,(0,0,rz)) for a in(1,-1)]
+    C,Sn=math.cos(rz),math.sin(rz); P=lambda a,b,c:(x+a*C-b*Sn,y+a*Sn+b*C,c); [s.box(P(a*8.5,0,15.5),(1.3,18,2.0),'deckw','prop',.2,(0,0,rz)) for a in(1,-1)]; s.box(P(0,15.3,36),(17.6,1.0,2.6),'deckw','prop',.2,(-.28,0,rz)); [s.box(P(0,-9+q*4.5,17+.0*q),(19,3.8,1.1),'deckw','prop',.2,(0,0,rz)) for q in range(5)]; [s.box(P(-8+q*4,12+0,28),(3.4,1.1,30),'deckw','prop',.2,(-.28,0,rz)) for q in range(5)]; [s.box(P(a*10,b,9 if b>0 else 12),(1.8,3.4,18 if b>0 else 24),'deckw','prop',.2,(0,0,rz)) for a in(1,-1) for b in(-9,9)]; [s.box(P(a*10.4,0,24.4),(4.4,24,1.1),'deckw','prop',.2,(0,0,rz)) for a in(1,-1)]
 chair(72,-36,2.7); chair(38,-40,3.5); gablecat(s,72,-36.5,18.1,1.2)
 wx,wy=90,-20; s.lathe((wx,wy,0),[(0,.2),(6,.2),(6.4,1),(5.8,12),(5.2,13.4),(5.4,14)],'satin','prop',36); s.tube([(wx-5.6,wy,3),(wx-12,wy,8),(wx-17,wy,15)],1.1,'satin'); s.lathe((wx-17.6,wy,15.4),[(1.1,-1),(2.8,1.6),(0,2)],'satin',None,20); s.tube([(wx+5.6,wy,12),(wx+10.4,wy,12),(wx+10.6,wy,6),(wx+6,wy,3.4)],.6,'satin')
 bb=(24,56,5.6); o=s.lathe(bb,[(5.6*math.sin(t),-5.6*math.cos(t)) for t in np.linspace(0,math.pi,21)],'pinw','prop',36); [s.lathe(tuple(Vector(bb)+Vector(d).normalized()*5.35),[(0,.34),(1.5,.26),(1.7,0)],'black',None,5).__setattr__('rotation_euler',Vector(d).to_track_quat('Z','Y').to_euler()) for d in((0,0,1),(1,.2,.35),(-.4,.95,.3),(-.75,-.5,.4),(.45,-.9,.3),(.1,.4,-1))]
@@ -154,7 +154,7 @@ for g in s.segs(('lawn',)):
 # upstairs, somebody turns the light on
 hl=light('AREA',(-92,-106,60),130000,(1.,.78,.5),34,(-66,10,0)); hl2=light('SPOT',(-92,-103,66),5200000,(1.,.84,.58),3.0,(-62,16,0)); hl2.data.spot_size=.86; hl2.data.spot_blend=.3; s.hall+=[hl,hl2]; s.meta['door']=[-92,56,104]; s.meta['hallwin']=[[-92,60,108.72,40,40,math.pi]]
 # strings of lamps from the house to the tree and the fence
-for (a,b,c,d,z0,z1) in((-120,-106,-92,44,96,92),(60,-106,-84,50,96,92),(118,-106,146,100,92,58),(-86,60,40,107,90,58)):
+for (a,b,c,d,z0,z1) in((-120,-109.7,-91,42.3,96,92),(60,-109.7,-84.6,49.6,96,93),(118,-109.7,148.6,100,92,58),(-85,60.1,40,108.5,90,58)):
     n=15; pts=[(a+(c-a)*q/n,b+(d-b)*q/n,z0+(z1-z0)*q/n-15*math.sin(math.pi*q/n)) for q in range(n+1)]; s.tube(pts,.13,'black',res=4)
     for q,p in enumerate(pts[1:-1]): s.glow((p[0],p[1],p[2]-1.3),'#ffc06a',.85,1.); light('POINT',(p[0],p[1],p[2]-2.4),3300,(1.,.68,.34),1.) if q%2 else None
 moon(s,0,tuple(MD),2.7,(.52,.70,1.))

@@ -88,5 +88,5 @@ def gablecat(s,x,y,z,rz,m='cat',scale=1.): # curled up and asleep
     for t in np.linspace(0,1,9): a=3.9+t*1.9; e(6.6*math.cos(a),6.6*math.sin(a),1.0,.7,.9,.6,a)
     bpy.context.view_layer.update(); me=D.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); D.objects.remove(o); q=D.objects.new('cat',me); s.s.collection.objects.link(q); me.shade_smooth(); q.location=(x,y,z); q.rotation_euler=(0,0,rz); q.scale=(scale,)*3; bpy.context.view_layer.update(); s.add(q,m,'cloth','near')
     for sg in(1,-1):
-        a=mesh('ear',[(0,-.7,0),(0,.7,0),(.5,0,0),(.1,0,1.5)],[(0,2,3),(2,1,3),(1,0,3)],None,False); a.location=Matrix.Rotation(rz,4,'Z')@Vector((5.3+sg*.75,-3.4+sg*.5,3.55))*scale+Vector((x,y,z)); a.rotation_euler=(0,0,rz+.6); a.scale=(scale,)*3; bpy.context.view_layer.update(); s.add(a,m,None,'near')
+        a=mesh('ear',[(0,-.7,0),(0,.7,0),(.5,0,0),(.1,0,1.5)],[(0,2,3),(2,1,3),(1,0,3)],None,False); a.location=Matrix.Rotation(rz,4,'Z')@Vector((5.3+sg*.75,-3.4+sg*.5,3.25))*scale+Vector((x,y,z)); a.rotation_euler=(0,0,rz+.6); a.scale=(scale,)*3; bpy.context.view_layer.update(); s.add(a,m,None,'near')
 M('cat','knit','#e08a3a',1,0,20,'#c9783a')
