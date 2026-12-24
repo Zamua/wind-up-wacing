@@ -1,0 +1,15 @@
+// GIFTS=1 node dev/why.mjs <room> <bots|calm|mid|quick> <first seed> <last seed>: races of eight for up to 80 s, and what happened in the four seconds before each car was put back: hit by a present, near another car, stopped dead (s:how far from the middle/half the road, y height, v speed, R carried, H hurt, L limp, B boost, d drift, g wheels down). DR=<folder> takes the room from there
+import R from '@dimforge/rapier3d-compat'; import fs from 'fs'; import { World, DT } from '../src/sim/world.js'; import { Bot } from '../src/sim/bot.js'; import { Gifts } from '../src/sim/gifts.js'; import { hand } from '../src/sim/feel.js';
+await R.init(); const [, , room, feel, from, to] = process.argv, DD = process.env.DR || 'public/data', D = JSON.parse(fs.readFileSync('public/data/cars.json')), J = JSON.parse(fs.readFileSync(`${DD}/${room}.json`)), b = fs.readFileSync(`${DD}/${room}.bin`);
+const K = ['captain', 'biscuit', 'midnight', 'picnic', 'dozer', 'sundae', 'zip', 'nickel']; let laps = 0, back = 0, T0 = Date.now(); 
+for (let seed = +from; seed <= +to && Date.now() - T0 < 80000; seed++) {
+  const w = new World(R, J, b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), T = w.track; if (process.env.GIFTS) w.gifts = new Gifts(w, { seed, spots: JSON.parse(fs.readFileSync('src/spots.json'))[room] });
+  const cars = K.map((k, i) => { const c = w.add(k, D[k], i); w.put(c, (i * 3 + seed) % 8); c.bot = new Bot(c, w, .96, i + seed * 10); c.H = []; c.jolt = c.bump = c.gift_ = -9; c.pv = { x: 0, y: 0, z: 0 }; return c; });
+  for (let t = 0; t < 100; t += DT) {
+    for (const c of cars) { c.bot.think(DT, t > .3); if (feel !== 'bots') c.input.steer = hand(c.input.steer, c, c.input.drift, feel); } w.step(); const n = Math.round(t / DT);
+    for (const c of cars) { const v = c.v, d = Math.hypot(v.x - c.pv.x, v.y - c.pv.y, v.z - c.pv.z); c.pv = { ...v }; if (d > 5) { c.jolt = t; c.jv = d; } if (c.hurt > 0 || c.ride || c.limp > 0) c.gift_ = t; for (const o of cars) if (o !== c && Math.hypot(o.p.x - c.p.x, o.p.y - c.p.y, o.p.z - c.p.z) < 4.6) c.bump = t;
+      if (n % 24 === 0) { const h = w.here(c), W = h.T.W[h.i] / 2; c.H.push(`${h.s.toFixed(0)}:${c.lat.toFixed(1)}/${W.toFixed(0)}y${c.p.y.toFixed(0)}v${c.speed.toFixed(0)}${c.ride ? 'R' : ''}${c.hurt > 0 ? 'H' : ''}${c.limp > 0 ? 'L' : ''}${c.boost > 0 ? 'B' : ''}${c.input.drift ? 'd' : ''}g${c.ground}`); if (c.H.length > 22) c.H.shift(); }
+      for (const e of c.events) if (e[0] === 'rescue') { back++; const why = [e[1] || 'lost', t - c.gift_ < 5 ? 'hit by a present ' + (t - c.gift_).toFixed(1) : '', t - c.bump < 5 ? 'near a car ' + (t - c.bump).toFixed(1) : '', t - c.jolt < 5 ? 'stopped dead ' + (t - c.jolt).toFixed(1) + ' from ' + c.jv.toFixed(0) : ''].filter(Boolean).join(', '); console.log(`#${seed} t${t.toFixed(1)} ${c.kind} [${why}] ${c.H.join(' ')}`); } c.events.length = 0; } w.hits.length = 0; }
+  laps += cars.reduce((a, c) => a + Math.max(0, c.prog) / T.len, 0);
+}
+console.log('laps', laps.toFixed(0), 'put back', back);
