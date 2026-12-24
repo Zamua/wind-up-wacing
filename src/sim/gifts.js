@@ -48,6 +48,14 @@ export class Gifts {
   // for somebody who comes late
   snap() { return { t: this.t, b: this.boxes.map(b => [b.at, b.round, b.took]), g: this.w.cars.filter(c => c.gift).map(c => [c.id, c.gift.k, c.gift.n]), r: this.w.cars.filter(c => c.ride && !c.ride.by).map(c => [c.id, c.ride.k, c.ride.t, c.ride.id]), v: this.things.filter(o => o.k === 'vacuum').map(({ id, by, prog, lat, v, ph, to, t, y }) => ({ id, by, prog, lat, v, ph, to, t, y })) }; }
   load(o) { if (!o || !o.b) return; const d = this.t - o.t; o.b.forEach(([at, round, took], i) => { const b = this.boxes[i]; if (b) Object.assign(b, { at: at + d, round, took: took + d }); }); for (const [i, k, n] of o.g || []) { const c = this.car(i); if (c && ITEMS[k]) c.gift = { k, n, at: 0 }; } for (const v of o.v || []) if (!this.things.some(x => x.id === v.id)) this.things.push({ ...v, k: 'vacuum' }); for (const [i, k, t, id] of o.r || []) { const c = this.car(i); if (c && !c.ride && c.p) { this.board(c, k); c.ride.t = t; c.ride.id = id; } } }
+  // a word can get lost, above all while the host leaves and nobody has noticed yet. So everybody says again now and then how it stands: a driver what the own car holds, the host all the rest
+  tell(me) { if (this.auth()) this.send(['all', { ...this.snap(), r: [] }]); else if (me) this.send(['have', me.id, me.gift ? me.gift.k : '', me.gift ? me.gift.n : 0]); }
+  do_all([, o]) {
+    if (!o || !Array.isArray(o.b)) return; const d = this.t - o.t, H = new Map((o.g || []).map(g => [g[0], g])), V = o.v || [];
+    o.b.forEach(([at, round, took], i) => { const b = this.boxes[i]; if (b && (b.round !== round || Math.abs(at + d - b.at) > .6)) Object.assign(b, { at: at + d, round, took: took + d }); });
+    for (const c of this.w.cars) { if (!c.remote) continue; const g = H.get(c.id); if (!g || !ITEMS[g[1]]) c.gift = null; else if (!c.gift || c.gift.k !== g[1]) c.gift = { k: g[1], n: g[2], at: 0 }; else c.gift.n = g[2]; }
+    for (const v of V) if (v.ph === 'hunt' && !this.things.some(x => x.id === v.id)) this.things.push({ ...v, k: 'vacuum' }); for (const x of this.things) if (x.k === 'vacuum' && x.ph === 'hunt' && x.t > 2 && !V.some(v => v.id === x.id)) { x.ph = 'gone'; x.t = 0; }
+  }
   // ---- handing out
   place(c) { const i = this.rank.indexOf(c); return i < 0 ? this.rank.length : i + 1; }
   busy(k) { return this.w.cars.some(c => c.gift && c.gift.k === k || c.ride && c.ride.k === k) || this.things.some(o => o.k === k); }
@@ -58,7 +66,7 @@ export class Gifts {
   shut(b, c) { const n = this.rank.length, p = this.place(c); return Math.round((SHUT[p <= n * .45 ? 0 : p <= n * .8 ? 1 : 2] + this.dice(b.i, b.round + 1) * 1.6) * 10) / 10; }
   out(b) { return this.t >= b.at && b.pend < this.t - 1.5; }
   do_give([, i, round, k, item, wait]) { const b = this.boxes[i], c = this.car(k); if (b) { b.round = round + 1; b.took = b.pend > this.t - 1.5 ? b.pend : this.t; b.pend = -99; b.at = this.t + wait; b.by = k; } if (c) { c.asked = 0; if (!c.done) c.gift = { k: item, n: ITEMS[item].n || 1, at: this.t + ROLL, b: i }; } }
-  do_have([, i, k, n]) { const c = this.car(i); if (c && c.remote) c.gift = ITEMS[k] ? { k, n: n | 0 || 1, at: 0 } : null; }
+  do_have([, i, k, n]) { const c = this.car(i); if (!k && c && c.gift && this.t < c.gift.at + 1) return; if (c && c.remote) c.gift = c.gift && c.gift.k === k ? { ...c.gift, n: n | 0 || 1 } : ITEMS[k] ? { k, n: n | 0 || 1, at: 0 } : null; }
   do_no([, k]) { const c = this.car(k); if (c) c.asked = 0; }
   grab(c) {
     if (c.gift || c.ride || c.done || c.asked > this.t || !c.p) return; for (const b of this.boxes) { if (!this.out(b)) continue; const d = sub(c.p, b.p); if (Math.abs(dot(d, b.a.t)) > 2.8 || Math.abs(dot(d, b.a.r)) > 1.85 || Math.abs(dot(d, b.a.u) - .8) > 2.4) continue;
