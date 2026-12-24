@@ -377,6 +377,7 @@ def finish(s,pano=(0,0,14),floorsize=2048,nearsize=2048,farsize=1024,spp=96):
     def pack_probe(a): a=a[:ph,:pw].reshape(ny*nz,S2,pw,3).mean(1).reshape(ny*nz,cols,S2,3).mean(2); return a.reshape(nz,ny,nx,6,3)
     def pas(tag,scale,sp):
         for lm,(o,uv,ks,size) in layers.items():
+            if lm in os.environ.get('HAVE','').split(','): continue      # HAVE=floor,near,far: a run that was cut short goes on with the light pictures it has already saved
             mid=np.concatenate([np.full(len(G[k][0])//3,i) for i,k in enumerate(ks)]); a,ok=bake(s,o,size//scale,sp if lm!='far' else sp//2,[k[1] for k in ks],mid); a=np.minimum(a,LMR*2); a=oidn.denoise(grow(a,ok,6)); a=np.maximum(grow(a,ok,6),0); savehdr(a,f'{OUT}{s.name}_{lm}{tag}.webp',93 if not tag else 85)
         if os.environ.get('NEARONLY'): return keep[1 if tag else 0]
         return pack_probe(bake(s,po,ps,sp*4,['white'],np.zeros(len(F),int))[0])
