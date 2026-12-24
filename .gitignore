@@ -1,0 +1,10 @@
+node_modules/
+dist/
+out/
+xfer/
+releases/
+__pycache__/
+.synced
+.DS_Store
+.env*
+*.tgz
