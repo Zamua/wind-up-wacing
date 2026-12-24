@@ -17,11 +17,13 @@ export class Under extends Place {
   get me() { return this.sess && this.sess.me; }
   // everything as it is at this step, however one got there
   state_(fresh) {
-    const k = this.k, c = this.cast.croc, F = this.flame, T_ = this.teas; this.held = null; this.gain_ = 1; this.surf = null; this.chase = 0; this.beam = k ? 0 : 1; this.flood.stop(); this.flood.far = 0; this.doll.off(); this.tip_ = 0; const has = (q, on) => { if (on !== this.have(q)) on ? this.gain(q) : this.lose(q); }; has('cap', k < 1 || k > 2); has('key', k > 3 || this.have('key')); has('candle', true); if (this.mode !== 'away') this.map.carry('candle');
+    const k = this.k, c = this.cast.croc, F = this.flame, T_ = this.teas; this.held = null; this.gain_ = 1; this.surf = null; this.chase = 0; this.beam = k ? 0 : 1; this.flood.stop(); this.flood.far = 0; this.doll.off(); this.tip_ = 0; if (this.mode !== 'away') this.pack_();
     this.cap.to(k < 1 || k > 2 ? this.onRoof('cap') : () => [FAR, new T.Quaternion(), 1]); this.candle.to(this.onRoof('candle')); this.key.to(() => [FAR, new T.Quaternion(), 1]);
     if (fresh) { if (k > 1) F.light(true); T_.snap(1); if (k === 3) for (const q of T_.L) if (!onCamp(q, 2) && q.x < 330) { q.on = 0; q.v = 0; } } if (k > 3) T_.all(1, this.muffin, 90); this.wax.set(k > 3 ? 3 : 0, true); this.hiss = k === 3 ? 1 : 0; if (k > 4) this.wheel.up = 1; else if (k < 4) this.wheel.up = 0;
     this.sit_(k === 4 ? 'wheel' : k === 5 ? 'bye' : 'camp'); c.set({ jaw: .12, lid: .1, hp: 0, hy: 0, hr: 0, gx: 0, gy: 0, puff: 0, fill: k === 3 ? .46 : 1, lift: 0, pitch: 0, glow: .04 }); this.seen_('croc', k > 1); if (k === 2) this.stalk.home(); else if (k === 3 || k === 6 && !this.plugged) c.place(BED, BED.yaw); else if (k === 4) c.place(P(-134, -16), PI * .9); else if (k === 5) c.place(P(-160, -150), 2.75); if (fresh || k !== 6) c.a.snap(); this.last_ = this.last_ || T_.L[0]; this.block();
   }
+  // what is on your roof here. Not while one only looks in from next door
+  pack_() { const k = this.k, has = (q, on) => { if (on !== this.have(q)) on ? this.gain(q) : this.lose(q); }; has('cap', k < 1 || k > 2); if (k > 3) has('key', true); has('candle', true); this.map.carry('candle'); }
   sit_(how) { for (const n of SMALL) { const o = this.cast[n], s = SEAT[how][n]; o.place(s, s.yaw); o.set({ fall: 0, hy: 0, hp: 0, hr: 0, sq: 0, ...(n === 'teddy' ? { sit: how === 'camp' ? 1 : 0, lean: 0, lid: 0 } : { up: n === 'sock' ? 1 : 0 }) }); o.pose && o.pose('rest'); } }
   seen_(n, on) { const o = this.cast[n]; o.on = on; o.there = on; }
   // what one bumps into: the crocodile, where it lies still
@@ -30,7 +32,7 @@ export class Under extends Place {
   onRoof(k) { return () => top(this.me, k, k === 'candle' && !(this.k === 1 || this.k === 2) ? .28 : 0); }
   get onMuffin() { return () => [this.muffin.clone().setY(this.muffin.y - .35), new T.Quaternion(), .98]; }
   // a place beside a tea light, looking away from it into the room
-  beside(t) { const a = t.x > 340 ? PI : t.x > 244 ? (t.z > -60 ? -H : H) : t.x < -160 && t.z < -80 ? -H : Math.atan2(t.z, -t.x), y = Math.max(0, t.y - 3); for (const d of [0, .7, -.7, 1.5, -1.5, 2.4, -2.4, PI]) { const x = t.x + Math.cos(a + d) * 7, z = t.z - Math.sin(a + d) * 7, g = this.floor(x, y + 6, z); if (g !== null && Math.abs(g - this.floor(x + Math.cos(a + d) * 3, y + 6, z - Math.sin(a + d) * 3)) < 1) return { x, y: g + .3, z, yaw: a + d }; } return P(-160, 60, 0, 0); }
+  nextTo(t) { const a = t.x > 340 ? PI : t.x > 244 ? (t.z > -60 ? -H : H) : t.x < -160 && t.z < -80 ? -H : Math.atan2(t.z, -t.x), y = Math.max(0, t.y - 3); for (const d of [0, .7, -.7, 1.5, -1.5, 2.4, -2.4, PI]) { const x = t.x + Math.cos(a + d) * 7, z = t.z - Math.sin(a + d) * 7, g = this.floor(x, y + 6, z); if (g !== null && Math.abs(g - this.floor(x + Math.cos(a + d) * 3, y + 6, z - Math.sin(a + d) * 3)) < 1) return { x, y: g + .3, z, yaw: a + d }; } return P(-160, 60, 0, 0); }
   floor(x, y, z) { const h = this.sess.w.w.castRay(new R.Ray({ x, y, z }, { x: 0, y: -1, z: 0 }), 20, true); return h ? y - h.timeOfImpact : null; }
   gush(p, n = 20, k = 1) { const D = this.sess.dust, l = .10 + .55 * (this.flame.k || 0) + (this.k < 1 ? .3 : 0); for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = (2 + Math.random() * 7) * k; D.add(p.x + Math.cos(a) * k, p.y, p.z + Math.sin(a) * k, Math.cos(a) * v, (4 + Math.random() * 11) * k, Math.sin(a) * v, (.05 + Math.random() * .09) * k, .9, [1.1 * l, 1.05 * l, l], .8, 1); for (let i = 0; i < n * .3; i++) { const a = Math.random() * 6.28; D.add(p.x + Math.cos(a) * 2 * k, p.y, p.z + Math.sin(a) * 2 * k, Math.cos(a) * 3 * k, 2 + Math.random() * 3, Math.sin(a) * 3 * k, .5 * k, .7, [.7 * l, .68 * l, .66 * l], .3, 0, 2.6); } } }
   drop_(a, b) { return this.wax.drop(a, b); }
@@ -42,7 +44,7 @@ export class Under extends Place {
   // ---- what the scenes leave behind
   after_splash() { this.to(1); this.state_(); const p = this.me.v.mid; if (p.y > 4 || p.x < 376 || -p.z < 70) this.put(this.me, P(418, 108, 0, PI - .3)); this.roam(); this.mood(this.me, 'tired', { glow: .3 }); }
   after_kindle() { this.to(2); this.state_(); this.flame.light(true); this.last_ = this.teas.near(this.me.v.mid)[0]; this.roam(); this.mood(this.me, 'awake'); }
-  after_gulp(snap) { const b = this.beside(this.last_); if (snap || flat(this.me.v.mid, b) > 4) this.put(this.me, b); this.stalk.home(b.x > 0 ? 1 + 2 * 6 : 4 + 6); this.stalk.scare = 2; this.stalk.dk = 0; this.cast.croc.a.set({ hp: 0, jaw: .1, gy: 0 }); this.roam(); this.mood(this.me, 'awake'); }
+  after_gulp(snap) { const b = this.nextTo(this.last_); if (snap || flat(this.me.v.mid, b) > 4) this.put(this.me, b); this.stalk.home(b.x > 0 ? 1 + 2 * 6 : 4 + 6); this.stalk.scare = 2; this.stalk.dk = 0; this.cast.croc.a.set({ hp: 0, jaw: .1, gy: 0 }); this.roam(); this.mood(this.me, 'awake'); }
   after_cake(snap) { this.to(3); this.state_(); if (snap) this.teas.snap(0); this.teas.L.forEach(q => { if (q.x > 330) { q.on = 1; q.at = 0; } }); this.flame.light(true); if (snap || !onCamp(this.me.v.mid)) this.put(this.me, P(-203, 95, RIM, -1.9)); this.roam(); this.mood(this.me, 'awake'); }
   after_wax() { this.flag('croc', 1); this.cast.croc.set({ fill: 1, puff: 0 }); this.hiss = 0; this.wax.set(3); this.held = null; this.me.c.ride = null; this.scene(ACT.play(this), 'play'); }
   after_play() { this.flag('teddy', 1); this.doll.off(); this.to(4); this.state_(); this.flame.light(true); this.put(this.me, P(-170, 100, 0, -H)); this.roam(); this.mood(this.me, 'awake'); }
@@ -53,7 +55,7 @@ export class Under extends Place {
   // the crocodile on the foam
   ride_(dt) { const s = this.surf, c = this.cast.croc, F = this.flood; if (!s) return; if (dt) { s.s += (F.on ? F.v : 0) * dt; if (s.to && s.s > s.to) s.s = s.to; } const q = F.at(s.s); if (F.on) F.s = s.s - 44; c.floor = q.p.y; c.p.set(q.p.x, q.p.y, q.p.z); c.dir = c.want = Math.atan2(-q.t.z, q.t.x); c.v = 0; const t = this.sess.t; c.set({ lift: 5.2 + (F.on ? Math.sin(t * 4.1) * .7 : 0), pitch: Math.asin(clamp(q.t.y, -1, 1)) + (F.on ? .05 * Math.sin(t * 3.3) : 0), roll: F.on ? .06 * Math.sin(t * 2.3) : 0 }); if (!dt || F.on) for (const k of ['lift', 'pitch', 'roll']) { c.a.v[k] = c.a.g[k]; c.a.d[k] = 0; } }
   // ---- coming and going
-  arrive(by) { walls(true); if (this.k > 5 && this.plugged && by !== 'gully') { } this.flame.out('', true); this.map.carry('candle'); }
+  arrive(by) { walls(true); this.pack_(); if (this.k > 5 && this.plugged && by !== 'gully') { } this.flame.out('', true); this.map.carry('candle'); }
   away_() { super.away_(); this.hud.el.classList.remove('unlit'); this.gone = 0; walls(false); still(); }
   goods() { super.goods(); this.map.carry('candle'); }
   stop_() { this.hud.el.classList.remove('unlit'); walls(false); still(); super.stop_(); }

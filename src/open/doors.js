@@ -4,4 +4,5 @@ import { Door } from '../sim/door.js';
 const H = Math.PI / 2; export const gate = ({ id, a, b, box, r, c, open }) => { const n = h => [Math.round(Math.cos(h * H)), -Math.round(Math.sin(h * H))]; return Object.assign(new Door({ a: [a[1], a[3], -a[2]], n: n(a[4]), b: [b[1], b[3], -b[2]], m: n(b[4]), d: 0, box, r, c }), { id, from: a[0], to: b[0], open: open || (() => true) }); };
 export const DOORS = [
   { id: 'gully', a: ['square', 930, 112.7, -8, 1], b: ['under', 418, -70, 84, 1], box: [-13, 13, 0, 14], open: L => L.k.square > 8 },
+  { id: 'pipe', a: ['under', -1000, -22, -59.5, 2], b: ['site', 50, -200, -40, 2], r: 16, c: 16 },
 ].map(gate);
