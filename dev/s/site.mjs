@@ -1,9 +1,14 @@
-// the building site and the last bus. PART=stops,scenes,all, and FILM=name (dev/scenes.mjs)
+// the building site and the last bus. PART=stops,scenes,all,lost,home, and FILM=name (dev/scenes.mjs)
 import { kit, START } from '../scenes.mjs';
 export default async t => {
   const { log } = t, { E, p, ok, go, run, film, scenes, end } = await kit(t, 'site', 'bus'), parts = (E.PART || 'stops').split(','); if (E.FILM) return film();
   if (parts.includes('stops')) for (const at of [0, 1, 2, 3, 4, 5, 6, 7]) { await go(at); const s = await run(60); ok(at ? s.mode === 'roam' && s.k === (at === 6 ? 5 : at) : s.mode === 'scene', `start at ${at}: ${JSON.stringify(s)}`); }
-  if (parts.includes('scenes')) await scenes([[0, 'out', '', 1], [1, 'woof', 'M.put(me,P(-500,-62,8,3))', 2], [2, 'fetch', 'M.caught()', 3], [2, 'wish', "M.scene(A.wish(M),'wish')", 3], [2, 'hello', 'M.put(me,P(-766,276,8,2.4))', 2], [4, 'gate', "M.put(me,P(-706,326,7,1.5));M.scene(A.gate(M),'gate')", 5], [5, 'miss', 'M.put(me,P(-700,424,7,1.5))', 6], [5, 'hop', "M.after_miss(true);M.bus.at(206,{st:'red'});M.stop_l.set('red');M.put(me,P(34,494,0,0))", 6, 'scene']]);   // then it is black until the next place is there
+  if (parts.includes('scenes')) await scenes([[0, 'out', '', 1], [1, 'woof', 'M.put(me,P(-500,-62,8,3))', 2], [2, 'fetch', 'M.caught()', 3], [2, 'wish', "M.scene(A.wish(M),'wish')", 3], [2, 'hello', 'M.put(me,P(-766,276,8,2.4))', 2], [4, 'gate', "M.put(me,P(-706,326,7,1.5));M.scene(A.gate(M),'gate')", 5], [5, 'miss', 'M.put(me,P(-700,424,7,1.5))', 6], [5, 'hop', "M.after_miss(true);M.bus.at(206,{st:'red'});M.stop_l.set('red');M.put(me,P(34,494,0,0))", 6, 'scene'], [7, 'home', "M.put(me,P(-626,494,0,0))", 7, 'scene']]);   // then it is black until the next place is there
+  // a later visit: the bus takes you back to the street
+  if (parts.includes('home')) {
+    await go(7); await run(20); await p.evaluate(START, 'M.put(me,P(-626,494,0,0))'); let q; for (let i = 0; i < 60; i++) { q = await run(30); q.id = await p.evaluate(() => __sh.app.match.id); if (q.id !== 'site' && q.mode === 'roam') break; await p.waitForTimeout(200); }
+    await run(45); await p.shot('home'); const c = await p.evaluate(() => { const M = __sh.app.match, p = M.sess.me.v.mid; return [M.id, p.x | 0, -p.z | 0, p.y | 0]; }); ok(q.mode === 'roam' && c[0] === 'button' && Math.hypot(c[1] - 662, c[2] - 384) < 20, `home by bus: ${c}`);
+  }
   // somebody drives the whole way: along the little lights, and in the yard in circles until the game there is over
   // the three who got lost: shut without the thing, open with it, and the way over the water under an umbrella
   if (parts.includes('lost')) {

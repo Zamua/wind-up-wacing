@@ -1,6 +1,6 @@
 // The way home. Out of the pipe into the creek, up to a building site with somebody who guards it, and then the last bus. Everything here is a secret from the user: no word of it in chat or commits.
 import { Place, flat } from '../place.js'; import { V, clamp, facing } from '../../tale/stage.js'; import { tsfx } from '../../tale/sound.js';
-import { NIGHT, HOST, TOPBALL, DROP, SPLASH, LOO, GX, COOP, LOOP } from './day.js'; import { ACT } from './acts.js'; import { P, KH, BED, G, FENCE, SLAB, SHELTER, free } from './ground.js'; import { Dog } from './dog.js'; import { Guard, LIES, OUT } from './guard.js'; import { Ball } from './ball.js'; import { Gate } from './gate.js'; import { Bus, Light } from './bus.js'; import { Tracks } from './tracks.js'; import { nsfx } from './sound.js'; import { Lost } from './lost.js'; import { Glide } from '../glide.js'; import { qstill } from '../square/sound.js';
+import { NIGHT, HOST, TOPBALL, DROP, SPLASH, LOO, CORNER, GX, COOP, LOOP } from './day.js'; import { ACT } from './acts.js'; import { P, KH, BED, G, FENCE, SLAB, SHELTER, free } from './ground.js'; import { Dog } from './dog.js'; import { Guard, LIES, OUT } from './guard.js'; import { Ball } from './ball.js'; import { Gate } from './gate.js'; import { Bus, Light, STOP } from './bus.js'; import { Tracks } from './tracks.js'; import { nsfx } from './sound.js'; import { Lost } from './lost.js'; import { Glide } from '../glide.js'; import { qstill } from '../square/sound.js';
 const PI = Math.PI, H = PI / 2, SLABM = P((SLAB[0] + SLAB[1]) / 2, (SLAB[2] + SLAB[3]) / 2);
 // how far you are. 0: still in the pipe. 1: out of the water. 2: you have met the dog. 3: you know what it wishes for. 4: you have it. 5: the gate is open. 6: after the bus. 7: you have been home, and everything here is as you left it
 export class Site extends Place {
@@ -28,8 +28,10 @@ export class Site extends Place {
   after_gate(snap) { const me = this.sess.me; if (this.have('ball')) this.lose('ball'); if (snap || !this.gate.on) this.gate.set(true); this.outside_(!snap); this.flag('dog', 1); this.to(5); if (flat(me.v.mid, P(GX, 360)) > 110) this.put(me, P(GX, 356, KH, H)); this.roam(); this.mood(me, 'happy'); this.later(1.4, () => this.mood(me, 'awake')); }
   after_miss(snap) { const me = this.sess.me, b = this.bus; if (snap || flat(me.v.mid, P(-664, 484)) > 60) this.put(me, P(-664, 484, 0, 0)); if (b.st === 'stand') b.go('off'); b.open = b.want = 0; this.stop_l.set('red'); this.guard.mode('road'); this.W0 = Math.max(1.6, this.W); this.far_ = -664; this.to(6); this.roam(); this.mood(me, 'firm'); }
   after_hop() { const t = this.trip, ready = this.ready; this.held = null; this.sess.me.c.ride = null; if (!t.constructor.PLACES.night) { this.to(7); this.bus.at(-455, { open: 1, want: 1 }); this.outside_(); this.stop_l.set('green'); this.put(this.sess.me, P(-520, 436, KH, 0)); this.W = 2; return this.roam(); } if (!ready()) { this.fade = this.fadeTo = 1; return this.scene((function* () { yield () => ready(); })(), 'hop'); } this.to(7); t.land('bus'); }
+  // the bus back is there again for the next time
+  after_home() { const ready = this.ready; this.held = null; this.sess.me.c.ride = null; if (!ready()) { this.fade = this.fadeTo = 1; return this.scene((function* () { yield () => ready(); })(), 'home'); } this.bus.at(STOP, { open: 1, want: 1 }); this.outside_(); this.trip.land('bus', CORNER); }
   // the next place gets ready while one is still on the way there
-  ride() { const t = this.trip; return this.ready = t.constructor.PLACES.night ? t.travel('night') : () => true; }
+  ride(to = 'night') { const t = this.trip; return this.ready = t.constructor.PLACES[to] ? t.travel(to) : () => true; }
   // ---- things that happen
   caught() { this.free(); this.scene(ACT.fetch(this), 'fetch'); }
   dodged(n) { const me = this.sess.me; this.mood(me, n > 1 ? 'happy' : 'startled'); me.a.hit({ roll: 2 }); this.later(.9, () => this.mode === 'roam' && this.mood(me, 'awake')); tsfx('hop', { v: .5 }); }
@@ -55,10 +57,11 @@ export class Site extends Place {
     if (k > 0 && k < 4 && b.is === 'lie' && flat(p, b.p) < 7 && Math.abs(p.y - b.p.y) < 6) { b.arc(() => me.v.obj.position.clone().addScaledVector(me.v.u, me.v.d.roof + 1.2), .5, () => { b.hide(); this.gain('ball'); me.a.hit({ sq: .8 }); }); tsfx('found', { v: .7 }); this.hop(me, 1); this.mood(me, 'happy'); this.later(1.2, () => this.mood(me, 'awake')); this.to(4); this.map.high(p.x, y, 620); this.guard.bark(true); }
     if (k === 4 && this.have('ball')) can.push(['toss', 'ball', null, 5, () => this.toss()]); if (k === 4 && !this.have('ball') && b.is === 'fly' && S.t > b.told + 9 && g.m === 'after') { this.biteBall(); g.mode('bring'); this.dog.a.set({ jaw: .32 }); }   // it has always found it so far
     if (k === 5 && y > 414) return this.scene(ACT.miss(this), 'miss'); if (k === 6) { const u = this.bus, d = u.rear - p.x; if (u.st === 'red' && d < 34 && Math.abs(p.z - u.z) < 60) return this.scene(ACT.hop(this), 'hop'); }
+    if (k > 6 && this.bus.st === 'stand') { const u = this.bus, d = u.rear - p.x; if (d > -4 && d < 34 && Math.abs(p.z - u.z) < 30) return this.scene(ACT.home(this), 'home'); }
     super.think(dt, can);
   }
   toot() { const S = this.sess, c = this.can; if (this.mode === 'roam' && !(S.hornT > S.t - .35)) { if (!c) this.guard.toot(); if (flat(S.me.v.mid, LOO) < 48 && !c) this.loo(); } super.toot(); }
-  marks() { const L = [], k = this.k, a = (n, p) => L.push([n, p.x, p.z]); if (k === 1) a('friend', SLABM); if (k === 2 || k === 4) a('bus', P(GX, FENCE - 10)); if (k === 3) a('ball', this.ball.p); if (k === 5) a('bus', SHELTER); if (k === 6) a('bus', { x: this.bus.rear, z: this.bus.z }); return L; }
+  marks() { const L = [], k = this.k, a = (n, p) => L.push([n, p.x, p.z]); if (k === 1) a('friend', SLABM); if (k === 2 || k === 4) a('bus', P(GX, FENCE - 10)); if (k === 3) a('ball', this.ball.p); if (k === 5) a('bus', SHELTER); if (k > 5) a('bus', { x: this.bus.rear, z: this.bus.z }); return L; }
   // nothing moves then, so nobody would tell the wind under the umbrella to be quiet
   pause() { super.pause(); qstill(this.paused); }
   big(at) { const r = super.big(at); qstill(this.paused); return r; }

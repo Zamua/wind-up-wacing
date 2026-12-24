@@ -78,4 +78,10 @@ export const ACT = {
     S.mood(me, 'happy'); me.eye = () => d.at('head'); S.cam(() => ({ x: b.rear, y: 13, z: b.z, yaw: PI }), [-1.0, 6.2, 9.4], [22, 1.2, -2.0], 50, { e2: [-.6, 5.6, 8.2], d: 7 }); d.max = b.v - 12; yield .8; d.max = 26; yield .8; d.stop(); d.a.set({ pant: 1, wag: 1 }); yield .5; d.pose('sit'); S.guard.bark(); yield .6; S.honk(me, .8); yield .8; S.mood(me, 'warm'); S.guard.bark(true); yield .5; S.honk(me, .6); yield 1.4;
     const x = b.x; shot(S, [x - 330, 538, 48], [x + 60, 494, 58], 44, { e2: [x - 316, 542, 146], a2: [x + 420, 494, 70], d: 6 }); me.eye = null; tsfx('call', { v: .5, slow: 1.2 }); yield 3.4; yield* S.black(1.2); yield () => ready();
   },
+  // afterwards it takes you home whenever you like, and nobody has to throw you
+  *home(S) {
+    const me = S.sess.me, b = S.bus, d = S.dog, ready = S.ride('button'); S.guard.mode('still'); d.pose('stand'); d.go([P(-770, 474), P(-700, 490)], 30, () => d.pose('sit')); me.eye = () => b.step().setY(16); S.go(me, [[b.rear - 21, b.z]], 14); S.cam({ x: b.rear, y: 0, z: b.z, yaw: 0 }, [-41, 3.0, 13], [-9, 7.5, 0], 40, { e2: [-38, 2.6, 11], d: 4 }); S.mood(me, 'happy'); yield () => me.pi.done; S.honk(me, .7); yield .4; b.kneel(6); yield 1.1;
+    const q1 = Q(PI), s0 = me.v.mid.clone().sub(b.step()), q0 = me.v.obj.quaternion.clone(); let k_ = 0; S.held = () => { const e = ease(k_), s = b.step().add(V(0, 1.25, 0)); return [V(s.x + lerp(s0.x, .4, e), s.y + lerp(s0.y - 1.25, 0, e) + Math.sin(k_ * PI) * 5, s.z + lerp(s0.z, 0, e)), q0.clone().slerp(q1, e)]; }; tsfx('hop', { v: .7 }); yield* S.tween(.5, k => { k_ = k; }, true); sfx('tin', { v: .8 }); me.a.hit({ sq: 1, bob: 1 }); yield .25;
+    S.cam(() => ({ x: b.rear, y: 13 + b.dip, z: b.z, yaw: PI }), [2.2, 6.0, 12.5], [20, 3.4, -2.4], 56, { e2: [2.0, 5.4, 11], d: 7 }); me.eye = () => d.at('head'); b.kneel(0); b.door(0); yield 1.1; b.go('gone'); d.a.set({ wag: 1, brow: .4 }); yield 1.0; S.guard.bark(true); yield .6; S.honk(me, .8); yield 1.8; me.eye = null; S.mood(me, 'warm'); yield .8; yield* S.black(1.0); yield () => ready();
+  },
 };
