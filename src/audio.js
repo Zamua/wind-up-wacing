@@ -1,5 +1,5 @@
 // Every sound is made here: little electric motors, a ratchet, tin and wood, and a music box that somebody left running.
-import { save } from './save.js'; import { FAR, FARHUM } from './farsound.js'; import { TOWN, TOWNHUM } from './townsound.js'; import './fairsound.js';
+import { save } from './save.js'; import { FAR, FARHUM } from './farsound.js'; import { TOWN, TOWNHUM } from './townsound.js'; import './fairsound.js'; import './holisound.js';
 let C, out, mus, fxb, rev, noise; const R = Math.random; export const A = { on: false, mus: () => save.mus };
 const env = (g, t, a, d, v = 1) => { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); };
 export function start() {
