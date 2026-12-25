@@ -7,7 +7,7 @@ sheet_of('bakery'); A=s.ART; x0,x1,y0,y1,H=s.B
 M('tiles','slabs','#d8c9a8',.34,0,44,'#a89a7c',surf='tile'); M('bwall','plaster','#d9b98a',.9,0,50,'#c2a273'); M('btile','wtile','#e9ecdf',.22,0,24,'#cdd2c2'); M('bench','wood','#d8a868',.44,0,34,'#bf9052'); M('benchd','wood','#8a5a34',.42,0,30,'#6f4728'); M('steelb','plain','#b4bcc2',.28,1,16); M('steeld','plain','#6c757c',.38,1,16); M('belt5','rubber','#4a3c30',.72,0,9,'#40342a'); M('dough','plaster','#f0dcb0',.62,0,60,'#e6cf9e'); M('flour','fabric','#f7f3e8',1,0,10,'#f4efe2'); M('crust','leather' if False else 'plaster','#b8692a',.42,0,22,'#9c5520'); M('crustd','plaster','#8a4a1e',.46,0,22,'#743c16'); M('crumb','fabric','#e8c98a',1,0,9); M('creamr','plain','#a8321f',.24,0,16); M('enam','plain','#7fae9c',.24,0,16,'#7fae9c'); M('icing','plain','#f6e4e6',.3,0,16); M('pinkc','plaster','#e59aa8',.6,0,24); M('choc','plain','#4a2716',.28,0,16); M('awn','fabric','#c9463a',.95,0,20)
 M('brick5','brick','#a85a3a',.9,0,24,'#8a4326'); M('exitgr','plain','#2f8a4a',.3,0,16); M('sackm','fabric','#d8c69c',1,0,9,'#cdb98c'); M('cardb','paint','#c9a06a',.9,0,24,'#b08a55'); 
 BLOTS=[(-118,40,13),(-95,31,13),(-71,41,13)]; lay_=s.lay; s.lay=lambda p,u,top,lm: lay_(p,u,top,lm)+np.array([0,0,.05 if p[2]>30 and (any(math.hypot(p[0]-x,p[1]-y)<r for x,y,r in BLOTS) or math.hypot((p[0]-PX)/29,(p[1]-OY)/16.5)<1) else 0])      # the tape lies on top of the flour
-s.build('plastic'); s.startline()
+s.sew=5; s.short=12; s.build('plastic'); s.startline()
 from functools import partial; spot_=partial(spot_,s); limb=partial(limb,s); loft=partial(loft,s)
 lamp(s,'exitg','#40ffa0',2.4,2); lamp(s,'emberl','#ff7a22',5,5); lamp(s,'bulbw','#ffcf8a',9,8)
 WARM=(1.,.76,.48); MOON=(.50,.66,1.); FIRE=(1.,.42,.12); HP=math.pi/2
@@ -84,7 +84,7 @@ for k,x in enumerate((11,22,33,44)): cake(x,RY+3.4,21,k); cake(x,RY-4.2,21,k+2)
 for k,x in enumerate(np.arange(8,50,5.8)): [croissant(x,RY+e*5,10.4,3.,.4*k) if k%2 else bun(x,RY+e*5,10.4,2.4) for e in(1,-1)]
 for k,x in enumerate((11,22,33,44)): s.artbox((x,RY-CW/2+1.5,22.4),(4.4,.2,2.5),{'-y':A[f'tag{k}']},'page',None,(-.25,0,0),0,gloss='pa')
 # ---- the tunnel oven
-ol,oc=OX1-OX0,(OX0+OX1)/2; s.box((oc,OY,OZ-1),(ol+6,20,2),'steeld','belt',.2); [s.box((oc,OY+e*4.2,OZ-.03),(ol+5.6,8.0,.14),'belt5',None,0) for e in(1,-1)]; s.box((oc,OY,OZ+.0),(ol+5,.25,.12),'steelb',None,0)
+ol,oc=OX1-OX0,(OX0+OX1)/2; s.box((oc,OY,OZ-1),(ol+6,20,2),'steeld','belt',.2); [s.box((oc,OY+e*4.2,OZ-.03),(ol+5.6,8.0,.14),'belt5',None,0) for e in(1,-1)]; s.box((oc,OY,OZ+.0),(ol+1.6,.25,.12),'steelb',None,0)
 s.box((oc,OY,(OZ-2)/2),(ol-6,22,OZ-2),'steeld','prop',.3)
 for x in np.arange(OX0+10,OX1-4,17.4): s.box((x,OY-11.2,17),(14.6,.6,26),'enam',None,.4); s.box((x,OY-11.7,26),(8,.8,1.2),'steelb',None,.3)
 for e in(1,-1):      # the walls inside: bricks, with a shelf full of loaves that bake behind the bars

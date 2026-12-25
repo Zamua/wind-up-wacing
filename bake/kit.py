@@ -177,7 +177,7 @@ class Room:
         """a slide or a cardboard road ends LIP above the table or the floor it comes down on. In the same plane the two flicker through each other, and the one below is black there, because no light gets under the road"""
         n=len(s.P); back=[]; deck=('card','cardw','plastic')
         for idx in s.segs(deck):
-            if len(idx)<20: continue
+            if len(idx)<getattr(s,'short',20): continue
             for run,nb in((idx[:-1],(idx[0]-1)%n),(idx[:-1][::-1],idx[-1])):
                 if s.St[nb] in deck+('air','loop','drum'): continue
                 z0=s.P[nb,2]; up=0; k=0
@@ -324,7 +324,7 @@ def fulltris(s):
     for k,v in G.items():     # drop triangles that vanish once corners are welded
         a=[np.concatenate([q[i] for q in v]) for i in range(3)]; w=np.round(a[0]*500).reshape(-1,3,3); z=[np.abs(w[:,i]-w[:,(i+1)%3]).sum(1)>0 for i in range(3)]; ok=np.repeat(z[0]&z[1]&z[2],3); out[k]=[x[ok] for x in a]
     return out
-def sew(P,uv,vi,few=4,bend=.55):
+def sew(P,uv,vi,few=4,bend=.55,rounds=1):
     """on a surface that twists, the unwrapping leaves single triangles over as islands of their own, too small for a texel, and they stay dark: lay them out again as the continuation of the triangle next to them"""
     from collections import defaultdict
     n=len(P)//3; T=vi.reshape(-1,3); Q=P.reshape(-1,3,3); W=uv.reshape(-1,3,2).copy(); N=np.cross(Q[:,1]-Q[:,0],Q[:,2]-Q[:,0]); N/=np.linalg.norm(N,axis=1)[:,None]+1e-12; E=defaultdict(list)
@@ -340,17 +340,22 @@ def sew(P,uv,vi,few=4,bend=.55):
             q=L[0][0]
             if np.abs(at(t,a)-at(q,a)).max()<1e-6 and np.abs(at(t,b)-at(q,b)).max()<1e-6: up[top(t)]=top(q)
     lab=np.array([top(i) for i in range(n)]); size=np.bincount(lab,minlength=n)[lab]; done=0
-    for t in np.where(size<=few)[0]:
-        best=None
-        for k in range(3):
-            a,b=int(T[t,k]),int(T[t,(k+1)%3])
-            for q,_ in E[(min(a,b),max(a,b))]:
-                if size[q]>few and N[q]@N[t]>bend and (best is None or N[q]@N[t]>best[0]): best=(N[q]@N[t],q,k)
-        if not best: continue
-        _,q,k=best; a,b=int(T[t,k]),int(T[t,(k+1)%3]); A,B,C=Q[t,k],Q[t,(k+1)%3],Q[t,(k+2)%3]; o=[j for j in range(3) if T[q,j] not in(a,b)]
-        if not o: continue
-        e=B-A; l=e@e+1e-12; ua,ub,uo=at(q,a),at(q,b),W[q,o[0]]; f=lambda p:((p-A)@e/l,np.linalg.norm(p-A-(p-A)@e/l*e)); x,y=f(Q[q,o[0]]); X_,Y_=f(C); d=(uo-ua-x*(ub-ua))/(y+1e-9); W[t,k]=ua; W[t,(k+1)%3]=ub; W[t,(k+2)%3]=ua+X_*(ub-ua)-Y_*d; done+=1
-    print('SEWN',done,'of',int((size<=few).sum()),'single triangles',flush=True); return W.reshape(-1,2)
+    small=int((size<=few).sum())
+    for _ in range(rounds):     # several of them in a row take several rounds, from both ends towards the middle (s.sew=5; True is one)
+        new=[]
+        for t in np.where(size<=few)[0]:
+            best=None
+            for k in range(3):
+                a,b=int(T[t,k]),int(T[t,(k+1)%3])
+                for q,_ in E[(min(a,b),max(a,b))]:
+                    if size[q]>few and N[q]@N[t]>bend and (best is None or N[q]@N[t]>best[0]): best=(N[q]@N[t],q,k)
+            if not best: continue
+            _,q,k=best; a,b=int(T[t,k]),int(T[t,(k+1)%3]); A,B,C=Q[t,k],Q[t,(k+1)%3],Q[t,(k+2)%3]; o=[j for j in range(3) if T[q,j] not in(a,b)]
+            if not o: continue
+            e=B-A; l=e@e+1e-12; ua,ub,uo=at(q,a),at(q,b),W[q,o[0]]; f=lambda p:((p-A)@e/l,np.linalg.norm(p-A-(p-A)@e/l*e)); x,y=f(Q[q,o[0]]); X_,Y_=f(C); d=(uo-ua-x*(ub-ua))/(y+1e-9); W[t,k]=ua; W[t,(k+1)%3]=ub; W[t,(k+2)%3]=ua+X_*(ub-ua)-Y_*d; done+=1; new.append((t,size[q]))
+        for t,k in new: size[t]=k
+        if not new: break
+    print('SEWN',done,'of',small,'single triangles',flush=True); return W.reshape(-1,2)
 def lmuv(s,parts,lm,size,gap=True):
     """unwrap one light layer; returns a baking object whose loops are in the same order as the triangles. gap: four texels of air between the pieces, without it the light of one piece leaks into the edges of the next as dark dotted lines (rooms baked before that was found have none, their old light only fits the old layout)"""
     P=np.concatenate([p[0] for p in parts]); Nn=np.concatenate([p[1] for p in parts]); n=len(P); me=D.meshes.new('lm_'+lm); q=np.round(P*500).astype(np.int64); u,ix,inv=np.unique(q,axis=0,return_index=True,return_inverse=True); inv=inv.reshape(-1).astype(np.int32)
@@ -359,7 +364,7 @@ def lmuv(s,parts,lm,size,gap=True):
     else:
         bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(60),island_margin=(1.2 if gap else 2.4)/size,margin_method='SCALED' if gap else 'ADD',correct_aspect=False); bpy.ops.object.mode_set(mode='OBJECT')
     at=me.attributes.new('custom_normal','FLOAT_VECTOR','CORNER'); at.data.foreach_set('vector',Nn.astype(np.float32).ravel()); me.update(); l=me.uv_layers['lm']; uv=np.empty(n*2,np.float32); l.data.foreach_get('uv',uv); uv=uv.reshape(-1,2)
-    if getattr(s,'sew',False) and lm!='floor': uv=sew(P,uv,inv); l.data.foreach_set('uv',uv.astype(np.float32).ravel()); me.update()
+    if getattr(s,'sew',False) and lm!='floor': uv=sew(P,uv,inv,rounds=int(s.sew)); l.data.foreach_set('uv',uv.astype(np.float32).ravel()); me.update()
     return o,uv
 def bake(s,o,size,spp,mats,mid):
     im=D.images.new('b'+o.name,size,size,float_buffer=True,alpha=True); im.generated_color=(0,0,0,0); me=o.data; me.materials.clear()

@@ -14,7 +14,7 @@ _t=s.tapes
 def tapes(idx,lm,m='tape',top=None):     # on the blackboard the lines are chalk
     if s.U[idx[len(idx)//2]][2]>.5: return _t(idx,lm,m,top)
     _t(idx,lm,'chalkm' if abs(s.P[idx[5]][1]-BY)<1 else 'tapey',top)
-s.tapes=tapes; s.build('plastic'); s.startline()
+s.tapes=tapes; s.sew=5; s.build('plastic'); s.startline()
 from functools import partial; spot_=partial(spot_,s); limb=partial(limb,s); loft=partial(loft,s)
 lamp(s,'exitg','#40ffa0',2.4,2); lamp(s,'bulbw','#ffcf8a',9,8); lamp(s,'aqual','#a8f0ff',5,3)
 WARM=(1.,.76,.48); MOON=(.50,.66,1.); HP=math.pi/2
