@@ -129,7 +129,7 @@ hl=light('AREA',(dx,y0+6,56),260000,(1.,.76,.46),22,(0,60,6)); s.hall.append(hl)
 s.supports(18,('card',),('books','blocks'),2.6)
 gablecat(s,-108,-111,40 if False else 0,1.2,scale=1.05)
 line(s,'marble',.025,.05,5,-10); line(s,'domino',.02,.05,8,10); line(s,'block',.985,1.01,3,-10.6)
-s.meta['key']=[-55,1.5,113]
+s.meta['key']=[-55,1.5,113]; s.meta['grid']=[4,3.6]      # the slide ends 28 behind the line
 s.meta['mach']=dict(k='school',erase=dict(x=6,z=-BY,y=74,a=17,per=6.4),box=[7.4,2.6,3.6],fish=[ax_,38,114,9,2.6])
 s.meta.update(title='The classroom',stick=1,moonDir=[-.8,.47,-.18])
 if __name__=='__main__': main(s,(10,0,52),nearsize=int(os.environ.get('NEAR',4096)),floorsize=2048,farsize=1024)
