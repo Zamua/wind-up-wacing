@@ -1,6 +1,7 @@
-// the whole storm drain in one go, driven by itself, without pictures: BIG=0 node dev/play.mjs dev/s/drain_all.mjs 480x296 /tmp/x_     AT=2 from there on, TO=5 as far as that, SKIP=1 every scene is skipped after SKIP seconds, SHOTS=1 a picture whenever something begins or ends, MAX=240 seconds of playing
+// the whole storm drain in one go, driven by itself, without pictures: BIG=0 node dev/play.mjs dev/s/drain_all.mjs 480x296 /tmp/x_     AT=2 from there on, TO=5 as far as that, SKIP=1 every scene is skipped after SKIP seconds, SHOTS=1 a picture whenever something begins or ends, MAX=240 seconds of playing, HAVE=bread,umbrella what is on the roof besides
 export default async ({ open, log }) => {
   const E = process.env, p = await open('Robin', { races: 2, seen: {}, tale: 99, vol: 0 }); await p.scr('home'); await p.evaluate(() => __sh.freeze(true)); await p.evaluate(k => { __sh.app.open('under', k); }, +(E.AT || 0)); await p.till(() => __sh.app.match && !__sh.app.match.busy); await p.st(1 / 60, 8);
+  if (process.env.HAVE) await p.evaluate(L => { for (const q of L) __sh.app.match.gain(q); }, process.env.HAVE.split(','));
   await p.evaluate(skip => {
     const M = window.M = __sh.app.match, S = M.sess, me = S.me, track = S.w.track; window.D_ = S.draw; window.L_ = []; window.t_ = 0; let was = '', k0 = -1, stuck = 0, since = 0, back = 0, i = 0, plan = null, at = -9;
     const PIT = [[418, 0], [418, 60], [418, 110], [400, 122]], tun = () => { const g = track.at(Math.max(0, M.along()) + 11).p; return [g.x, -g.z]; };

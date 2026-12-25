@@ -1,6 +1,6 @@
 // Two spots in the drain that stay shut until you come back with something from elsewhere: a pipe with somebody in it, and a shelf high up where warm air rises. What locks.js does by itself is not here.
 import R from '@dimforge/rapier3d-compat'; import { V, clamp, lerp, ease, facing } from '../../tale/stage.js'; import { sfx } from '../../audio.js'; import { flat } from '../place.js'; import { Item } from '../things.js'; import { usfx } from './sound.js'; import { qsfx } from '../square/sound.js'; import { P } from './day.js'; import { Rat } from './folk.js'; import { Brolly } from './small.js'; import { shot, till } from './acts.js'; import * as T from 'three';
-const PI = Math.PI, H = PI / 2, Q = (y, p = 0, r = 0) => new T.Quaternion().setFromEuler(new T.Euler(r, y, p, 'YZX')), HOLE = P(-40, -170), SITS = P(-40, -171.5, .2, H), EATS = P(-66, -158, 0, .9), WARM = P(120, 205, 1.3), LEDGE = P(110, 223, 66.3, 0);
+const PI = Math.PI, H = PI / 2, Q = (y, p = 0, r = 0) => new T.Quaternion().setFromEuler(new T.Euler(r, y, p, 'YZX')), HOLE = P(-40, -170), SITS = P(-40, -171.5, .2, H), EATS = P(-66, -158, 0, .9), LEDGE = P(110, 223, 66.3, 0); export const WARM = P(120, 205, 1.3);
 export class Shut {
   constructor(S) {
     this.S = S; this.t = 0; const w = S.sess.w; this.rat = new Rat(S.core, S.sess.rv, S.shapes.rat, w, SITS); this.wall = w.fixed(R.ColliderDesc.cuboid(7.4, 7, 2.5).setTranslation(HOLE.x, 7, HOLE.z + 1), 'prop'); this.crust = new Item(S, 'bread', { x: 0, y: -90, z: 0 }); this.top = new Brolly(S); const me = this;
