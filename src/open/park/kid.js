@@ -3,10 +3,12 @@
 import { Body, V, lerp, clamp, PI, turn, sm, elbow, aim, rot, T } from '../beast.js'; import { Act } from '../../tale/act.js'; import { patch } from '../../gfx/toys.js';
 const SP = { v: [1.6, .9], crouch: [1.25, .82], lean: [1.6, .7], hd: [2.0, .72], hp: [2.2, .72], hr: [1.8, .55], arms: [1.9, .6], reach: [1.7, .9], grip: [3.2, .8], wave: [2.6, .7], point: [2.2, .72], fly: [1.8, .8], jaw: [5, .6], joy: [3, .8], brow: [4, .6], sq: [3.6, .22], hem: [2.6, .20], tx: [2.3, .20], tz: [2.1, .20], yw: [2.4, .5] };
 const REST = { v: 0, crouch: 0, lean: 0, hd: 0, hp: 0, hr: 0, arms: 0, reach: 0, grip: .25, wave: 0, point: 0, fly: 0, jaw: 0, joy: 0, brow: 0, sq: 0, hem: 0, tx: 0, tz: 0, yw: 0 };
-const Y = V(0, 1, 0), Q = new T.Quaternion(), Q2 = new T.Quaternion(), GRIP = V(.1, -4.95, -.35), RIM = [[10.2, -3.5], [8.6, -4.3], [-3.6, -4.3], [-4.6, -3.6]], HIP = 20.5, SOLE = 4.3, G9 = 210, on = (o, x, y, z) => V(x, y, z).applyQuaternion(o.q).add(o.p);
+const Y = V(0, 1, 0), Q = new T.Quaternion(), Q2 = new T.Quaternion(), GRIP = V(.1, -4.6, -.62), RIM = [[10.2, -3.5], [8.6, -4.3], [-3.6, -4.3], [-4.6, -3.6]], HIP = 20.5, SOLE = 4.3, G9 = 210, on = (o, x, y, z) => V(x, y, z).applyQuaternion(o.q).add(o.p);
+// how a hand takes hold of something that lies in the world like qc, when the forearm comes along f: thumb and fingers at its two sides, and the wrist bends no further than a wrist does. The thing itself turns between the fingers as on an axle
+const BEND = .62, grasp = (qc, f) => { const d = V(0, -1, 0).applyQuaternion(qc), w = d.angleTo(f), z = V(0, 0, 1).applyQuaternion(qc); if (w > BEND) { const ax = f.clone().cross(d); if (ax.lengthSq() < 1e-6) ax.copy(z); d.copy(f).applyAxisAngle(ax.normalize(), BEND); } const side = f.clone().cross(Y); if (side.dot(z) < 0) side.negate(); const k = sm(.25, .7, z.clone().addScaledVector(d, -z.dot(d)).length()); z.lerp(side, 1 - k).addScaledVector(d, -z.dot(d)).normalize(); const y = d.negate(); return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(y.clone().cross(z), y, z)); };
 export class Kid {
   constructor(core, rv, shape, o = {}) {
-    this.b = new Body(core, rv, shape, { lift: 26, dark: .42 }); this.g = this.b.g; this.p = V(o.x || 0, o.y || 0, o.z || 0); this.dir = o.yaw || 0; this.a = new Act(SP, REST); this.v = 0; this.ph = 0; this.t = Math.random() * 9; this.bx = this.bz = this.bxv = this.bzv = 0; this.air = 0; this.d0 = this.dir; this.gait = 0;
+    this.b = new Body(core, rv, shape, { lift: 26, dark: .42 }); this.g = this.b.g; this.p = V(o.x || 0, o.y || 0, o.z || 0); this.dir = o.yaw || 0; this.a = new Act(SP, REST); this.v = 0; this.ph = 0; this.t = Math.random() * 9; this.bx = this.bz = this.bxv = this.bzv = 0; this.air = 0; this.d0 = this.dir; this.gait = 0; this.held_ = new T.Quaternion();
     const r = n => this.b.b[n].r, D = (a, b) => r(b).clone().sub(r(a)); this.L = { a: D('armR', 'foreR').length(), f: D('foreR', 'handR').length(), t: D('thighR', 'shinR').length(), s: D('shinR', 'footR').length() }; this.D = Object.fromEntries([['arm', 'fore'], ['fore', 'hand'], ['thigh', 'shin'], ['shin', 'foot']].flatMap(([a, b]) => ['R', 'L'].map(s => [a + s, D(a + s, b + s).normalize()])));
     this.feet = [0, 1].map(() => { const m = patch(core, 2, 2, .62); m.position.y = .08; this.g.add(m); return m; }); this.act(0);
   }
@@ -36,7 +38,7 @@ export class Kid {
   gasp(s = .8) { this.a.set({ jaw: .55, brow: 1 }).in(s, { jaw: 0, brow: 0 }); this.a.hit({ hp: 3, tx: 5 }); return this; }
   get face() { return this.b.at('head', V(5.5, 5.5, 0)); }
   // where the middle of something lies that it holds, and how it is turned: for S.held, or for a car's place
-  get hand() { const h = this.b.b.handR; return [GRIP.clone().applyQuaternion(h.q).add(h.p).applyAxisAngle(Y, this.dir).add(this.g.position), new T.Quaternion().setFromAxisAngle(Y, this.dir).multiply(h.q)]; }
+  get hand() { const h = this.b.b.handR; return [GRIP.clone().applyQuaternion(h.q).add(h.p).applyAxisAngle(Y, this.dir).add(this.g.position), new T.Quaternion().setFromAxisAngle(Y, this.dir).multiply(h.q).multiply(this.held_)]; }
   // how far the hand still is from what it reaches for
   get gap() { return this.to ? this.hand[0].distanceTo(this.to) : 99; }
   act(dt) {
@@ -60,21 +62,23 @@ export class Kid {
     };
     // ---- the free hand: hanging or out for balance, and what it is wanted for
     const swing = go * lerp(.42, .85, run) * -Math.cos(w), arms = clamp(g.arms + .42 * go * (1 - run * .35) + .35 * hk, 0, 1.25), hang = (s, ch, sw, more = 0) => { const sh = on(ch, 0, 5.5, s * 5.9), th = .30 + arms * 1.05 + more + s * wob * 1.5, fi = sw * s + .12 - run * .25 + .10 * hk; return [sh, V(Math.cos(th) * Math.sin(fi), -Math.cos(th) * Math.cos(fi) + (s < 0 ? 0 : hb * .04), s * Math.sin(th)).multiplyScalar((L.a + L.f) * lerp(.975, .90, run)).add(sh)]; };
-    let lean = 0, wrist = null, hq = null; const rk = clamp(g.reach, 0, 1), fk = clamp(g.fly, 0, 1);
+    let lean = 0; const rk = clamp(g.reach, 0, 1), fk = clamp(g.fly, 0, 1);
     if (this.to) { this.w0 = this.b.into(this.to); this.q0 = new T.Quaternion().setFromAxisAngle(Y, this.toYaw === undefined ? 0 : turn(this.toYaw - this.dir)); }
-    if (rk > .002 && this.w0) { hq = this.q0; wrist = this.w0.clone().sub(GRIP.clone().applyQuaternion(hq)); let lo = 0, hi = 1.7; const far = o => on(P(o), 0, 5.5, 5.9).distanceTo(wrist) - (L.a + L.f) * .985; if (far(0) > 0) { if (far(hi) > 0) lo = hi; else for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2; far(m) > 0 ? lo = m : hi = m; } lean = lo * rk; } }
+    if (rk > .002 && this.w0) { const f0 = this.w0.clone().sub(on(P(0), 0, 5.5, 5.9)).normalize(), wrist = this.w0.clone().sub(GRIP.clone().applyQuaternion(grasp(this.q0, f0))); let lo = 0, hi = 1.7; const far = o => on(P(o), 0, 5.5, 5.9).distanceTo(wrist) - (L.a + L.f) * .985; if (far(0) > 0) { if (far(hi) > 0) lo = hi; else for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2; far(m) > 0 ? lo = m : hi = m; } lean = lo * rk; } }
     const ch = P(lean), hip = B.hip, hw = V(-.2, 9.5, 0).applyQuaternion(ch.q).add(ch.p), hd = B.head; hd.p.copy(hw); rot(hd, g.hd + g.yw * .5, g.hp - .10 * cr + .035 * go * Math.cos(w * 2) + .16 * hk + hb * .06 - run * .03, g.hr + bank * -.4 + .02 * Math.sin(T0 * 1.1)); hd.q.slerp(ch.q, .12);
     let knee = 0; for (const { s, n, an, pit, out } of F) {
       const h = on(hip, 0, -.9, s * 3), l = (L.t + L.s) * .998; if (h.distanceTo(an) > l) an.sub(h).setLength(l).add(h); const m = elbow(h, an, L.t, L.s, V(1, 0, s * (.06 + .75 * cr))); knee = Math.max(knee, m.x - hip.p.x + 3.1 - 7.2); B['thigh' + n].p.copy(h); aim(B['thigh' + n], h, m, D['thigh' + n]); B['shin' + n].p.copy(m); aim(B['shin' + n], m, an, D['shin' + n]); B['foot' + n].p.copy(an); rot(B['foot' + n], -out, pit);
       const i = s > 0 ? 0 : 1, up = clamp(1 - (an.y - SOLE) * .10, 0, 1), sh = this.feet[i]; sh.position.set(an.x + 2.6, .08, an.z); sh.rotation.y = -out; sh.scale.set(9.4 * (1.25 - .25 * up), 1, 5.6 * (1.25 - .25 * up)); sh.visible = up > .15; if (sh.material.uniforms.k0 === undefined) { const u = Object.values(sh.material.uniforms).find(q => typeof q.value === 'number'); sh.material.uniforms.k0 = { value: u ? u.value : 0 }; sh.u_ = u; } if (sh.u_) sh.u_.value = sh.material.uniforms.k0.value * up;
     }
     {   // right
-      const [sh, t] = hang(1, ch, swing); let q = null, qk = 0;
+      const [sh, t] = hang(1, ch, swing), out = V(-.55, -.45, .75); let c = null, qc = null, q = null; const k = 1 - (1 - rk) * (1 - fk);
       if (g.wave > .01) t.lerp(on(ch, 2.5, 14.5 + Math.sin(T0 * 11) * .5, 9.5 + Math.sin(T0 * 11) * 3.0), clamp(g.wave, 0, 1.1));
       if (g.point > .01) { if (this.at_) this.pd = this.b.into(this.at_).sub(sh).normalize(); if (this.pd) t.lerp(this.pd.clone().multiplyScalar((L.a + L.f) * .98).add(sh), clamp(g.point, 0, 1.05)); }
-      if (wrist) { t.lerp(wrist, rk); q = hq; qk = rk; }
-      if (fk > .002) { const e = T0 * 2.3, c = V(10.5 + 2.4 * Math.cos(e), -2.6 + 2.0 * Math.sin(e * 2 + .6), 5.6 + 4.8 * Math.sin(e)), d = V(-2.6 * Math.sin(e), 4.0 * Math.cos(e * 2 + .6), 5.2 * Math.cos(e)), yaw = this.fy = (this.fy === undefined || !fk) ? 0 : lerp(this.fy, clamp(Math.cos(e) * -1.0, -1.1, 1.1), 1 - Math.exp(-dt * 8)); const qf = new T.Quaternion().setFromEuler(new T.Euler(-Math.sin(e) * .55, yaw, clamp(d.y * .10, -.5, .5), 'YZX')); c.add(V(sh.x, sh.y, 0)).sub(GRIP.clone().applyQuaternion(qf)); t.lerp(c, fk); q = q ? q.clone().slerp(qf, fk) : qf; qk = Math.max(qk, fk); }
-      this.limb('R', 1, sh, t, V(-.55, -.45, .75)); if (q) B.handR.q.slerp(q, qk); const gr = B.gripR; gr.p.copy(gr.r).sub(B.handR.r).applyQuaternion(B.handR.q).add(B.handR.p); gr.q.copy(B.handR.q).multiply(Q.setFromAxisAngle(V(1, 0, 0), lerp(.55, -.10, clamp(g.grip, 0, 1.1)) * -1 + .10));
+      if (rk > .002 && this.w0) { c = this.w0.clone(); qc = this.q0.clone(); }
+      if (fk > .002) { const e = T0 * 2.3, at = V(10.5 + 2.4 * Math.cos(e), -2.6 + 2.0 * Math.sin(e * 2 + .6), 5.6 + 4.8 * Math.sin(e)), d = V(-2.6 * Math.sin(e), 4.0 * Math.cos(e * 2 + .6), 5.2 * Math.cos(e)), yaw = this.fy = (this.fy === undefined || !fk) ? 0 : lerp(this.fy, clamp(Math.cos(e) * -1.0, -1.1, 1.1), 1 - Math.exp(-dt * 8)); const qf = new T.Quaternion().setFromEuler(new T.Euler(-Math.sin(e) * .55, yaw, clamp(d.y * .10, -.5, .5), 'YZX')); at.add(V(sh.x, sh.y, 0)); const m = c ? fk / (fk + rk) : 1; c = c ? c.lerp(at, m) : at; qc = qc ? qc.slerp(qf, m) : qf; }
+      // the elbow goes up for it, so that the hand comes down from above. Where the forearm comes from depends on the hand, and the other way round: a few times to and fro
+      if (c) { out.lerp(V(-.35, .55, .8), k); const t0 = t.clone(); let f = c.clone().sub(sh).normalize(); for (let i = 0; i < 5; i++) { q = grasp(qc, f); t.copy(t0).lerp(c.clone().sub(GRIP.clone().applyQuaternion(q)), k); const e = t.clone().sub(sh); if (e.length() > (L.a + L.f) * .999) e.setLength((L.a + L.f) * .999); e.add(sh); f = e.clone().sub(elbow(sh, e, L.a, L.f, out)).normalize(); } this.held_.copy(q).invert().multiply(qc); }
+      this.limb('R', 1, sh, t, out); if (q) B.handR.q.slerp(q, k); const gr = B.gripR; gr.p.copy(gr.r).sub(B.handR.r).applyQuaternion(B.handR.q).add(B.handR.p); gr.q.copy(B.handR.q).multiply(Q.setFromAxisAngle(V(1, 0, 0), -.28 - .32 * rk * (1 - clamp(g.grip, 0, 1))));
     }
     {   // left, with the bucket: it never goes through the ground
       const [sh, t] = hang(-1, ch, swing * .55, .10 + .25 * cr), low = 14.0 + air; if (t.y < low) { t.y = low; t.z -= 1.5; } this.limb('L', -1, sh, t, V(-.6, -.3, -.75)); const bag = B.bag, h = B.handL; bag.p.copy(V(.1, -2.6, 0).applyQuaternion(h.q).add(h.p));
