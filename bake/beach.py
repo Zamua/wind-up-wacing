@@ -22,14 +22,16 @@ hold=[moat,lambda X,Y:(np.full(X.shape,1.2),np.hypot(X-SC[0],Y-SC[1])<MO[0]),lam
 L=Land(s,x0,x1,y0,y1,2.0,lambda i:s.St[i]=='tape',[(x0,y0,16,20),(-90,y0,12,16),(0,y0,15,16),(90,y0,11,18),(x1,y0,18,20),(x1,-50,7,8),(x0,-50,5,6),(0,-90,1.2,14),(60,-80,.8,12),(-60,-100,2,10),(0,0,1.1,16),(-60,0,1.0,20),(-100,-10,.9,12),(AB[0],AB[1],.4,26),(x1,20,3,6),(-104,20,1.1,10)],rough=.32,seed=7,sink=0,wide=4.0,hold=hold)
 L.lay(s,'sandm','dune')
 def ring_out():      # the sea bed in front, dunes behind
-    n=40; B=[(x,y0) for x in np.linspace(x0,x1,n)[:-1]]+[(x1,y) for y in np.linspace(y0,y1,n)[:-1]]+[(x,y1) for x in np.linspace(x1,x0,n)[:-1]]+[(x0,y) for y in np.linspace(y1,y0,n)[:-1]]; q=np.random.RandomState(3).rand(400); G=[]
+    nx,ny=round((x1-x0)/4)+1,round((y1-y0)/4)+1; B=[(x,y0) for x in np.linspace(x0,x1,nx)[:-1]]+[(x1,y) for y in np.linspace(y0,y1,ny)[:-1]]+[(x,y1) for x in np.linspace(x1,x0,nx)[:-1]]+[(x0,y) for y in np.linspace(y1,y0,ny)[:-1]]; nb=len(B); q=np.random.RandomState(3).rand(400); G=[]
     for k,(x,y) in enumerate(B):
         a=math.atan2(y,x); zb=L.at(x,y); d=(math.cos(a),math.sin(a)); r0=math.hypot(x,y); row=[]
-        for j in range(9): t=j/8; r=r0+(900-r0)*t**1.6; Y=d[1]*r; sea=min(1,max(0,(Y-20)/70)); n_=q[int(k/6)%399]*(1-k%6/6)+q[int(k/6+1)%399]*(k%6/6); row.append((d[0]*r+x-d[0]*r0,Y+y-d[1]*r0,(zb if j==0 else zb+(12+26*n_)*min(1,t*2.2)*(1-sea)-(22*min(1,t*2)+3)*sea)-.05*(j==0)))
+        for j in range(9): t=j/8; r=r0+(900-r0)*t**1.6; Y=d[1]*r; sea=min(1,max(0,(Y-20)/70)); u=k/nb*26; n_=q[int(u)]*(1-u%1)+q[int(u+1)%26]*(u%1); row.append((d[0]*r+x-d[0]*r0,Y+y-d[1]*r0,(zb if j==0 else zb+(12+26*n_)*min(1,t*2.2)*(1-sea)-(22*min(1,t*2)+3)*sea)-.05*(j==0)))
         G.append(row)
-    G.append(G[0]); v,f=grid(np.array(G)); o=mesh('out',v,f,None,True)
-    if sum(p.normal.z for p in o.data.polygons)<0: o.data.flip_normals()
-    s.add(o,'seabed',None,'far')
+    G.append(G[0]); G=np.array(G); wet=[y>88 for x,y in B]; i0=wet.index(True); i1=nb-wet[::-1].index(True)
+    for m,q_ in(('seabed',G[i0:i1]),('sandm',np.concatenate([G[i1-1:],G[1:i0+1]]))):      # the same sand as here, only the bottom of the sea is another
+        o=mesh('out',*grid(q_),None,True)
+        if sum(p.normal.z for p in o.data.polygons)<0: o.data.flip_normals()
+        s.add(o,m,None,'far')
 ring_out()
 # ---- the castle: a road of sand with a rim, solid down to the ground, wound round a keep
 bd=[i for i in s.segs(('plate',))[0] if s.P[i][1]>15.5 and s.P[i][0]>132]; cs=[i for i in s.segs(('plate',))[0] if i>=bd[-1]-2]
@@ -43,7 +45,7 @@ def rampart(idx,lm='near'):
     s.add(o,'sandc',None,lm); o=out_(mesh('rpc',V_,F,None,False)); s.add(o,None,'sand','phys')
 rampart(cs)
 R0=[(i,s.P[i],s.R[i]) for i in cs]; last=-9
-for i,p,r_ in R0[4:-3]:       # teeth along the outer edge, except over the road below
+for i,p,r_ in R0[19:-3]:       # teeth along the outer edge, except over the road below
     if s.L[i]-last<8.6: continue
     last=s.L[i]; q=p-r_*(s.Wd[i]/2+1.45); a=math.atan2(s.T[i][1],s.T[i][0]); B_((q[0],q[1],q[2]+2.7),(4.0,1.5,3.0),'sandc','prop',.5,a)
 def keep(x,y,r,z0,z1,flagm=None,teeth=10,win=True,cone=False):
@@ -63,7 +65,7 @@ for k in range(26):
 def bucket(x,y,z,k,m,up=True,col='prop'):
     pr=[(0,0),(4.0,0),(5.6,9),(5.9,9),(5.9,9.8),(5.3,9.8),(3.8,.6),(0,.6)]; s.lathe((x,y,z),[(a*k,(b if up else 9.8-b)*k) for a,b in pr],m,col,30); s.tube([(x+5.6*k*math.cos(t),y+2*k,z+(9 if up else .8)*k+(5.6*k*math.sin(t) if up else .3)) for t in np.linspace(0,math.pi,14)],.3*k,'cream',False,None,6)
 bucket(166,-34,L.at(166,-34),1.2,'xred'); bucket(158,-52,L.at(158,-52),.9,'xblue',False)
-x,y=on(80,53); z=L.at(x,y); limb(s,[(x,y,z-1),(x+1,y+.6,z+8),(x+2,y+1.2,z+20)],[.75,.7,.7],'pine',8,3,col='prop'); B_((x+2.1,y+1.2,z+20.6),(5.4,1.4,1.4),'xred','prop',.5); B_((x-.1,y,z-.2),(6,.9,7),'xred','prop',.4)
+x,y=on(95,52.6); z=L.at(x,y); limb(s,[(x,y,z-1),(x+1,y+.6,z+8),(x+2,y+1.2,z+20)],[.75,.7,.7],'pine',8,3,col='prop'); B_((x+2.1,y+1.2,z+20.6),(5.4,1.4,1.4),'xred','prop',.5); B_((x-.1,y,z-.2),(6,.9,7),'xred','prop',.4)
 # the surfboard: the way over the moat
 # the way over the moat: a surfboard, one end on the sand and one on the wall
 def deck():
@@ -132,10 +134,10 @@ TP=tent(-146,-98,62,66,48,.45)
 for k,(a,m) in enumerate(((-19,'knit_red'),(-7,'knit_blue'),(5,'knit_green'),(17,'blanket'))):
     big=k in(0,3); l=40 if big else 28; limb(s,[TP(a,-22,2.6),TP(a,-22+l*.35,3.4),TP(a,-22+l*.8,3.4),TP(a,-22+l,2.6)],[(4.6,2.2),(5,3.0),(5.2,3.2),(3.4,1.8)],m,14,4)
     for q in(1,-1): ball(s,TP(a+q*1.5,-25.4,3.6),1.35 if big else 1.0,'skinp',(.8,.8,1.7) if big else (.8,.8,1.5),n=12)
-s.lathe(TP(0,8,34),[(0,0),(2.4,0),(2.8,1),(2.4,5),(1.2,6.4),(0,6.6)],'lant',None,18,'none'); light('POINT',TP(0,4,30),9000,(1,.66,.32),2.5); s.glow(TP(0,8,36),'#ffb868',13,.8)
+s.lathe(TP(0,8,34),[(0,0),(2.4,0),(2.8,1),(2.4,5),(1.2,6.4),(0,6.6)],'lant',None,18,'none'); light('POINT',TP(0,4,30),9000,(1,.66,.32),2.5); s.glow(TP(0,8,36),'#ffb868',1.6,.8)
 fx,fy=-92,-98.; z=L.at(fx,fy)
 for k in range(9): a=k*2*math.pi/9; ball(s,(fx+7*math.cos(a),fy+7*math.sin(a),z+.8),2.0,'rocks',(1,.8,.7),'prop',10)
-[limb(s,[(fx+5*math.cos(a),fy+5*math.sin(a),z+.8),(fx-2*math.cos(a),fy-2*math.sin(a),z+3)],[.9,.7],'soot',8,2) for a in(.3,2.2,4.4)]; s.lathe((fx,fy,z+.4),[(0,1.4),(2.6,1.0),(3.8,0)][::-1],'ember',None,16,'none'); light('POINT',(fx,fy,z+5),2200,(1,.42,.14),2); s.glow((fx,fy,z+2),'#ff7a30',12,.6); s.meta['fire']=[fx,round(z+2,1),-fy]
+[limb(s,[(fx+5*math.cos(a),fy+5*math.sin(a),z+.8),(fx-2*math.cos(a),fy-2*math.sin(a),z+3)],[.9,.7],'soot',8,2) for a in(.3,2.2,4.4)]; s.lathe((fx,fy,z+.4),[(0,1.4),(2.6,1.0),(3.8,0)][::-1],'ember',None,16,'none'); light('POINT',(fx,fy,z+5),2200,(1,.42,.14),2); s.glow((fx,fy,z+2),'#ff7a30',6,.5,'fire'); s.meta['fire']=[fx,round(z+2,1),-fy]
 def deckchair(x,y,rz,m):
     z=L.at(x,y); C,S_=math.cos(rz),math.sin(rz); P=lambda a,b,c:(x+a*C-b*S_,y+a*S_+b*C,z+c); [(limb(s,[P(-12,b,30),P(12,b,.5)],[.7,.7],'pine',7,2,col='prop'),limb(s,[P(10,b,15),P(-10,b,.5)],[.7,.7],'pine',7,2,col='prop')) for b in(-8,8)]; n=12; t=np.linspace(0,1,n); G=np.array([[P(-12+22*q,b,30-15*q-7.5*math.sin(q*math.pi)) for b in(-7.4,0,7.4)] for q in t]); s.add(mesh('dc',*grid(G),None,True),m,None); s.add(mesh('dc',*grid(G[::-1]+np.array([0,0,-.1])),None,True),m,None); s.box(P(-1,0,12),(20,15,1),None,'prop',0,(0,.55,rz),'phys')
 deckchair(-108,-82,-1.0+math.pi,'canvasw'); deckchair(-74,-104,2.9+math.pi,'canvas'); 
@@ -145,7 +147,7 @@ for k,m in enumerate(('hutr','huty','hutb','hutg','hutr','hutb')):
 kx,ky=70,-84.; z=L.at(kx,ky); B_((kx,ky,z+14),(40,26,28),'white','prop',.4); B_((kx,ky,z+47),(46,32,3),'hutr','prop',.5); [B_((kx+a*18.6,ky+b*11.6,z+37),(2,2,20),'white','prop',.2) for a in(1,-1) for b in(1,-1)]; B_((kx,ky+14,z+28.6),(42,6,1.4),'pine','prop',.3); B_((kx,ky-12,z+37),(38,1,20),'huty',None,.2); s.artbox((kx,ky+13.3,z+14),(.4,27,19.3),{'+x':A['ices']},'white',None,(0,0,math.pi/2),0,gloss='pa')
 for q in range(9): X=np.linspace(kx-23+q*5.12,kx-23+(q+1)*5.12,3); t=np.linspace(0,1,5); XX,TT=np.meshgrid(X,t,indexing='ij'); s.sheet(XX,ky+16+TT*11,z+46-TT*TT*9-TT*2,'canvasw' if q%2 else 'xred',None,'near',.1)
 neontext(s,'ICES','Pacifico-Regular',(kx,ky+17,z+54.5),13,'+y','neonb',.32); light('POINT',(kx,ky+24,z+52),5200,(.35,.8,1.),2); light('POINT',(kx,ky+4,z+42),2600,(1,.75,.45),1.5); s.lathe((kx-13,ky+13,z+29.3),[(0,0),(.4,0),(2.4,7),(0,7)],'oak',None,18); [ball(s,(kx-13,ky+13,z+37.4+k*3.0),2.4-.3*k,('pl1','pl4','pl2')[k],n=16) for k in range(3)]
-wx,wy=-118,26.; z=L.at(wx,wy); [limb(s,[(wx+a*13,wy+b*11,z-1),(wx+a*8,wy+b*8,z+44)],[1.1,1.0],'white',8,2,col='prop') for a in(1,-1) for b in(1,-1)]; B_((wx,wy,z+44),(20,20,2),'white',None,.3); B_((wx,wy-8,z+53),(18,2,16),'white',None,.3); [B_((wx+q*9,wy,z+50),(1.6,18,1.6),'white',None,.3) for q in(1,-1)]; [B_((wx,wy+11.5-k*.42,z+6+k*8),(15+(-1.3*k),1.2,1.4),'white','prop',.2) for k in range(5)]; signbox(s,(wx,wy+11,z+38),21,13,math.pi/2,'nowaves',frame='white')
+wx,wy=-118,26.; z=L.at(wx,wy); [limb(s,[(wx+a*13,wy+b*11,z-1),(wx+a*8,wy+b*8,z+44)],[1.1,1.0],'white',8,2,col='prop') for a in(1,-1) for b in(1,-1)]; B_((wx,wy,z+44),(20,20,2),'white',None,.3); B_((wx,wy-8,z+53),(18,2,16),'white',None,.3); [B_((wx+q*9,wy,z+50),(1.6,18,1.6),'white',None,.3) for q in(1,-1)]; [B_((wx,wy+11-3*f,z+45*f-1),(26-10*f,1.2,1.4),'white','prop',.2) for f in(.15,.32,.49,.66,.83)]; signbox(s,(wx,wy+11,z+38),21,13,math.pi/2,'nowaves',frame='white')
 bx_,by_=-30,20.; z=L.at(bx_,by_)
 def boat(cx,cy,cz,l,w,h,rz,m,roll=.16):
     n=15; k=9; C,S_=math.cos(rz),math.sin(rz); G=[]
@@ -154,7 +156,7 @@ def boat(cx,cy,cz,l,w,h,rz,m,roll=.16):
         for q in range(k): t=(q/(k-1)-.5)*2; b=t*hw; c=h*(abs(t)**2.4)+(h*.45*max(0,u-.7)**2*8)*1.0; b,c=b*math.cos(roll)-c*math.sin(roll),b*math.sin(roll)+c*math.cos(roll); a=(u-.5)*l; row.append((cx+a*C-b*S_,cy+a*S_+b*C,cz+c))
         G.append(row)
     G=np.array(G); o=mesh('bt',*grid(G),None,True); s.add(o,'white','prop'); mid=G.mean(1,keepdims=True); IN=mid+(G-mid)*np.array([.93,.93,1])+np.array([0,0,.55]); o=mesh('bt',*grid(IN[::-1]),None,True); s.add(o,m,None); [s.add(mesh('tr',[tuple(q+np.array([d*C,d*S_,0])) for q in G[0]],[tuple(range(k))[::(1 if d else -1)]],None,False),m if d else 'white',None) for d in(0,.8)]; s.tube([tuple(G[i][0]) for i in range(n)],.7,m); s.tube([tuple(G[i][-1]) for i in range(n)],.7,m)
-    for i in(4,8): p,q=G[i][1],G[i][-2]; c=(p+q)/2; s.box((c[0],c[1],c[2]),(5,np.linalg.norm(p-q),1),'pine',None,.2,(roll,0,rz))
+    for i in(4,8): p,q=G[i][1],G[i][-2]; c=(p+q)/2; s.box((c[0],c[1],c[2]+.9),(4.4,np.linalg.norm(p-q)-2.2,.8),'pine',None,.2,(roll,0,rz))
 boat(bx_,by_,z-1.4,62,23,12,.25,'hutb'); [limb(s,[(bx_-14,by_+4+q*3,z+9),(bx_+26,by_+10+q*3,z+15)],[.6,.55],'pine',7,2) for q in(0,)]
 s.box((bx_,by_,z+5),(44,15,10),None,'prop',0,(0,0,.25),'phys')
 # rocks in the shallows, grass on the dunes, shells, kelp, a starfish
@@ -166,7 +168,7 @@ def tuft(x,y,k):
 dmin=lambda x,y:np.min(np.hypot(s.P[:,0]-x,s.P[:,1]-y)-s.Wd/2)
 for _ in range(150):
     x,y=rnd.uniform(x0+4,x1-4),rnd.uniform(y0+3,-70)
-    if L.at(x,y)>3.2 and dmin(x,y)>6 and not(-52<x<132 and y<-98) and not(-185<x<-108 and -134<y<-60): tuft(x,y,rnd.uniform(.8,1.3))
+    if L.at(x,y)>3.2 and dmin(x,y)>6 and not(-52<x<132 and y<-98) and not(-188<x<-60 and -134<y<-60) and not(44<x<96 and -102<y<-66): tuft(x,y,rnd.uniform(.8,1.3))
 for x,y in((-160,60),(-60,44),(70,42),(150,60),(-100,42)): z=L.at(x,y); [limb(s,[(x+q*1.7+1.6*math.sin(t*1.9+q*1.3)+t*q*.5,y+t*(3+q%3),z+.16+.1*q) for t in np.linspace(-1.7,1.7,13)],[(.75*math.cos(t*1.45)**.5+.1,.16) for t in np.linspace(-1,1,13)],'kelp',6,2) for q in range(5)]
 def starf(x,y,m): z=L.at(x,y); [limb(s,[(x,y,z+.5),(x+4*math.cos(a),y+4*math.sin(a),z+.3)],[(1.3,.6),(.4,.25)],m,8,2) for a in np.arange(.2,6.4,2*math.pi/5)]
 starf(-84,38,'tang'); starf(-172,30,'pinr'); gablecat(s,-108.5,-83.6,L.at(-108,-83)+15.2,1.4,scale=.8)
