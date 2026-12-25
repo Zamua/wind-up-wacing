@@ -147,9 +147,9 @@ boot(25,430,PORCH,math.pi,'mumY'); boot(25,437,PORCH,math.pi+.2,'mumY'); boot(24
 n=46; YY=np.linspace(374,288,n); prof=np.array([max(PORCH-.3-19.7*max(0,min(1,(351-y)/57)),KH)+.16+.22*math.exp(-((y-353)/3)**2) for y in YY]); X,Y=np.meshgrid(np.linspace(8,50,10),YY,indexing='ij'); s.sheet(X,Y,np.broadcast_to(prof,X.shape)+.16*np.sin(X*.5)*np.sin(Y*.2),'coir',None,'near',.5); [s.sheet(*(lambda A,B_:(A,B_,np.interp(-B_,-YY,prof)+.12+.16*np.sin(A*.5)*np.sin(B_*.2)))(*np.meshgrid(np.linspace(a,b,4),YY,indexing='ij')),'matr',None) for a,b in((11,14),(44,47))]
 rz=PORCH-.3; s.add(mesh('ramp',[(8,351,rz),(50,351,rz),(50,294,KH),(8,294,KH),(8,351,KH-4),(50,351,KH-4),(50,294,KH-4),(8,294,KH-4)],[(0,3,2,1),(4,5,6,7),(0,4,7,3),(1,2,6,5),(3,7,6,2),(0,1,5,4)],None,False),None,'rug','phys')      # what carries a car under the mat: something solid
 sign(s,'no12',(59.4,YN(-49.6),PORCH+84),7.4,9.4,-math.pi/2,'art3',.5,'steelw'); 
-def pumpkin(x,y,z,R,seed=1):
-    n=60; a=np.linspace(0,2*np.pi,n,endpoint=False); P=np.array([[[x+R*rr*(1-.10*abs(math.sin(5*t+seed)))*math.cos(t),y+R*rr*(1-.10*abs(math.sin(5*t+seed)))*math.sin(t),z+R*zz] for t in a] for rr,zz in((.05,.10),(.5,.0),(.86,.18),(1.,.55),(.9,.95),(.55,1.2),(.2,1.12),(.02,1.08))]); v,f=grid(P[::-1],True); s.add(mesh('pk',v,f,None,True),'pumpk','prop'); s.tube([(x,y,z+R*1.05),(x+R*.1,y,z+R*1.4),(x+R*.3,y+R*.1,z+R*1.6)],R*.12,'stem')
-pumpkin(-50,YN(-20),PORCH,11,1); pumpkin(-38,YN(-34),PORCH,7,2); pumpkin(476,YN(-20),PORCH,12,3); pumpkin(362,YN(-14),PORCH,8,4); pumpkin(-466,-FY+22,PORCH,10,5)
+def pumpkin(x,y,z,R,seed=1,cut=False):     # cut: hollow and open at the top, its lid and its face are drawn in the page (street/shut.js has the same curve)
+    n=60; a=np.linspace(0,2*np.pi,n,endpoint=False); P=np.array([[[x+R*rr*(1-.10*abs(math.sin(5*t+seed)))*math.cos(t),y+R*rr*(1-.10*abs(math.sin(5*t+seed)))*math.sin(t),z+R*zz] for t in a] for rr,zz in((.05,.10),(.5,.0),(.86,.18),(1.,.55),(.9,.95),(.55,1.2))+(((.49,1.17),(.50,1.02),(.78,.88),(.86,.55),(.72,.24),(.40,.12),(.02,.12)) if cut else ((.2,1.12),(.02,1.08)))]); v,f=grid(P[::-1],True); s.add(mesh('pk',v,f,None,True),'pumpk','prop'); cut or s.tube([(x,y,z+R*1.05),(x+R*.1,y,z+R*1.4),(x+R*.3,y+R*.1,z+R*1.6)],R*.12,'stem')
+pumpkin(-50,YN(-20),PORCH,11,1,True); pumpkin(-38,YN(-34),PORCH,7,2); pumpkin(476,YN(-20),PORCH,12,3); pumpkin(362,YN(-14),PORCH,8,4); pumpkin(-466,-FY+22,PORCH,10,5)
 # ---- hedges, fences, letter boxes, lamps
 def spl(P,step=1.6):
     P=np.array(P,float); G=np.r_[[2*P[0]-P[1]],P,[2*P[-1]-P[-2]]]; o=[]
@@ -246,7 +246,7 @@ for x in(1112,1188): s.box((x,-198,KH+52),(16,22,104),'bkS',None,.8,lm='far'); s
 for x in(571.5,593): s.box((x,403,KH+27),(3.4,3.4,56),'timber','prop',.4); s.box((x,403,KH+56),(5,5,2),'timber',None,.6)
 s.box((582,421,KH-1),(40,40,2),None,'mown',0,lm='phys'); hedge(562,606,438,450,46,93); s.meta['garden']=[582.2,403,KH,18]
 # somebody has left the hose running, and a flower pot lies on its side in the middle of it
-HSX,HSY=499,-219; hz=ground(HSX,HSY); s.tube([(HSX+a,HSY+b,ground(HSX+a,HSY+b)+1.1) for a,b in spl([(0,0),(9,2),(24,-6),(26,-30),(8,-52),(12,-80),(36,-96),(30,-128),(22,-179)],4.)],.95,'leafg',False,None,7); s.cyl((HSX-1.6,HSY-.2,hz+1.7),1.5,5,'brass','X','prop',12,.3,rot=(0,.5,.12)); s.meta['hose']=[HSX-4,HSY-.5,hz+3.2]
+HSX,HSY=499,-219; hz=ground(HSX,HSY); s.tube([(HSX+a,HSY+b,ground(HSX+a,HSY+b)+1.1) for a,b in spl([(0,0),(9,2),(24,-6),(26,-30),(8,-52),(12,-80),(36,-96),(30,-128),(22,-179)],4.)],.95,'leafg',False,None,7); s.cyl((HSX-1.2,HSY-.4,hz+3.),1.5,5,'brass','X','prop',12,.3,rot=(0,1.03,.31)); ball(s,(HSX-2.6,HSY-.9,hz+.7),1.9,'step',(1.2,.95,.8),'prop',12); s.meta['hose']=[round(HSX-2.45,2),round(HSY-.8,2),round(float(hz)+5.15,2)]
 o=s.lathe((478,-247,ground(478,-247)+9.4),[(0,0),(7.2,0),(7.5,.3),(10.3,14.8),(10.4,15),(11.7,15),(11.9,15.2),(11.9,18.8),(11.7,19),(10.1,19),(9.9,18.8),(9.4,14.9),(6.6,1.5),(6.3,1.2),(0,1.2)],'terra','prop',30); PA=math.radians(82); o.rotation_euler=(0,math.pi/2,PA); s.meta['pot']=[round(478+9*math.cos(PA),1),round(-247+9*math.sin(PA),1),round(float(ground(478,-247)),2),82]
 s.lathe((X0-150,-10,0),[(110,0),(80,34),(44,64),(16,78),(0,80)],'mud',None,26,'far'); ex,ey=X0-290,60; s.box((ex,ey,18),(120,80,30),'iron',None,6,lm='far'); s.box((ex,ey,66),(110,74,56),'drY',None,5,lm='far'); s.box((ex-10,ey+14,116),(56,40,48),'drY',None,4,lm='far'); s.tube([(ex+44,ey-12,70),(ex+120,ey-12,180),(ex+196,ey-12,116)],9,'drY',lm='far'); s.tube([(ex+196,ey-12,116),(ex+186,ey-12,44)],6,'drY',lm='far'); s.box((ex+176,ey-12,34),(42,40,32),'iron',None,4,lm='far')
 # the corner: traffic lights
@@ -303,7 +303,7 @@ strew(420,-250,20,112,188,1); strew(260,240,420,112,188,2); strew(200,-618,-440,
 strew(240,-24,24,192,340,13); strew(70,-60,60,352,398,14,z=PORCH,lm='near')
 # puddles, and the wet tracks that lead away from them: somebody was here before you, and it was in a hurry
 def puddle(x,y,a,b,seed=1): z=ground(x,y); s.add(mesh('pud',[(x,y,z+.05)]+[(x+a*math.cos(t)*(1+.16*math.sin(3*t+seed)),y+b*math.sin(t)*(1+.2*math.sin(2*t+seed)),z+.05) for t in np.linspace(0,2*np.pi,40,endpoint=False)],[(0,1+i,1+(i+1)%40) for i in range(40)],None,False),'puddle',None,'share')
-for i,(x,y,a,b) in enumerate(((-30,162,24,13),(270,98,40,8),(-150,-98,46,7),(210,-60,24,10),(520,150,22,12),(-330,150,26,11),(330,20,30,13),(-560,-150,22,11),(120,150,0,0))): a and puddle(x,y,a,b,i)
+for i,(x,y,a,b) in enumerate(((-30,162,24,13),(270,98,40,8),(-150,-98,46,7),(210,-60,24,10),(520,150,22,12),(-330,150,26,11),(330,20,30,13),(-560,-150,22,11),(120,150,0,0),(483,-221,9,6))): a and puddle(x,y,a,b,i)
 def tracks(P,m,z=.045,w=.42,hw=.82):
     Q=spl(P); T=np.gradient(Q,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True); N=np.stack([-T[:,1],T[:,0]],1)
     for e in(1,-1):
@@ -322,6 +322,6 @@ for q_ in range(2):
 for f_ in(-1,1): s.cyl((150,52+f_*10.6,3.6),.55,7.4,'chalkb' if f_>0 else 'chalkp','Z','prop',12,.1)
 # loose things
 for k,x,y in(('ball',-26,300),('ball',300,-150),('can',178,-98),('can',-560,-104),('cork',392,-150),('crayon',560,164),('crayon',572,158),('crayon',412,140),('duck',-96,152),('marble',120,-88),('marble',126,-91),('can',588,-160)): s.prop(k,x,y,ground(x,y),x*.1)
-dome(s,'day',SUN,'#a9cdee'); s.meta.update(title='Lullaby Lane',walls=[X0,X1,-Y1,530,420],dome=7.5,haze=[.78,.72,.62,.00042],hills=[[round(float(v),2) for v in L] for L in LAWNS],bare=[[-112,262,12],[-540,268,12],[330,252,12],[548,300,12],[-480,-300,22],[-316,-250,11],[96,-268,12],[330,-262,11],[566,-300,12],[WX,WY,27],[PX,PY,PR+4],[MX,MY,12],[HX,HY,8],[SX,SY,11]],beds=[[-151,-73,370,400],[73,141,370,400],[-579,-493,370,400],[-347,-283,370,400],[493,567,370,400],[283,347,370,400],[-141,-73,-400,-370],[493,567,-400,-370],[-278,-256,200,400],[142,164,296,400],[-164,-144,-400,-248],[255,275,-302,-204],[298,358,-388,-350]])
+dome(s,'day',SUN,'#a9cdee'); s.meta.update(title='Lullaby Lane',walls=[X0,X1,-Y1,530,420],dome=7.5,haze=[.78,.72,.62,.00042],hills=[[round(float(v),2) for v in L] for L in LAWNS],bare=[[484,-221,11],[479,-238,13],[-112,262,12],[-540,268,12],[330,252,12],[548,300,12],[-480,-300,22],[-316,-250,11],[96,-268,12],[330,-262,11],[566,-300,12],[WX,WY,27],[PX,PY,PR+4],[MX,MY,12],[HX,HY,8],[SX,SY,11]],beds=[[-151,-73,370,400],[73,141,370,400],[-579,-493,370,400],[-347,-283,370,400],[493,567,370,400],[283,347,370,400],[-141,-73,-400,-370],[493,567,-400,-370],[-278,-256,200,400],[142,164,296,400],[-164,-144,-400,-248],[255,275,-302,-204],[298,358,-388,-350]])
 if NIGHT: night.dress(s)
 if __name__=='__main__': main(s,(0,40,16),nearsize=int(os.environ.get('NEAR',4096)),floorsize=int(os.environ.get('FLOOR',4096)),farsize=int(os.environ.get('FAR',2048)))
