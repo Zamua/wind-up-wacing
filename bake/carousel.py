@@ -40,6 +40,7 @@ stage(42,113,86); an=[math.radians(42.5+(103.5-42.5)*i/22) for i in range(23)]; 
 for a,b in zip(q_,q_[1:]): s.box(((a[0]+b[0])/2,(a[1]+b[1])/2,ZP+1.),(math.dist(a,b)+.25,.7,2.1),'red2','wood',.12,(0,0,math.atan2(b[1]-a[1],b[0]-a[0])))
 s.tube([(*a,ZP+2.2) for a in q_],.5,'goldp',res=5); [ball(s,(*a,ZP+3.1),.6,'bulbw',n=9,k=6,lm='none') for a in q_[::2]]
 stage(172,207,76)
+for a in(48,60,72,84,96,108): x,y,_=pol(a,82.5); s.cyl((x,y,ZP-1.7),.5,.6,'goldp','Z',None,12,.05); ball(s,(x,y,ZP-2.5),.75,'bulbw',n=12,k=7,lm='none'); light('POINT',(x,y,ZP-3.6),1500,WARM,.8)      # lamps under the landing, the road passes there
 # the drum in the middle, with its mirrors, and the roof
 RD=20.5; ND=12
 for i in range(ND):
