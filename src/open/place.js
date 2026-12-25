@@ -59,7 +59,7 @@ export class Place extends Tale {
     S.rv.tick(S.t, dt, S.hall, 0); S.dust.tick(dt); S.pv.tick(dt, S.hall); for (const h of this.hosts) h.tick(dt); for (const s of this.shades) s.tick(dt); this.live_all(dt);
   }
   // in a race the others keep to the course as you do
-  race() { for (const o of this.crew) o.c.roam = null; super.race(); }
+  race(quick) { for (const o of this.crew) o.c.roam = null; super.race(quick); }
   afterRace() { super.afterRace(); for (const o of this.crew) o.c.roam = this.free_; }
   // ---- small things
   // how high the ground is there, below somebody at that height
