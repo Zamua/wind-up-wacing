@@ -8,14 +8,14 @@ def draw(g):
     fill=lambda P,*a,**k:q.fill(up(P),*a,**k); line=lambda P,*a,**k:q.line(up(P),*a,**k); shape=lambda P,*a,**k:q.shape(up(P),*a,**k); S_=lambda P,c,a=1,d=.88,w=2.6:q.shape(up(P),c,a,d,INK,w); L=lambda P,*a,**k:q.L(up(P),*a,**k); rect,circ=q.rect,q.circ
     Y='#ffd65c'; C=('#c65a46','#d9a55c','#5f8fa3','#9a6aa0','#6fa36a','#e0a52c','#cf8a72','#4f7fb4')
     # ---- the floor, the walls round it, the arch, the water
-    fill(rect(-241,-357,241,44),'#a9b0bd',4,.5); fill(rect(-241,-377,241,-357),'#5fa5d6',1,.8); [L([(x+i*3.4,-367+2*math.sin(i*1.9)) for i in range(5)],'#2f6f9f',3) for x in(-214,-150,-88,-20,54,120,190)]
-    B=[rect(-254,-390,-241,58),rect(241,-390,254,58),rect(-254,44,-22,58),rect(22,44,254,58)]
+    fill(rect(-241,-357,241,-36),'#a9b0bd',4,.5); fill(rect(-241,-377,241,-357),'#5fa5d6',1,.8); [L([(x+i*3.4,-367+2*math.sin(i*1.9)) for i in range(5)],'#2f6f9f',3) for x in(-214,-150,-88,-20,54,120,190)]
+    B=[rect(-254,-390,-241,0),rect(241,-390,254,0),rect(-254,-36,-22,0),rect(22,-36,254,0)]
     for b in B: shape(b,'#b5533c',1,.75)
-    [L([(x,45),(x,57)],'#7a2f22',2.2) for x in range(-244,246,11) if abs(x)>24]; [L([(x-6,y),(x+6,y)],'#7a2f22',2.2) for x in(-247.5,247.5) for y in range(-384,50,11)]
-    shape([(-22,44)]+[(-22+0*t,44) for t in(0,)]+[(22*math.cos(t),52+9*math.sin(t)) for t in(math.pi*(1-i/12) for i in range(13))]+[(22,44)],'#fbf3e0',2,.6)
+    [L([(x,-35+(i%2)*18),(x,-19+(i%2)*18)],'#7a2f22',2.2) for i,x in enumerate(range(-244,246,11)) if abs(x)>24]; [L([(a,-18),(b,-18)],'#7a2f22',2.2) for a,b in((-254,-22),(22,254))]; [L([(x-6,y),(x+6,y)],'#7a2f22',2.2) for x in(-247.5,247.5) for y in range(-384,-38,11)]
+    [L([(e*22,-36),(e*22,0)],INK,4.5) for e in(1,-1)]
     # ---- streets, with stripes
     VS=((-210,14),(-100,14),(0,28),(62,13),(130,14),(212,14)); HS=((-84,16),(-180,18),(-264,14),(-340,34)); ST='#6f7480'
-    for x,w in VS: fill(rect(x-w/2,-338,x+w/2,-76 if x else 44),ST,1,.72)
+    for x,w in VS: fill(rect(x-w/2,-338,x+w/2,-76 if x else 40),ST,1,.72)
     for y,w in HS: fill(rect(-219,y-w/2,219,y+w/2),ST,4,.72)
     fill(rect(-236,-76,236,-68),ST,4,.6)
     # ---- blocks of houses: each is something else
@@ -44,10 +44,10 @@ def draw(g):
     for x,y,a in((60,-338,180),(130,-338,180),(-152,-240,90),(-152,-134,90),(-120,-84,0),(-40,-84,0),(40,-84,0),(62,-130,-90),(100,-180,0),(170,-181,0),(212,-240,-90),(212,-300,-90)):
         c,s_=math.cos(math.radians(a)),math.sin(math.radians(a)); L([(x-4*c-3.4*s_,y-4*s_+3.4*c),(x+2*c,y+2*s_),(x-4*c+3.4*s_,y-4*s_-3.4*c)],'#fbf3e0',5)
     # ---- the tracks down the middle, the platform with its clock, the notice wall, the house at their end
-    T_=[(0,y) for y in range(-2,-236,-6)]+[(-30+30*math.cos(t),-234-30*math.sin(t)) for t in(math.pi/2*i/8 for i in range(9))]+[(x,-264) for x in range(-34,-52,-6)]
+    T_=[(0,y) for y in range(38,-236,-6)]+[(-30+30*math.cos(t),-234-30*math.sin(t)) for t in(math.pi/2*i/8 for i in range(9))]+[(x,-264) for x in range(-34,-52,-6)]
     for i,(a,b) in enumerate(zip(T_,T_[1:])):
         d=math.hypot(b[0]-a[0],b[1]-a[1]) or 1; nx,ny=-(b[1]-a[1])/d*4.6,(b[0]-a[0])/d*4.6; L([(a[0]+nx,a[1]+ny),(a[0]-nx,a[1]-ny)],'#a8743c',3.6)
-    for e in(3,-3): L([(e,y) for y in(-2,-120,-236)]+[(-30+(30+e)*math.cos(t),-234-(30+e)*math.sin(t)) for t in(math.pi/2*i/8 for i in range(1,9))]+[(-50,-264-e)],'#4d5560',3.2,) or line([(e,-2),(e,-120),(e,-236)],INK,2,crayon=False)
+    for e in(3,-3): L([(e,y) for y in(38,-120,-236)]+[(-30+(30+e)*math.cos(t),-234-(30+e)*math.sin(t)) for t in(math.pi/2*i/8 for i in range(1,9))]+[(-50,-264-e)],'#4d5560',3.2,) or line([(e,38),(e,-120),(e,-236)],INK,2,crayon=False)
     S_(rect(-21,-163,-12,-101),'#d9a55c',1,.9); [L([(-14.5,y),(-12.4,y)],INK,2) for y in range(-160,-101,6)]; S_(circ(-37,-131,11.5),'#c63f34',1,.92); S_(circ(-37,-131,8.6),'#fbf6e6',0,.3); L([(-37,-126),(-37,-131),(-33,-133)],INK,4); [S_(circ(-37+e*7,-118,3.6,12),Y,0,.9,2) for e in(1,-1)]
     S_(rect(-21,-318,-17,-276),'#b98a5c',0,.9); [S_(rect(-16,y-3,-11.6,y+3),'#fbf6e6',0,.3,2) for y in(-311,-302,-293,-284)]
     S_(rect(-85,-276,-49,-252),'#8a5a30',1,.85); S_(circ(-67,-262,7),Y,0,1.); [L([(-67+9*math.cos(a),-262+9*math.sin(a)),(-67+13*math.cos(a),-262+13*math.sin(a))],'#f0a51e',3.4) for a in(i*math.pi/4+.2 for i in range(8))]
@@ -67,5 +67,5 @@ def draw(g):
     S_([(22,-104),(29,-104),(29,-114),(38,-115),(38,-120),(22,-120)],'#7a4a34',0,.92); S_(circ(34,-151,9,18,6.4),'#f0a0a8',1,.95); S_(circ(43,-149,4,12),'#f0a0a8',0,.95); L([(44,-149),(44.6,-149)],INK,4)
     S_([(32,-246),(35,-240),(48,-232),(44,-248),(37,-246)],'#e0a52c',0,.95)
     # ---- lamps along the wide street, boats of paper
-    for y in(-20,-44,-70): [L([(x,y),(x,y+9)],INK,3) or S_(circ(x,y+11,2.8,12),Y,0,1.,2) for x in(-18,18)]
+    for y in(-62,-104,-176): [L([(x,y),(x,y+9)],INK,3) or S_(circ(x,y+11,2.8,12),Y,0,1.,2) for x in(-10.5,10.5)]
     for x in(-34,-120,92,176): S_([(x-8,-366),(x+8,-366),(x+5,-371),(x-5,-371)],'#fbf6e6',0,.5,2.4); S_([(x-4,-366),(x+4,-366),(x,-359)],'#fbf6e6',0,.5,2.4)
