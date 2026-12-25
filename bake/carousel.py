@@ -5,7 +5,7 @@ C,RP,ZP=(16.,4.),64.,7.; WF=(113.,-1.,27.)      # the platform: middle, radius, 
 def pol(a,q,z=0): a=math.radians(a); return (C[0]+q*math.cos(a),C[1]+q*math.sin(a),z)
 def rp(a,q,w): return (*pol(a,q,ZP),w,'plate')
 s.course([[(0,-86,0,17,'tape'),(40,-87,0,17,'tape'),(74,-82,0,17,'tape'),(98,-64,0,17,'tape'),(110,-42,0,19,'tape'),(113,-22,0,24,'tape'),(113,-1,0,26,'tape'),(113,20,0,24,'tape'),(109,44,0,18,'tape'),(94,68,0,17,'tape'),(68,87,0,17,'tape'),(32,94,0,17,'tape'),(-8,95,0,17,'tape'),(-44,93,0,16,'tape'),(-70,82,0,15,'tape'),(-83,64,0,14.4,'tape'),(-84,48,.05,14.6,'plastic'),(-79,31,3.3,13.4,'plastic'),(-66.5,13,6.9,14,'plastic'),(-51.6,-2.1,ZP+.06,14.5,'plastic'),(-50.7,-2.9,ZP+.03,14.5,'plate'),
-rp(200,54,16),rp(222,48,16.5),rp(250,46,17),rp(285,46,17),rp(320,46,17),rp(355,46,17),rp(25,46.5,17),rp(43,51,17),rp(58,60,19),rp(74,69,21),(*pol(90,73.2,ZP),20,'plate'),(-6,77.2,ZP+.06,18.6,'plastic'),(-24,76.4,7.9,16,'plastic'),(-50,71.6,9.2,14,'plastic'),(-78,61.5,9.8,12.5,'plastic',-6),(-104,49,9.4,12.5,'plastic',-10),(-121,30,7.4,12.5,'plastic',-6),(-126.4,13,5.4,13.4,'plastic'),(-127,6,5.2,14,'belt'),(-127,-24,5.2,14,'belt'),(-127,-49,5.2,14,'belt'),(-127,-55,5.5,14,'air'),(-126,-68,2.6,16,'air'),(-122,-76,.0,18,'tape'),(-108,-86,0,18,'tape'),(-76,-89,0,17,'tape'),(-38,-87,0,17,'tape')]])
+rp(200,54,16),rp(222,48,16.5),rp(250,46,17),rp(285,46,17),rp(320,46,17),rp(355,46,17),rp(25,46.5,17),rp(43,51,17),rp(58,60,19),rp(74,69,21),(*pol(90,73.2,ZP),20,'plate'),rp(104,75.2,19.5),rp(118,74.9,19),rp(126,74.2,18.4),(*pol(133,74.2,ZP+.06),17.4,'plastic'),(-50,47,7.9,15.4,'plastic'),(-66,41,9.0,13.6,'plastic'),(-83,39.5,9.7,12.5,'plastic',-4),(-104,37.5,9.2,12.5,'plastic',-8),(-121,30,7.4,12.5,'plastic',-6),(-126.4,13,5.4,13.4,'plastic'),(-127,6,5.2,14,'belt'),(-127,-24,5.2,14,'belt'),(-127,-49,5.2,14,'belt'),(-127,-55,5.5,14,'air'),(-126,-68,2.6,16,'air'),(-122,-76,.0,18,'tape'),(-108,-86,0,18,'tape'),(-76,-89,0,17,'tape'),(-38,-87,0,17,'tape')]])
 M('rideR','paint','#c42a20',.34,0,40)
 s.build('rideR'); s.startline()
 x0,x1,y0,y1,H=s.B
@@ -30,21 +30,32 @@ def ring_pic(R0_,z0,z1,k,n,m,out=1,rep=1,R2=None):
 ring_pic(RP+.02,.5,ZP-.5,'deckside',72,'cr_pa',1,6); 
 for z,q in((ZP-.25,.5),(.3,.4)): s.lathe((C[0],C[1],z),[(RP-.1,-q),(RP+.35,-q*.6),(RP+.35,q*.4),(RP-.1,q)],'cr_gold',None,72)
 
-def stage(a0,a1,r1,z=ZP):      # a fixed landing beside the platform: where one gets on and off
-    n=14; A_=[math.radians(a0+(a1-a0)*i/n) for i in range(n+1)]; r0=RP+.55; p=lambda a,q,zz:(C[0]+q*math.cos(a),C[1]+q*math.sin(a),zz)
-    V_=[p(a,q,zz) for a in A_ for q,zz in((r0,z-.14),(r0+1.6,z),(r1,z),(r1,z-1.4),(r0,z-1.4))]; F_=[(5*i+k,5*i+(k+1)%5,5*i+5+(k+1)%5,5*i+5+k) for i in range(n) for k in range(5)]+[(4,3,2,1,0),(5*n,5*n+1,5*n+2,5*n+3,5*n+4)]; o=mesh('stg',V_,F_,None,False); bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(o.data); bm.free(); s.add(o,'duckb','wood','near')
-    [s.box(p(a,q,(z-1.4)/2),(1.6,1.6,z-1.4),'red2','prop',.2,(0,0,a)) for a in(A_[1],A_[n//2],A_[-2]) for q in(r0+2,min(r1-2,78))]
+def stage(a0,a1,r1,z=ZP,edge=None):      # a fixed landing beside the platform: where one gets on and off
+    n=14; A_=[math.radians(a0+(a1-a0)*i/n) for i in range(n+1)]; r0=RP+.55; n=14 if edge is None else 40; A_=[math.radians(a0+(a1-a0)*i/n) for i in range(n+1)]; R1=[edge(math.degrees(a)) if edge else r1 for a in A_]; p=lambda a,q,zz:(C[0]+q*math.cos(a),C[1]+q*math.sin(a),zz)
+    V_=[p(a,q,zz) for a,r1 in zip(A_,R1) for q,zz in((r0,z-.14),(min(r0+1.6,r1-.05),z),(r1,z),(r1,z-1.4),(r0,z-1.4))]; F_=[(5*i+k,5*i+(k+1)%5,5*i+5+(k+1)%5,5*i+5+k) for i in range(n) for k in range(5)]+[(4,3,2,1,0),(5*n,5*n+1,5*n+2,5*n+3,5*n+4)]; o=mesh('stg',V_,F_,None,False); bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(o.data); bm.free(); s.add(o,'duckb','wood','near')
+    [s.box(p(a,q,(z-1.4)/2),(1.6,1.6,z-1.4),'red2','prop',.2,(0,0,a)) for a in(A_[1],A_[n//2],A_[-2]) for q in(r0+2,min(np.interp(a,A_,R1)-2,78))]
     run=[]     # a gold edge, open where the slides come and go
     for a in[*np.linspace(A_[0],A_[-1],n*6+1),None]:
-        q=p(a,r1-.3,z+.1) if a is not None else None
+        q=p(a,np.interp(a,A_,R1)-.3,z+.1) if a is not None else None
         if q is not None and (np.hypot(s.P[:,0]-q[0],s.P[:,1]-q[1])>s.Wd/2+.3).all(): run.append(q); continue
         if len(run)>1: s.tube(run,.3,'goldp',res=4)
         run=[]
 W_=.19; s.meta['spins']=[dict(pre='cr_',c=[C[0],-C[1]],w=W_),dict(pre='wf_',c=[WF[0],-WF[1]],w=.42)]
 s.meta['discs']=[[C[0],-C[1],RP,ZP,ZP,W_],[WF[0],-WF[1],WF[2]+.2,.35,.35,.42]]
-stage(42,113,86); an=[math.radians(42.5+(103.5-42.5)*i/22) for i in range(23)]; q_=[(C[0]+85.4*math.cos(a),C[1]+85.4*math.sin(a)) for a in an]     # its railing
-for a,b in zip(q_,q_[1:]): s.box(((a[0]+b[0])/2,(a[1]+b[1])/2,ZP+1.),(math.dist(a,b)+.25,.7,2.1),'red2','wood',.12,(0,0,math.atan2(b[1]-a[1],b[0]-a[0])))
-s.tube([(*a,ZP+2.2) for a in q_],.5,'goldp',res=5); [ball(s,(*a,ZP+3.1),.6,'bulbw',n=9,k=6,lm='none') for a in q_[::2]]
+MO=int(np.argmin(np.hypot(s.P[:,0]-pol(132.2,74.2)[0],s.P[:,1]-pol(132.2,74.2)[1])+(s.P[:,2]<5)*99)); m_,h_=s.P[MO,:2],s.P[MO+3,:2]-s.P[MO-3,:2]; h_=h_/np.linalg.norm(h_); n_=np.array([h_[1],-h_[0]]); LIP=[tuple(m_+h_*1.4+n_*e) for e in((1,-1) if (n_@(m_-np.array(C)))>0 else (-1,1)) for e in[e*(s.Wd[MO]/2+.9)]]; RE=(math.degrees(math.atan2(LIP[1][1]-C[1],LIP[1][0]-C[0]))+.6,RP+1.0)     # where the way out begins: whoever leaves the platform late still finds it. The slide begins right at the platform's edge
+def edge(a):
+    if a<=127: return 86.
+    d=np.array([math.cos(math.radians(a)),math.sin(math.radians(a))]); o=np.array(C); P=[(C[0]+86*math.cos(math.radians(127)),C[1]+86*math.sin(math.radians(127))),*LIP,pol(*RE)[:2]]; best=RP+1.
+    for u,v in zip(P,P[1:]):
+        u,v=np.array(u),np.array(v); M_=np.array([d,u-v]).T; q,k=np.linalg.solve(M_,u-o)
+        if -1e-6<=k<=1+1e-6: best=max(best,q)
+    return best
+stage(42,RE[0],86,edge=edge)
+def railing(q_):
+    for a,b in zip(q_,q_[1:]): s.box(((a[0]+b[0])/2,(a[1]+b[1])/2,ZP+1.),(math.dist(a,b)+.25,.7,2.1),'red2','wood',.12,(0,0,math.atan2(b[1]-a[1],b[0]-a[0])))
+    s.tube([(*a,ZP+2.2) for a in q_],.5,'goldp',res=5); [ball(s,(*a,ZP+3.1),.6,'bulbw',n=9,k=6,lm='none') for a in q_[::2]]
+railing([(C[0]+85.4*math.cos(a),C[1]+85.4*math.sin(a)) for a in np.radians(np.linspace(42.5,126.5,31))]+[tuple(np.array(LIP[0])-h_*.8+(np.array(LIP[0])-m_)*.06)])
+railing([pol(a,RP+.95)[:2] for a in np.linspace(134.6,171,19)])     # whoever misses even that stays on the platform
 stage(172,207,76)
 for a in(48,60,72,84,96,108): x,y,_=pol(a,82.5); s.cyl((x,y,ZP-1.7),.5,.6,'goldp','Z',None,12,.05); ball(s,(x,y,ZP-2.5),.75,'bulbw',n=12,k=7,lm='none'); light('POINT',(x,y,ZP-3.6),1500,WARM,.8)      # lamps under the landing, the road passes there
 # the drum in the middle, with its mirrors, and the roof
