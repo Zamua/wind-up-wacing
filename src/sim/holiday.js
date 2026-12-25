@@ -120,7 +120,7 @@ class CruiseShip extends Machine {
     for (const c of this.w.cars) {
       if (!c.p) continue; const inx = c.p.x > B.x0 && c.p.x < B.x1, out = inx && c.p.y < 3 && (c.p.z > B.z1 && c.p.z < B.z1 + S.out || c.p.z < B.z0 && c.p.z > B.z0 - S.port), was = c.wade || 0; c.wade = out ? .35 : 0; if (c.remote || c.ride) continue;
       if (inx && c.p.z > B.z0 && c.p.z < B.z1 && c.p.y < -.9) { this.say('splash', c.p, 1); c.wantBack = 'fell'; c.belt = null; continue; }
-      c.belt = c.ground > 0 && this.w.track.St[c.idx] !== 'plastic' ? V(0, 0, 5.2 * L) : null;
+      c.belt = !this.w.held && c.ground > 0 && this.w.track.St[c.idx] !== 'plastic' ? V(0, 0, 5.2 * L * ss(0, 2, t)) : null;   // not on the grid: tyres that hold a car still would swing it round
       if (out && c.ground > 0) { if (!was) { this.say('splash', c.p, .5); c.events.push(['wet']); } c.slick = Math.max(c.slick || 0, .10); c.slip = .45; c.push(V(0, 0, (c.p.z > B.z1 ? 1 : -1) * 7 * Math.max(0, S.v) * dt)); }
     }
     if (this.w.cars.length) this.once('tune', Math.floor(t * 6.2), () => { const n = Math.floor(t * 6.2), a = CALYPSO[n % CALYPSO.length], q = V(204, 14, 0); if (a) this.say('pan' + a, q, .6); if (n % 8 === 0 || n % 8 === 5) this.say('pan' + (55 + [5, 0, 2, 5][(n >> 4) % 4]), q, .45); });   // the band by the pool
