@@ -2,6 +2,7 @@
 **This is the ending of the game. The user wants to find it by playing: never in chat, commits, titles or on the board.**
 
 The same street as `button`, other light: `night.json` only names the shapes of the street, so whatever changes there needs `NIGHT=1 python3 bake/button.py` again (`OUTD=/tmp/final/ SPP=32`, about 46 min). Room for people and lights of its own: `folk.js`, `parts.js`, `day.js`.
+A new light for the day with the same shapes does no harm: only the light of fallen leaves moves a little. Halve `night_floor` to 2048 before it goes in. `bake/trim.py` (runs at the end of `button.py`) takes single triangles away without moving any light.
 
 | step | what one does |
 |---|---|

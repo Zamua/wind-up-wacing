@@ -88,6 +88,8 @@ User: "i like the backtracking stuff, locked up stuff throughout that needs to b
 - A door with a padlock is `padlock.js`: `new Door(...)`, and `open: padlock(door)` in `this.lock({...})`. What a scene makes and has to take away again goes into `S.junk`, a function; it is called at the end and also after a skip.
 - The badge beside the map shows what lies on the roof, a tap on it takes the next item.
 
+Who stands still for seven seconds is looked at from in front (`admire` in `place.js`), from beside when a wall or a car is in the way, or not at all. A place with somebody else to show gives its own `shots`, as `night` does.
+
 ## Pigeons, the fast travel
 User: "for fast travel, we should befriend or discover pigeons". One perch in every place except `under`, two at most, somewhere one passes. The pigeon there wants bread. From then on it carries you to any other perch you know: honk, the big map unfolds, tap a perch. **Made** (`birds.js`): the bird, the bread, getting on and off, the first flight round the place, the page with all sheets, the flight to another place without a loading picture. A place only does this:
 - `'bird_pigeon'` among its `static bodies`.
