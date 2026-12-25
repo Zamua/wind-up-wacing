@@ -23,7 +23,7 @@ M.nighttrain = function (B) {
   const wheels = [-1, 1].flatMap(a => [-1, 1].map(b => { const m = this.mesh([[cyl(1.2, .7, 0, 0, 0, 'z'), '#1b1c1f', .7], [cyl(.55, .8, 0, 0, 0, 'z'), iron, .3, 1], [box(.3, 1.6, .74), iron, .3, 1]], cart); m.position.set(a * 15.5, 1.2, b * 5.6); return m; }));
   const or = Q.oranges.map((_, k) => this.mesh([[ball(1.5, 0, 0, 0), '#ef8a1e', .42], [cyl(.32, .1, 0, 1.47, 0), '#5f7a2e', .7], [ball(.16, 0, -1.45, 0), '#a85a10', .6], [box(.7, .5, .03, 1.1, .5, .84, [0, -.9, .4]), '#f3eee2', .5]])), bl = this.blobs(or.length + 1), ax = V(0, 0, 0), dq = new T.Quaternion();
   // lamps beside the line throw the windows across the floor, one after the other
-  const win = this.pool('uniform float uP; void main(){ if(k<0.) discard; vec2 a=abs(u); float f=fract(u.x*3.+uP*.0); float w=smoothstep(.0,.06,f)*smoothstep(.62,.55,f)*smoothstep(1.,.8,a.y)*smoothstep(1.,.35,a.x); w*=1.-.6*smoothstep(.02,.0,abs(f-.3)); gl_FragColor=vec4(vec3(1.5,1.02,.50)*w*uK,1.); }', { uP: { value: 0 } }); win.scale.set(66, 1, 8.5); win.userData.nosh = 1;
+  const win = this.glowpool('uniform float uP; void main(){ if(k<0.) discard; vec2 a=abs(u); float f=fract(u.x*3.+uP*.0); float w=smoothstep(.0,.06,f)*smoothstep(.62,.55,f)*smoothstep(1.,.8,a.y)*smoothstep(1.,.35,a.x); w*=1.-.6*smoothstep(.02,.0,abs(f-.3)); gl_FragColor=vec4(vec3(1.5,1.02,.50)*w*uK,1.); }', { uP: { value: 0 } }); win.scale.set(66, 1, 8.5); win.userData.nosh = 1;
   this.f.push((t, dt = 0, hall = 0, lead = 0) => {
     const c = (B.bt ?? 0) + lead; pl.forEach((m, k) => { const p = B.plate(k, c); m.position.set(p.x, p.y, p.z); m.lit(q.set(p.x, 4, p.z), hall); });
     const e = B.edge(c); door.position.set(D.x, D.h / 2 + .3, e - D.go / 2); door.lit(q.set(D.x - 3, 14, e - D.go / 2), hall);
