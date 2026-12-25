@@ -109,6 +109,15 @@ Tour 6: a funfair at night, after the last visitors. Scripts `bake/carousel.py`,
 - `poke.mjs` flattens roads made of `plasticr` to one colour, so the carousel has a red of its own (`rideR`).
 - Keys: under the bench beside the organ; behind the giant prizes at the pan's side; at the back of the mirror hall's last corner; in the yard inside the coaster's last turn, down the one slope without a railing.
 
+## On Holiday
+Tour 7: a day and a night away. Scripts `bake/train.py`, `cabin.py`, `beach.py`, `ship.py`, shared models in `bake/holikit.py` (sheet `tex/atlas_holiday`). Rules of what moves in `src/sim/holiday.js`, drawing in `src/gfx/holimovers.js`, sounds in `src/holisound.js`.
+- **Night train** (wins Sleeper). One sway (`P` 5.2 s) moves everything: the two plates between the carriages slide from side to side over the rails, the compartment's door goes in and out, oranges and the tea trolley roll. The light of the lamps outside runs along the corridor.
+- **Ski cabin** (Flurry). The magic carpet carries everybody up. Snowballs grow on their way down across the course and burst on the fence. Snow on the way is deep: the first car makes the track and those behind it are faster. Through the cabin, over its roof.
+- **Beach** (Bucket). Each wave runs a different way up the sand. What it has just left is firm and quick, dry sand holds a car back, the water drags and carries. Between the pier's posts, over a surfboard into the sandcastle, round its walls and off the top onto an airbed. A family sleeps in the tent.
+- **Cruise ship** (Ahoy). She leans to and fro (`P` 11 s) and the cars, the pucks, the grand piano and the pool's water go to the low side. Up the ballroom's staircase round the chandelier, round the funnel, home down the water slide. The band plays its own tune (`CALYPSO`).
+- What lies flat on a floor and carries tape (towels) needs `lm='share'`, otherwise the tape over it goes black.
+- Keys (game x, y, z): train -306, 2, -37; cabin -58, -, -124; beach 25, 3, 64; ship 196, 79, -62.
+
 ## Party
 Four short games against each other, no laps (`set.mode = 'party'`, asked for by the user 2026-12-24). Win a round and a candle is lit; three candles win the party. The games take turns, or the host picks the next one between two rounds (`set.game`). Empty seats are filled by the computer's drivers, the same ones all evening, for they collect candles too.
 - **Last car on the table** (`ptable`, the kitchen table laid for a birthday): shove the others over the edge. The one that drives into the other sends it off, more so with the spring let go, and stays behind like a billiard ball. After half a minute the bumps grow (`late`), so nobody can hide. 25 to 40 s.
