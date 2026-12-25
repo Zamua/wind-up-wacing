@@ -30,7 +30,7 @@ def case(x,y,z,rz,w,h,d,rows,both=False,seed=0,m='dark',col=True,first=0):
     """a bookcase: front looks along +x before turning; both: books on either side"""
     q=random.Random(seed*31+int(x)+int(y)); R=(0,0,rz); Q=seat(s,x,y,z,rz); t=1.2
     if col: s.box(Q(0,0,h/2),(d,w,h),None,'prop',0,R,lm='phys')
-    [s.box(Q(0,e*(w/2-t/2),h/2),(d,t,h),m,None,.15,R) for e in(1,-1)]; s.box(Q(0,0,h-t/2),(d+.8,w+.8,t),m,None,.2,R); s.box(Q(0,0,1.5),(d-.6,w-.2,3),m,None,.1,R); s.box(Q(-d/2+.3 if not both else 0,0,h/2),(.6,w-1,h-1),m,None,0,R)
+    [s.box(Q(0,e*(w/2-t/2),h/2-.3),(d,t,h-.6),m,None,.15,R) for e in(1,-1)]; s.box(Q(0,0,h-t/2),(d+.8,w-.02 if both else w+.8,t),m,None,.12 if both else .2,R); s.box(Q(0,0,1.5),(d-.6,w-.2,3),m,None,.1,R); s.box(Q(-d/2+.3 if not both else 0,0,h/2),(.6,w-1,h-1),m,None,0,R)
     zz=np.linspace(3,h-t,rows+1)
     for k in range(rows):
         if k: s.box(Q(0,0,zz[k]-.4),(d-.4,w-2,.8),m,None,.08,R)
