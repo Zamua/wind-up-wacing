@@ -98,3 +98,39 @@ class Beach extends Machine {
   }
 }
 KINDS.beach = Beach;
+// ---- the cruise ship: she rolls, and whatever is not screwed down goes to the low side: cars, pucks, the piano, and the water out of the pool
+class CruiseShip extends Machine {
+  constructor(w, M) {
+    super(w, M); const { R } = this, T = w.track, at = (x, y, z) => { const s = spot(T, [x, y, z]), i = T.idx(s); return { s, i }; };
+    this.legs = [[-1, -.72], [1, -.72], [0, .8]].map(() => this.body(R.ColliderDesc.cylinder(4.5, 1.5), { g: UNSEEN })); this.top = this.body(R.ColliderDesc.cuboid(M.piano.w, 5, M.piano.d), { g: UNSEEN | 2 }); this.leg = [[-1, -.72], [1, -.72], [0, .8]].map(q => [q[0] * (M.piano.w - 2.4), q[1] * (M.piano.d - 2.4)]);
+    this.pucks = M.pucks.map(p => ({ ...p, ...at(p.x, p.y, p.z), hop: -9, dir: 1, body: this.body(R.ColliderDesc.cylinder(.55, 2.1)) })); this.sp = at(M.piano.x, 0, M.piano.z + 2); this.w4 = [];
+  }
+  // how far she leans, -1 to 1: at 1 starboard (+z) is low
+  lean(t) { return Math.sin(t * TAU / this.M.P) * (.86 + .14 * Math.sin(t * .23)); }
+  slid(a, t, late = 0) { return -a * Math.cos((t - late) * TAU / this.M.P); }               // where something ends up that slides to and fro by a on either side
+  slidv(a, t, late = 0) { return a * TAU / this.M.P * Math.sin((t - late) * TAU / this.M.P); }
+  spill(t) { const q = this.lean(t - .7), n = this.M.pool.reach; return { out: n * ss(.25, .97, q), port: 26 * ss(.35, 1, -q), v: Math.cos((t - .7) * TAU / this.M.P) }; }      // how far the pool runs out over the deck
+  puck(k, t) { const p = this.pucks[k]; return V(p.x, p.y + .62, p.z + this.slid(p.a, t, k * .12)); }
+  pianoAt(t) { const p = this.M.piano; return V(p.x, 0, p.z + this.slid(p.a, t, .35)); }
+  tick(dt, t) {
+    const M = this.M, B = M.pool, P = this.pianoAt(t), pv = V(0, 0, this.slidv(M.piano.a, t, .35)), L = this.lean(t), S = this.spill(t); this.bt = t;
+    this.legs.forEach((l, i) => { const p = V(P.x + this.leg[i][0], 4.7, P.z + this.leg[i][1]); this.move(l, p, null, dt); this.cars(o => { if (o.p.y < 6 && Math.abs(o.p.x - p.x) < 5 && Math.abs(o.p.z - p.z) < 5 && knock(o, V(p.x, o.p.y, p.z), pv, 1.6, dt, { max: 24, e: .6, up: .05 }) > 6) this.say('chord', p, .9); }); }); this.move(this.top, V(P.x, M.piano.h + 5, P.z), null, dt);
+    this.pucks.forEach((k, i) => { const p = this.puck(i, t); this.move(k.body, p, null, dt); this.cars(c => { if (Math.abs(c.p.y - k.y) < 4 && !(c.fruit > t - .7 && c.fruit <= t)) { const d = sub(p, c.p), f = dot(d, c.f), r = dot(d, c.r); if (Math.abs(f) < c.half + 1.9 && Math.abs(r) < 2.9) { c.fruit = t; k.hop = t; k.dir = Math.sign(f || 1); c.push(add(mul(c.f, -Math.min(5, Math.abs(c.speed) * .16) * Math.sign(c.speed || 1)), mul(c.r, -Math.sign(r || 1) * 2.4))); c.events.push(['hit', 6]); this.say('puck', p, .9); } } }); });
+    for (const c of this.w.cars) {
+      if (!c.p) continue; const inx = c.p.x > B.x0 && c.p.x < B.x1, out = inx && c.p.y < 3 && (c.p.z > B.z1 && c.p.z < B.z1 + S.out || c.p.z < B.z0 && c.p.z > B.z0 - S.port), was = c.wade || 0; c.wade = out ? .35 : 0; if (c.remote || c.ride) continue;
+      if (inx && c.p.z > B.z0 && c.p.z < B.z1 && c.p.y < -.9) { this.say('splash', c.p, 1); c.wantBack = 'fell'; c.belt = null; continue; }
+      c.belt = c.ground > 0 && this.w.track.St[c.idx] !== 'plastic' ? V(0, 0, 5.2 * L) : null;
+      if (out && c.ground > 0) { if (!was) { this.say('splash', c.p, .5); c.events.push(['wet']); } c.slick = Math.max(c.slick || 0, .10); c.slip = .45; c.push(V(0, 0, (c.p.z > B.z1 ? 1 : -1) * 7 * Math.max(0, S.v) * dt)); }
+    }
+    if (this.w.cars.length) { const n = Math.floor(t / M.P * 2 + .5); this.once('roll', n, () => { this.say('creak', V(60, 20, 0), .8); this.say('slosh', V((B.x0 + B.x1) / 2, 0, n % 2 ? B.z1 : B.z0), .9); this.say('slide', P, .7); }); }
+  }
+  busy(p) { const M = this.M; return p.y < 6 && Math.abs(p.x - M.piano.x) < M.piano.w + 6 && Math.abs(p.z - M.piano.z) < M.piano.d + M.piano.a + 4 || p.y > 60 && M.pucks.some(k => Math.abs(p.x - k.x) < 7 && Math.abs(p.z - k.z) < 14); }
+  hums(e) { return [['surf', V(clamp(e.x, -190, 200), -60, e.z > 0 ? 95 : -95), .6, .8], ['band', V(204, 14, 0), .5, 1]]; }
+  mind(c, b) {
+    const T = this.w.track, t = this.bt || 0, v = Math.max(9, c.speed);
+    { const d = ahead(T, c.s, this.sp.s); if (d > -24 && d < 50) { const x = Math.max(0, d) / v, P = this.pianoAt(t + x); let best = null, bs = 1e9; for (let l = -5.6; l <= 5.6; l += .8) { let near = 9; this.leg.forEach(q => { const p = V(P.x + q[0], 0, P.z + q[1]), s = T.idx(this.sp.s + dot(sub(p, T.P[this.sp.i]), T.T[this.sp.i])), i = s; near = Math.min(near, Math.abs(dot(sub(p, T.P[i]), T.R[i]) - l)); }); const e = Math.max(0, 5 - near) * 3 + Math.abs(l - c.lat) * .5; if (e < bs) { bs = e; best = l; } } return { aim: best }; } }
+    for (let k = 0; k < this.pucks.length; k++) { const q = this.pucks[k], d = ahead(T, c.s, q.s); if (d < 0 || d > 24) continue; return { lat: dot(sub(this.puck(k, t + d / v), T.P[q.i]), T.R[q.i]), r: 3.4 }; }
+    return null;
+  }
+}
+KINDS.cruiseship = CruiseShip;
