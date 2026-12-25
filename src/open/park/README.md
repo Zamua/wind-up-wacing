@@ -3,7 +3,7 @@ Place id and room `park`, world coordinates of the neighborhood (x east, y north
 
 ## Ground plan (bake/park.py)
 From x 905 (hedge along Chestnut Road) to 2105, from y -196 (wall towards the shops) down to -1290. Ground z 6 with gentle hills, 0 is the road.
-- North west: the toad tunnel comes up at (950, -214) and climbs to the lawn by (950, -300). A bench at (1010, -420) with crumbs around it: the pigeon perch.
+- North west: the toad tunnel comes up at (950, -214) and climbs to the lawn by (950, -300). A bench at (1010, -420).
 - Gate to the shops in the wall at (1150, -196), 60 wide under an arch. A gravel path goes from there to the south.
 - The old oak at (1310, -420). Big roots, a dark hollow at its foot, one fallen limb that leans on it: a way up to the lowest branch, and the view over everything.
 - The picnic: a blanket at (1500, -400), a basket, plates, a loaf of bread, a flask that lies on its side and is a jump. Nobody sits there, somebody small is somewhere about.
@@ -14,7 +14,7 @@ From x 905 (hedge along Chestnut Road) to 2105, from y -196 (wall towards the sh
 Water: whoever falls in is lifted back to the last dry place. Once the duck is a friend, she does it, by the bumper.
 
 ## What happens
-Steps: 0 you come up out of the tunnel, tracks lead over the lawn to the landing and end in the water. 1 the duck wants bread before she does anything. 2 you know where bread is. 3 you have a crust. 4 the duck has eaten, acts out what your friend did here, and carries you: you steer her with your own wheel and pedals. 5 on the south bank: the soldiers have you, and their clown in the castle winds nobody who hasn't beaten his three. 6 won: salute, the plank comes down, the guard at the gate lets you through.
+Steps (`park/place.js`): 0 you come up out of the tunnel, tracks lead over the lawn to the landing and end in the water, and the duck wants bread before she does anything. 1 she has asked. 2 you have a crust from the picnic. 3 she has eaten, acts out what your friend did here, and carries you: you steer her with your own wheel and pedals. 4 on the south bank: the soldiers have you, and their clown in the castle winds nobody who hasn't beaten his three. 5 won: salute, the plank comes down, the guard at the gate lets you through.
 - The gate is held by two soldiers and a red and white pole from the start, one sees at once where it goes on and why not yet.
 - The child in the yellow boots plays between blanket, path and puddles. Toys lie still while people look: sit still when it looks at you, or it picks you up, drives you through the air, and puts you down in the sandbox. Never a loss, always a laugh.
 - Locked spots: the hollow of the oak (candle), the island (umbrella from the high branch), the shed (key).

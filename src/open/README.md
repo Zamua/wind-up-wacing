@@ -4,7 +4,7 @@ The open story is five places and one day. Each place is made by its own thread,
 ## Places
 | id (room) | place | time | who makes it | folder |
 |---|---|---|---|---|
-| `button` | Lullaby Lane, your street | morning | lead (done, gets a tunnel, a gate, a perch) | `src/open/street/` |
+| `button` | Lullaby Lane, your street | morning | lead (done) | `src/open/street/` |
 | `park` | park: oak, pond, sandbox | noon | lead | `src/open/park/` |
 | `square` | shops, fountain, roofs, Button Street East with its traffic | late afternoon to dusk | "Build Wacing story's shops" | `src/open/square/` |
 | `under` | storm drain | dusk, no daylight | "Build Wacing story's storm drain" | `src/open/under/` |
@@ -78,11 +78,13 @@ User: "i like the backtracking stuff, locked up stuff throughout that needs to b
 - `this.poster(toy, at, yaw, width)` hangs a poster. `yaw`: the way it looks, `at` its middle.
 - The umbrella works in every place: `this.glide = new Glide(this)` in `live_()`, `this.glide.tick(dt)` in `live()` (`glide.js`). In the day data `flues` are the spots with warm air that lifts it and `trees` the crowns that rustle, both lists of `P(x, y)`. A toy that doesn't hop out but leaves in another way: `last(S, L, t)` in `this.lock({...})`, a generator like a scene.
 - The toys are in `toys.js`: `mouse owl frog hen robot beetle plane kite penguin octopus ape dachs`, each with a drawing of the same name in `tale/hud.js` for the poster. Yours is missing: add a line to both.
-- Lost toys: `street`: `mouse` behind the garden gate (key), its poster hangs on the notice board of the park. `plane` on the porch roof (umbrella) and `penguin` in the pumpkin (candle), posters in the square if there is room. `park`: `owl` in the hollow of the oak (candle), `hen` in the shed (key), `frog` on the island (umbrella), posters of the first two in the street, of the frog in the square. `under`: the teddy belongs to the story, its poster hangs in the street from day one. Everybody else names their own here, with the place where the poster hangs:
+- Lost toys: `street` (`street/shut.js`): `mouse` behind the garden gate at (582, 403) (key), `plane` in the lying flower pot at (480, -235) behind a hose that somebody left running (umbrella), `penguin` in the pumpkin on your porch (candle). `park`: `owl` in the hollow of the oak (candle), `hen` in the shed (key), `frog` on the island (umbrella, from the high branch of the oak). `under`: the teddy belongs to the story, its poster hangs in the street from day one. Everybody else names their own here, with the place where the poster hangs:
   - `site`: a tin robot asleep in the tool chest by the gate (key, x -786, y 378), its poster hangs in the park, on the wall beside the gate to the square. A ladybird on wheels at the end of the lone concrete pipe (candle, mouth at x -754, y -53, stopped up at the far end), its poster hangs in the square, on the lamp post at the fountain. A kite with a face in the tree house across the creek (umbrella, off the plank at the east end of the uppermost boards, x -214, y 62, z 215, down to x 72, y -50, z 84), its poster hangs in the street, on the fence of the house with the gnomes. Room for posters of other places: inside of the site's fence left of the gate (x -600, y 402, z 40, looks south) and the back wall of the bus shelter (x -455, y 402, z 58).
   - `square`: a wind-up octopus (`octopus`) behind the laundromat's cellar window (candle, x 1028, y 672), its poster still wants a place in the street. An ape with popcorn (`ape`) on the roof over the cinema's doors (umbrella, x 1950, y 380, z 187; glide there from the roofs, the letter that fell off the sign is the way out over the edge, and the ape comes down with you), its poster still wants a place in the park. A dachshund on wheels (`dachs`) in the cinema's cage for lost things (key, x 1952, y 274), its poster: back wall of the bus shelter in `site`. Hanging here: `beetle` on a lamp post by the fountain, `plane` on the fence beside the laundromat, `penguin` on the park wall beside the gate, `frog` on the boards between toy store and cinema.
   - `under`: a tin goldfish on wheels (`fish`) behind the rat in the pipe in the south wall (bread, x -40, y -170), its poster wants a place in the park, by the pond. A soldier with a parachute (`chute`) on the ledge in the warm shaft (umbrella, x 120, y 223, z 66), its poster hangs in `site`, inside of the fence left of the gate.
-  - (add yours)
+  - Where their posters hang: street: `owl`, `hen`, `octopus` on the lamps of the south side at x -300, 110, 540, `kite` on the gnomes' fence. Park: `robot` and `ape` left and right of the gate, `mouse` on the notice board, `fish` on the board at the landing. The rest in the square and at the building site.
+- A door with a padlock is `padlock.js`: `new Door(...)`, and `open: padlock(door)` in `this.lock({...})`. What a scene makes and has to take away again goes into `S.junk`, a function; it is called at the end and also after a skip.
+- The badge beside the map shows what lies on the roof, a tap on it takes the next item.
 
 ## Pigeons, the fast travel
 User: "for fast travel, we should befriend or discover pigeons". One perch in every place except `under`, two at most, somewhere one passes. The pigeon there wants bread. From then on it carries you to any other perch you know: honk, the big map unfolds, tap a perch. **Made** (`birds.js`): the bird, the bread, getting on and off, the first flight round the place, the page with all sheets, the flight to another place without a loading picture. A place only does this:
@@ -96,6 +98,9 @@ User: "for fast travel, we should befriend or discover pigeons". One perch in ev
 
 ## The drawn map
 Every place draws its own sheet: `bake/draw_<id>.py` with `AREA = (x0, x1, y0, y1)` in world coordinates and a function `draw()` that uses the pencils of `bake/hoodmap.py`; `python3 bake/hoodmap.py <id>` makes pencil and crayon, small and large. A sheet may have its own paper (the drain: chalk on black). Its place in the world goes into `AREA` in `map.js` (west, north, how wide, how high). A place without an entry there shows no map. Lead lays them side by side.
+
+## Dust, water, earth
+`S.sess.dust.add(x, y, z, vx, vy, vz, size, life, colour, alpha, kind, grow)`: kind 0 soft puffs, 1 bright streaks that fall (sparks, water), 2 paper and leaves, 3 clods of earth. Give the particle that comes back `floor` and `f` for something to bounce off. Kind 1 was never to be seen before 7e812ba, in the races neither: its squares showed us their backs.
 
 ## The spring
 Runs down while you drive with an empty roof, never while you carry something, and nowhere in `under`. A clown in every place winds you: the corner in the street, the sandbox in the park, the toy store window in the square. Three races, one in each of those, and no more. Never stuck: run down you are slow, not stopped.
