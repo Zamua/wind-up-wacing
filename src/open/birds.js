@@ -1,5 +1,5 @@
 // Pigeons, the one way to get anywhere fast. In most places one of them has its perch where one drives past. The first one wants bread, and then shows you the place from above. From then on every pigeon you have come across takes you to every other.
-// this.perch({ id, at: { x, y, z }, yaw, loop }) in live_(), and 'bird_pigeon' among the place's bodies. at: where it struts about, open sky above and 14 of free ground around. loop: [[x, y, up], ...] the first flight, written as in the bake, where nothing is in the way; it begins and ends at the perch by itself
+// this.perch({ id, at: { x, y, z }, yaw, loop }) in live_(), and 'bird_pigeon' among the place's bodies. at: where it struts about, open sky above and 14 of free ground around. loop: [[x, y, up], ...] the first flight, written as in the bake, where nothing is in the way; it begins and ends at the perch by itself. off: { place: [[x, y, up], ...] } the way to each other place, into: [[ahead, up, right], ...] the way in
 import * as T from 'three'; import { Pigeon } from './pigeon.js'; import { Item } from './things.js'; import { log, note } from './log.js'; import { V, clamp, lerp, ease, rel, facing, turn } from '../tale/stage.js'; import { tsfx } from '../tale/sound.js'; import { sfx, hush } from '../audio.js';
 const PI = Math.PI, flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), Y = V(0, 1, 0), rot = (y, p = 0) => new T.Quaternion().setFromEuler(new T.Euler(0, y, p, 'YZX'));
 // what is remembered of each: [id, place, x, y, z, yaw]
@@ -74,11 +74,11 @@ export class Birds {
   // off to somewhere else: from down here one sees it go
   *leave(B, q) {
     const S = this.S, me = S.sess.me, b = B.b, h = B.home; yield* this.here(B, me); this.up = B; yield* this.board(B); const c = { ...h, yaw: B.yaw }, w = clamp(turn(facing(h, q) - B.yaw), -1.9, 1.9), t0 = S.sess.t + .1, at = (r, a, y) => { const e = B.yaw + a; return V(h.x + Math.cos(e) * r, h.y + y, h.z - Math.sin(e) * r); };
-    S.cam(c, [40, 7, -30], [4, 11, 0], 50, { e2: [43, 7.5, -31], at: () => (S.sess.t < t0 ? B.home.clone().setY(h.y + 9) : b.p), smooth: 5, d: 5 }); b.takeoff(); yield .24; yield* this.wing(b, [h.clone(), at(24, 0, 14), at(80, w * .3, 56), at(170, w * .7, 118), at(300, w, 190)], 82, { a: .3 }); yield* S.black(.35);
+    S.cam(c, [40, 7, -30], [4, 11, 0], 50, { e2: [43, 7.5, -31], at: () => (S.sess.t < t0 ? B.home.clone().setY(h.y + 9) : b.p), smooth: 5, d: 5 }); b.takeoff(); yield .24; yield* this.wing(b, [h.clone(), ...(B.off && B.off[q.place] ? B.off[q.place].map(q => V(q[0], q[2], -q[1])) : [at(24, 0, 14), at(80, w * .3, 56), at(170, w * .7, 118), at(300, w, 190)])], 82, { a: .3 }); yield* S.black(.35);
   }
   // and here it comes
   *come(B) {
-    const S = this.S, me = S.sess.me, b = B.b, h = B.home, c = { ...h, yaw: B.yaw }, at = (f, y, s) => { const g = rel(c, f, y, s); return V(g.x, g.y, g.z); }; B.m = 'scene'; B.to = null; this.up = B; b.dir = B.yaw; b.set({ low: 1 }).flap(.6); S.held = () => b.seat(); S.mood(me, 'happy'); S.cam(c, [36, 6, -26], [-40, 46, 14], 50, { e2: [30, 7, -28], a2: [2, 7, 0], d: 2.6, ease: 'o' }); S.fadeTo = 0; S.fadeV = 3; b.p.copy(at(-210, 120, 30)); yield* this.wing(b, [at(-210, 120, 30), at(-120, 62, 14), at(-46, 22, 2), h.clone()], 78, { z: .42 }); b.p.copy(h); b.dir = B.yaw; b.land(); this.up = null; yield .5; yield* this.leaveIt(B);
+    const S = this.S, me = S.sess.me, b = B.b, h = B.home, c = { ...h, yaw: B.yaw }, at = (f, y, s) => { const g = rel(c, f, y, s); return V(g.x, g.y, g.z); }; B.m = 'scene'; B.to = null; this.up = B; b.dir = B.yaw; b.set({ low: 1 }).flap(.6); S.held = () => b.seat(); S.mood(me, 'happy'); S.cam(c, [36, 6, -26], [-40, 46, 14], 50, { e2: [30, 7, -28], a2: [2, 7, 0], d: 2.6, ease: 'o' }); S.fadeTo = 0; S.fadeV = 3; const P = (B.into || [[-210, 120, 30], [-120, 62, 14], [-46, 22, 2]]).map(q => at(...q)); b.p.copy(P[0]); yield* this.wing(b, [...P, h.clone()], 78, { z: .42 }); b.p.copy(h); b.dir = B.yaw; b.land(); this.up = null; yield .5; yield* this.leaveIt(B);
   }
   // the scene is over, or somebody has skipped it
   done(snap) {

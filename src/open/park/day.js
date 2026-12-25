@@ -8,7 +8,7 @@ export const TRACKS = [[[950, 300], [953, 316], [964, 332], [1004, 352], [1080, 
 // round the island, where she swims when nobody wants anything
 export const ROUND = [[1610, -664], [1664, -760], [1744, -806], [1850, -806], [1936, -738], [1930, -650], [1846, -604], [1716, -604]].map(q => ({ x: q[0], z: -q[1] }));
 // the first flight: over the creek, round the pond under the open sky, past the slide and the castle, and home
-export const LOOP = [[1330, -648, 46], [1450, -690, 80], [1640, -766, 96], [1800, -856, 104], [1716, -968, 112], [1440, -960, 116], [1210, -890, 114], [1112, -752, 96], [1130, -640, 60]];
+export const LOOP = [[1342, -627, 64], [1451, -690, 82], [1652, -751, 115], [1802, -855, 104], [1729, -991, 145], [1434, -954, 160], [1237, -859, 118], [1131, -749, 94], [1130, -643, 66]];
 // where boards meet a slanting lawn: apron.js
 export const APRONS = [[1400, -747.6, Math.PI / 2, 12.4, 15, { cheeks: 13.8, side: 5 }]];
 export const DAY = {
@@ -16,3 +16,5 @@ export const DAY = {
   start: () => P(950, -314, 6, -H - .4), clown: S => P(1136, -964, S.ground(1136, 964), H), dress: () => { }, ways: () => TRACKS, way: S => S.k < 1 ? 0 : S.k > 4 && !S.done_ ? 1 : -1, tick: (S, dt) => S.turf && S.live(dt), opened: S => S.freed(),
   seats: S => [[9.4, 5.6, .5], [7.0, -6.4, -.6], [12.6, -8.4, -.4]].map(q => { const p = S.host.spot(...q); p.y = S.ground(p.x, p.z) + .6; return p; }),
 };
+// ways off for the pigeon, see street/day.js
+export const OFF = { button: [[1289, -597, 21], [1359, -602, 64], [1436, -559, 121], [1534, -491, 199]], site: [[1289, -597, 21], [1359, -602, 64], [1436, -559, 121], [1534, -491, 199]], square: [[1287, -593, 31], [1358, -547, 118], [1471, -588, 167], [1569, -505, 202]] }, INTO = [[-188, 126, 21], [-120, 62, 14], [-46, 22, 2]];

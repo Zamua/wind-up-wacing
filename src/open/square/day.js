@@ -14,3 +14,5 @@ export const DAY = {
   room: 'square', look: 'zip', no: 'palm', wind: 3, look_: { mirror: 0, ex: 1.4 }, crew: [['midnight', ['#b3122a', '#f6efe2', '#dfe3e6', 0, '1'], .9], ['sundae', ['#1c4fae', '#f6efe2', '#dfe3e6', 0, '2'], .87], ['dozer', ['#e9a81c', '#1b1c22', '#dfe3e6', 0, '3'], .85]],
   start: () => P(1150, -168, 6, H), clown: () => ({ ...TOYS, yaw: 0 }), near: 30, ways: () => [COME, GO, ROOFS, JUMP, GUTTER].map(p => p), way: S => [0, -1, -1, -1, 1, 1, 2, 3, 4, 4][S.k] ?? -1, trails: S => [trail(S, [{ p: COME.slice(0, 11), y: 6, a: [.55, .85] }, { p: COME.slice(9), y: 6, a: [.85, .9] }, { p: GO.slice(0, 5), y: 6, a: [1, .8] }], WET)],
 };
+// ways off for the pigeon, see street/day.js
+export const OFF = { button: [[1841, 443, 22], [1815, 504, 52], [1680, 519, 112], [1563, 490, 156]], park: [[1840, 444, 20], [1815, 496, 62], [1713, 533, 124], [1551, 513, 205]], site: [[1841, 443, 20], [1816, 496, 62], [1720, 540, 124], [1574, 559, 196]] };
