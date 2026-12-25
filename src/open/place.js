@@ -19,7 +19,7 @@ export class Place extends Tale {
   // something you own goes on the roof. Where the candle has to be there (roof_), it stays
   pick(k) { if (this.roof_ || this.paused || this.mode !== 'roam' || !this.have(k)) return false; this.gain(k); this.top.pop(); this.sess.me.a.hit({ sq: .5 }); return true; }
   // somebody near you wants this: if you have it, it hops onto the roof by itself. Once for each visit, so that you may still choose something else
-  wants(k) { const t = this.sess.t, A = this.asked ||= {}, was = A[k]; A[k] = t; if (was > t - 3 || this.map.has === k || !this.pick(k)) return; this.map.pock.show(1800); this.hop(this.sess.me, .5); sfx('tick', { v: .5 }); }
+  wants(k) { const t = this.sess.t, A = this.near_ ||= {}, was = A[k]; A[k] = t; if (was > t - 3 || this.map.has === k || !this.pick(k)) return; this.map.pock.show(1800); this.hop(this.sess.me, .5); sfx('tick', { v: .5 }); }
   // ---- into being
   // whatever makes, moves or takes away something that is drawn does so with the place's own scene in front, and with the camera it is seen by
   in_(f, cam) { const c = this.core, was = [c.scene, c.cam, c.near, c.lm, c.cut, c.dark]; c.scene = this.stage_; c.dark = !!this.constructor.D.candle; if (cam) c.cam = cam; try { return f(); } finally { [c.scene, c.cam, c.near, c.lm, c.cut, c.dark] = was; } }
