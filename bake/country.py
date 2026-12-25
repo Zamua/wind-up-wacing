@@ -67,7 +67,9 @@ def boards(x0,x1,y,z0,z1,m,ax='x',th=2.4,step=9.):      # upright boards, seen f
     for i in range(n): c=x0+(i+.5)*h; s.box((c,y+(i%2)*.5,(z0+z1)/2) if ax=='x' else (y+(i%2)*.5,c,(z0+z1)/2),(h-.3,th,z1-z0) if ax=='x' else (th,h-.3,z1-z0),m,None,.25)
     s.box(((x0+x1)/2,y,(z0+z1)/2) if ax=='x' else (y,(x0+x1)/2,(z0+z1)/2),(x1-x0,th,z1-z0) if ax=='x' else (th,x1-x0,z1-z0),None,'prop',0,lm='phys')
 def pot(x,y,z,R,m='bkP'): s.lathe((x,y,z),[(0,0),(R*.72,0),(R,R*1.5),(R*1.14,R*1.5),(R*1.14,R*1.9),(R*.96,R*1.9),(R*.9,R*1.5),(0,R*1.4)],m,'prop',20)
-def flowerc(x,y,z,m,R=1.,seed=0): qz=np.random.RandomState(seed); P=[(x+R*7*a*math.cos(b),y+R*7*a*math.sin(b),z+R*(6.4-3.6*a*a)+qz.uniform(-.4,.4)) for a,b in zip(qz.uniform(0,1,46)**.6,qz.uniform(0,6.283,46))]; leaves(s,P,m,(.9*R,1.6*R),seed,'near',.5); leaves(s,[(p[0],p[1],p[2]-R*1.6) for p in P[::2]],'lg1',(1.*R,1.9*R),seed+1,'near',1.); s.lathe((x,y,z),[(5.4*R,0),(6.6*R,2.6*R),(3*R,5.2*R),(0,5.6*R)],'hedg',None,14)
+def flowerc(x,y,z,m,R=1.,seed=0):      # a cushion of flowers, seen from very close by: leaves all over, down to the ground
+    qz=np.random.RandomState(seed); D=lambda n,k,lo:[(x+R*7.1*k*math.sin(t)*math.cos(b),y+R*7.1*k*math.sin(t)*math.sin(b),z+R*6.*k*math.cos(t)+.3) for t,b in zip(np.arccos(qz.uniform(lo,1,n)),qz.uniform(0,6.283,n))]
+    leaves(s,D(150,.95,0),'lg1',(.7*R,1.25*R),seed+1,'near',1.); leaves(s,D(110,1.,.05),'lg0',(.6*R,1.1*R),seed+2,'near',.9); leaves(s,D(120,1.06,.25),m,(.6*R,1.*R),seed,'near',.6); s.lathe((x,y,z-R*.3),[(6.1*R,0),(6.5*R,1.8*R),(5.4*R,3.9*R),(3*R,5.4*R),(0,5.9*R)],'hedg',None,26)
 def log(P,R,m='barkt',top=.66,col='wood',n=12,cap=True):
     """a limb with a flat back: rot and rain and many feet"""
     P=np.array(P,float); R=np.broadcast_to(np.asarray(R,float),(len(P),)); T=np.gradient(P,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True); G=[]
@@ -132,6 +134,7 @@ def rails(P,h=(26,48),step=70,m='timd',hgt=60,w=4.4):      # a field fence: post
 def fieldgate(s,x,y,h,post,wood,solid):      # five bars, hung so high that whatever is small passes below. The park and the fields have the same one, in the same spot
     bar=lambda x0,x1,y0,y1,z0,z1,b:s.box(((x0+x1)/2,(y0+y1)/2,h+(z0+z1)/2),(x1-x0,y1-y0,z1-z0),wood,None,b)
     for e in(1,-1): s.box((x+e*89,y,h+46),(12,12,96),post,'prop',1.); s.box((x+e*89,y,h+95),(14,14,4),post,None,1.2)
+    s.box((x,y,h-1.4),(166,9,3.3),post,None,.2)      # an old sleeper under it, level with the ground: here the soil changes
     for z,k in((46,5),(59,5),(73,5),(88,5),(104,6)): bar(x-82,x+82,y-1.4,y+1.4,z,z+k,.3)
     for o in(-80,80): bar(x+o-3,x+o+3,y-2,y+2,44,112,.4)
     a,b=np.array((x-78,y+2.4,h+48)),np.array((x+78,y+2.4,h+104)); L=np.linalg.norm(b-a); s.box(tuple((a+b)/2),(L,1.6,5),wood,None,.3,(0,-math.asin((b-a)[2]/L),0)); solid(x-82,x+82,y-2,y+2,h+45,h+400)

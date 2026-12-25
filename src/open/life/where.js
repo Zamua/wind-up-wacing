@@ -35,7 +35,7 @@ export const LIFE = {
   farm: { bodies: [...Flock.bodies, ...Cat.bodies], has: [
     S => new Wet(S, [[2064, -1656, 20, 11], [1622, -1560, 26, 8], [1614, -1920, 22, 9]].map(q => [...q, S.ground(q[0], -q[1])])),
     S => new Flock(S, { at: [1196, -1770], n: 7, r: 14, perch: [[1150, -1740, null], [1160, -1740, null], [1200, -1740, null], [1210, -1740, null]] }),
-    S => new Flock(S, { at: [1770, -2040], n: 5, r: 14, perch: row(1720, 1820, -2002, 53, 6) }),
+    S => new Flock(S, { at: [1770, -2040], n: 5, r: 14, perch: row(1720, 1820, -2008, 53, 6) }),
     S => new Cat(S, { beds: [[1900, -1836, .5], [1672, -1800, 2.4], [2126, -2000, -.6]], run: [[1690, -1600], [1560, -1600]] }),
     S => new Flits(S, { beds: [[1760, -1420, 8, 40], [1960, -1420, 8, 40], [1700, -1640, 8, 26], [1500, -2150, 12, 30]].map(q => [q[0], q[1], S.ground(q[0], -q[1]), q[3]]), n: 12 }),
     S => new Spots(S, [{ what: 'cricket', at: [1300, -1560, 8], every: .9, far: 300, shy: 1, k: .97 }, { what: 'cricket', at: [1100, -1900, 8], every: 1.1, far: 300, shy: 1, k: 1.04 }, { what: 'cricket', at: [2320, -1500, 8], every: 1, far: 300, shy: 1 }, { what: 'song', at: [1690, -1392, 90], every: 6, far: 320 }, { what: 'song', at: [2100, -1360, 90], every: 7, far: 320, k: .92 }, { what: 'wind', every: 8, v: .3 }]),
