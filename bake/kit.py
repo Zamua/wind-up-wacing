@@ -403,13 +403,27 @@ def finish(s,pano=(0,0,14),floorsize=2048,nearsize=2048,farsize=1024,spp=96):
             else: F.append((k,k+1,k+2,k+3))
             u,v=(i*6+d)*S2/ps,j*S2/ps; e=S2/ps; UV+=[(u,v),(u+e,v),(u+e,v+e),(u,v+e)]
     po=mesh('lm_probe',V_,F,None,False); po.data.uv_layers.new(name='lm').data.foreach_set('uv',np.array(UV,np.float32).ravel()); po.visible_shadow=False; po.visible_diffuse=False; po.visible_glossy=False; po.visible_camera=False
+    deep=set()
+    if s.meta.get('dig'):
+        bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get()
+        for n_,c in enumerate(C):
+            q=Vector(c)
+            for _ in range(24):      # through the cubes themselves
+                hit,at,nor,_f,ob,_m=bpy.context.scene.ray_cast(dg,q,Vector((0,0,1)))
+                if not hit or ob.name!=po.name: break
+                q=at+Vector((0,0,.02))
+            if hit and nor.z>.05: deep.add(n_)
+        print('in the ground',len(deep),'of',len(C),flush=True)
     def pack_probe(a): a=a[:ph,:pw].reshape(ny*nz,S2,pw,3).mean(1).reshape(ny*nz,cols,S2,3).mean(2); return a.reshape(nz,ny,nx,6,3)
     def pas(tag,scale,sp):
         for lm,(o,uv,ks,size) in layers.items():
             if lm in os.environ.get('HAVE','').split(','): continue      # HAVE=floor,near,far: a run that was cut short goes on with the light pictures it has already saved
             mid=np.concatenate([np.full(len(G[k][0])//3,i) for i,k in enumerate(ks)]); a,ok=bake(s,o,size//scale,sp if lm!='far' else sp//2,[k[1] for k in ks],mid); a=np.minimum(a,LMR*2); a=oidn.denoise(grow(a,ok,6)); a=np.maximum(grow(a,ok,6),0); savehdr(a,f'{OUT}{s.name}_{lm}{tag}.webp',93 if not tag else 85)
-        if os.environ.get('NEARONLY'): return keep[1 if tag else 0]
-        return pack_probe(bake(s,po,ps,sp*4,['white'],np.zeros(len(F),int))[0])
+        if os.environ.get('NEARONLY') and os.environ['NEARONLY']!='probe': return keep[1 if tag else 0]      # NEARONLY=probe: only the light for what moves
+        q=pack_probe(bake(s,po,ps,sp*4,['white'],np.zeros(len(F),int))[0])
+        for n_ in range(len(C)-nx*ny-1,-1,-1):       # meta dig (land with hills): a cube that lies in the ground takes the light of the one above it
+            if n_ in deep: q[n_//(nx*ny),n_//nx%ny,n_%nx]=q[n_//(nx*ny)+1,n_//nx%ny,n_%nx]
+        return q
     if os.environ.get('RESUME'): pr=np.load(f'/tmp/{s.name}_probe.npy'); write(s,G,layers,pr,None,(nx,ny,nz,zs),pano); print('DONE again',s.name,flush=True); return
     for l in s.hall: l.hide_render=True
     pr=pas('',1,spp); NO=os.environ.get('NEARONLY'); NO or np.save(f'/tmp/{s.name}_probe.npy',pr)
