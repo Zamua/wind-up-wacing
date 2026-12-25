@@ -31,7 +31,7 @@ def gz(x,y,heaps=HEAPS):
     x,y=np.asarray(x,float),np.asarray(y,float); c=XC(y); bed=BED+.35*np.sin(x*.21+y*.1)*np.sin(y*.17); wy=ss(-345,-285,y)*ss(-55,-115,y); foot=c-62; steep=ss(foot-40,foot,x); gentle=ss(-385,foot+18,x)**1.0; k=steep*(1-wy)+gentle*wy; k=np.where(x>c,1,k)
     fe=c+62+(52-(c+62))*ss(-330,-285,y)*ss(-70,-115,y); e=ss(fe,fe+34,x); top=np.where(x<c,yard(x,y,heaps),KH); return np.where(x>c,BED+(KH-BED)*e+(bed-BED)*(1-e),top+(bed-top)*k)
 def patch(X,Y,m,col,cut=None): return s.sheet(X,Y,gz(X,Y),m,col,'floor',0,cut)
-xs,ys=np.meshgrid(np.linspace(-1060,-380,69),np.linspace(-345,405,76),indexing='ij'); s.sheet(xs,ys,gz(xs,ys,HEAPS[:2]),'earth','rug','floor',0)   # level under the sand
+xs,ys=np.meshgrid(np.linspace(-1060,-380,69),np.linspace(-345,405,76),indexing='ij'); s.sheet(xs,ys,gz(xs,ys,HEAPS[:2])-2*ss(1,.8,np.hypot(xs-HEAPS[2][0],ys-HEAPS[2][1])/HEAPS[2][2]),'earth','rug','floor',0)   # level under the sand
 D_=np.r_[np.linspace(0,1,14)]; yy=np.linspace(Y0,412,78); rows=[]
 for y in yy: c=float(XC(y)); fe=float(c+62+(52-(c+62))*ss(-330,-285,y)*ss(-70,-115,y)); rows.append(np.r_[np.linspace(-380,c-106,15),c-102,c-94,c-86,c-78,c-70,c-62])
 X=np.array(rows).T; Y=np.broadcast_to(yy,X.shape); patch(X,Y,'earth','rug')
@@ -78,7 +78,7 @@ s.box((float(XC(-640)),-646,-20),(230,10,80),None,'prop',0,lm='phys')
 # ---- fences: boards round the site, orange net along the water
 def boards(x0,x1,y,ax='x',h=84,face=1):
     n=int(round((x1-x0)/11)); w=(x1-x0)/n
-    for i in range(n): c=x0+(i+.5)*w; d=(i*37%5)*.5; p=(c,y,KH+h/2-1+d) if ax=='x' else (y,c,KH+h/2-1+d); s.box(p,(w-.5,2,h) if ax=='x' else (2,w-.5,h),'board' if i%7 else 'plankd',None,0)
+    for i in range(n): c=x0+(i+.5)*w; d=(i*37%5)*.5; z=KH+(h-3+d)/2; p=(c,y,z) if ax=='x' else (y,c,z); s.box(p,(w-.5,2,h+1+d) if ax=='x' else (2,w-.5,h+1+d),'board' if i%7 else 'plankd',None,0)
     for z in(18,h-16): s.box(((x0+x1)/2,y-face*3,KH+z) if ax=='x' else (y-face*3,(x0+x1)/2,KH+z),(x1-x0,3.4,6) if ax=='x' else (3.4,x1-x0,6),'plankd',None,.3)
     s.box(((x0+x1)/2,y,KH+60) if ax=='x' else (y,(x0+x1)/2,KH+60),(x1-x0,5,140) if ax=='x' else (5,x1-x0,140),None,'prop',0,lm='phys')
 boards(-1060,-390,-345,'x',84,-1); boards(-345,405,-1060,'y',84,-1); boards(-1060,-764,405); boards(-636,-150,405)
@@ -162,8 +162,8 @@ for i in range(9,len(sec)-6,9): p=Q[i]; z=float(gz(p[0],p[1])); [s.tube([(p[0]+e
 hx,hy,hr,hh=HEAPS[2]; a,b=np.meshgrid(np.linspace(0,1,14),np.linspace(0,2*np.pi,40),indexing='ij'); s.sheet(hx+hr*1.02*a*np.cos(b),hy+hr*1.02*a*np.sin(b),gz(hx+hr*1.02*a*np.cos(b),hy+hr*1.02*a*np.sin(b))+.3*ss(1,.9,a)-.5*ss(.95,1,a),'sandp','fluff','near')
 # ---- the new concrete. Your friend came over it when it was soft: src/open/site draws both tracks
 CX0,CX1,CY0,CY1=-560,-400,-110,0; s.box(((CX0+CX1)/2,(CY0+CY1)/2,KH-.6),(CX1-CX0,CY1-CY0,2),'fresh','sticky' if False else 'cloth',.1,lm='floor')
-for y in(CY0-1.4,CY1+1.4): s.box(((CX0+CX1)/2,y,KH-.45),(CX1-CX0+6,2.6,2.0),'plank',None,.2)
-for x in(CX0-1.4,CX1+1.4): s.box((x,(CY0+CY1)/2,KH-.45),(2.6,CY1-CY0,2.0),'plank',None,.3)
+for y in(CY0-1.4,CY1+1.4): s.box(((CX0+CX1)/2,y,KH-.45),(CX1-CX0+6,2.6,2.0),'plank','wood',.2)
+for x in(CX0-1.4,CX1+1.4): s.box((x,(CY0+CY1)/2,KH-.45),(2.6,CY1-CY0,2.0),'plank','wood',.3)
 [s.cyl((x,y,KH+7),.8,16,'rust','Z','prop',10,.1) for x in(CX0-5,CX1+5) for y in(CY0-5,CY1+5)]; [s.tube([a,b],.35,'hydr' if i%2 else 'winf',res=4) for i,(a,b) in enumerate([((CX0-5,CY0-5,KH+13),(CX1+5,CY0-5,KH+13)),((CX0-5,CY1+5,KH+13),(CX1+5,CY1+5,KH+13))])]
 # ---- the hut, its step, the fire in the barrel
 ux0,ux1,uy0,uy1=-1000,-812,326,396; uz=14; s.box(((ux0+ux1)/2,(uy0+uy1)/2,uz+48),(ux1-ux0,uy1-uy0,96),'hut','prop',1.2); [s.box((x,uy0-.8,uz+48),(2.2,1.6,92),'hut',None,.4) for x in np.arange(ux0+8,ux1,15)]; s.box(((ux0+ux1)/2,(uy0+uy1)/2,uz+98),(ux1-ux0+10,uy1-uy0+12,5),'hutw',None,1.); [s.box((x,y,7),(16,16,14),'block','prop',.6) for x in(ux0+10,ux1-10) for y in(uy0+10,uy1-10)]
@@ -185,7 +185,7 @@ s.cyl((-834,290,KH+24.4),2.2,7,'xgreen','Z','prop',18,.4); s.cyl((-834,290,KH+28
 gx,gy=-905,232; s.lathe((gx,gy,KH),[(26,0),(34,2),(37,7),(35,13),(29,15),(25,12),(24,6),(25,2)],'rubber','prop',44); X,Y=np.meshgrid(np.linspace(0,1,9),np.linspace(0,2*np.pi,34),indexing='ij'); s.sheet(gx+27*X*np.cos(Y),gy+27*X*np.sin(Y),KH+1.6+5.5*X**3+.7*np.sin(Y*5)*X+.5*np.sin(X*9),'tarp','cloth','near'); s.meta['basket']=[gx,gy]
 s.lathe((gx+58,gy+36,KH),[(0,0),(9,0),(10,2),(8.4,7),(7.8,7),(8.6,2),(0,1.6)],'hydr','prop',28); s.cyl((gx+58,gy+36,KH+4.4),8,.6,'puddle','Z',None,24,0)
 bk=(-884,170); s.lathe((*bk,KH),[(0,0),(5.4,0),(5.6,2),(5.0,10),(5.6,19),(5.0,19),(4.4,10),(0,8)],'hydr','prop',26); ball(s,(bk[0]+7,bk[1]+1.4,KH+4),5.2,'hydr',(1.7,1,.8),None,22); s.box((bk[0]+4,bk[1]+.8,KH+.8),(23,10.4,1.6),'rubber','prop',.7,(0,0,.2))
-ball(s,(-916,176,KH+4.2),7.6,'stones',(1,.96,.56),None,26); s.lathe((-916,176,KH+7.4),[(3.6,0),(2.4,-.7),(0,-1.1)],'barkt',None,20)
+ball(s,(-916,176,KH+4.2),7.6,'stones',(1,.96,.56),'prop',26); s.lathe((-916,176,KH+7.4),[(3.6,0),(2.4,-.7),(0,-1.1)],'barkt',None,20)
 s.cyl((-806,175,KH+2.6),1.7,13,'trim','X','prop',16,.2,rot=(0,0,.5)); [ball(s,(-806+e*7*math.cos(.5)-f*2.1*math.sin(.5),175+e*7*math.sin(.5)+f*2.1*math.cos(.5),KH+2.7),2.7,'trim',(1,1,1),None,16) for e in(1,-1) for f in(1,-1)]
 s.box((-784,197,KH+1.1),(20,8.4,2.2),'tarp','prop',1.,(0,0,-.7)); ball(s,(-784+4.4*math.cos(.7),197-4.4*math.sin(.7),KH+3),4.6,'tarp',(1.25,1,.9),None,22); ball(s,(-784+5.4*math.cos(.7),197-5.4*math.sin(.7),KH+7.2),2.,'winf',(1,1,1),None,16)
 # ---- the big machines
@@ -326,7 +326,7 @@ for cx,m,rf,lit in((580,'wb','rfA',{1:'warmw'}),(1000,'wa','rfB',{3:'warmw',0:'w
 for cx,m,rf,lit in((-900,'wd','rfC',{1:'warmw'}),(-480,'wa','rfA',{}),(170,'bkN','rfA',{0:'warmw'}),(580,'we','rfB',{3:'warmw'}),(1000,'bkM','rfC',{0:'warmw',1:'warmw'}),(1420,'wb','rfB',{})): home(cx,-875,1,300,246,280,m,rf,lit,130,((-.32,90),(.32,90),(-.32,190),(.32,190)),side=((70,190,'warmw' if cx in(170,1000) else 'glassd'),(200,190,'glassd')))
 def lantern(x,y,e=0): s.lathe((x,y,KH),[(0,0),(9,0),(9,4),(5,30),(2.8,190),(4,194),(0,196)],'iron',None,10,'far'); s.box((x,y,KH+208),(17,17,26),'bulb',None,0,lm='none'); s.glow((x,y,KH+208),WARM,8,.9); s.lathe((x,y,KH+221),[(15,0),(13,3),(4,14),(0,22)],'iron',None,8,'far'); e and light('POINT',(x,y,KH+186),e,(1.,.70,.36),7)
 for x,y in((290,-347),(500,-347),(930,-347),(1330,-347),(700,-603),(1110,-603),(1540,-603)): lantern(x,y,90000)
-lantern(-420,-347,120000); lantern(-840,-347,90000)
+lantern(-420,-355,120000); lantern(-840,-355,90000)   # on the pavement, clear of the fence
 for x,y in((330,-300),(760,-290),(1210,-260),(330,-720),(820,-740),(1240,-700),(-700,-740),(-250,-760),(1200,230),(-1180,-200),(-1200,100),(-1190,330)): tree_(x,y,150,9,96,620,(RED,YEL,GRN)[int(abs(x))%3],int(abs(x))+7,(13,22),None,KH)
 s.box((-1600,0,KH-1),(1080,1300,1),'lawn',None,0,lm='far')
 # ---- leaves, puddles
