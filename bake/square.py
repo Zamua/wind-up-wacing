@@ -109,13 +109,16 @@ def win(x,z,w,h,y=SY,cur=None,lm='near',f=-1,sill=True):
     for sg in(1,-1): s.box((x+sg*(w/2+2.4),q,z),(5.4,4.6,h+8),'trim',None,.4,lm=lm)
     s.box((x,q,z+h/2+3),(w+12,5,6),'trim',None,.4,lm=lm); sill and s.box((x,q+f*1.4,z-h/2-2.4),(w+16,7.6,4.4),'trim',None,.4,lm=lm); s.box((x,q-f*.4,z),(2.4,3,h),'trim',None,.2,lm=lm); s.box((x,q-f*.4,z+h*.06),(w,3,2.4),'trim',None,.2,lm=lm)
 PAR=11.
+def cut_(x0,x1,gap,y0,y1,z0,z1,low,m,bev):      # a ledge along a front; in the gap, where cars drive over it, it is no higher than the floor behind it
+    if not gap: return bx(x0,x1,y0,y1,z0,z1,m,None,bev)
+    bx(x0,gap[0],y0,y1,z0,z1,m,None,bev); bx(gap[1],x1,y0,y1,z0,z1,m,None,bev); bx(gap[0],gap[1],y0,y1,z0,low,m,None,0)
 def awning(x0,x1,m,z=150,out=60,drop=30):
     n=max(6,int((x1-x0)/26)); a=(x1-x0)/n
     for i in range(n):
         u0,u1=x0+i*a,x0+(i+1)*a; k=('awnW',m)[i%2]; thin(s,[(u0,SY-2,z),(u1,SY-2,z),(u1,SY-out,z-drop),(u0,SY-out,z-drop)],k,.5,'near'); e=[(u0,SY-out,z-drop),(u1,SY-out,z-drop)]+[(u1-(u1-u0)*t,SY-out,z-drop-8-3.4*math.sin(math.pi*t)) for t in np.linspace(0,1,7)]; thin(s,e,k,.5,'near')
     for x in(x0+4,x1-4): s.tube([(x,SY-1,z-34),(x,SY-out+2,z-drop-1)],.9,'iron')
 def lamp_in(x,y,z,w,e=30000,col=(1.,.74,.42)): light('AREA',(x,y,z),e,col,w,(x,y,0))
-def shop(x0,x1,RZ,wall,awn,name,door,wins,ups,upz,inner,back='inside',cur=None,signw=.82,trimw='trim',roof='roofd',open_=False):
+def shop(x0,x1,RZ,wall,awn,name,door,wins,ups,upz,inner,back='inside',cur=None,signw=.82,trimw='trim',roof='roofd',open_=False,out=None,lift=None):
     """a shop with its front on SY. door: the middle of the door; wins: show windows (x0,x1); inner(x0,x1): puts something behind the glass. RZ: how high the roof lies"""
     c=(x0+x1)/2; w=x1-x0; DW,DH=27,112
     if not open_: solid(x0,x1,SY,Y1,0,RZ)
@@ -123,14 +126,14 @@ def shop(x0,x1,RZ,wall,awn,name,door,wins,ups,upz,inner,back='inside',cur=None,s
     for a,b in[*H,(x1,x1)]: wallN(u,a,KH,upz[2],wall) if a-u>14 else bx(u,a,SY-.4,SY+2,KH,upz[2],trimw,None,.4); u=b
     for a,b in H:
         isd=(a+b)/2==door; z0=KH if isd else KH+18; z1=KH+DH if isd else KH+114; wallN(a,b,z1,upz[2],trimw)
-        if not isd: bx(a,b,SY-2,SY+3,KH,z0,trimw,None,.6); bx(a-3,b+3,SY-4.6,SY+3,z0-2,z0+1.4,trimw,None,.5)
+        if not isd: bx(a,b,SY-2,SY+3,KH,z0,trimw,None,.6); cut_(a-3,b+3,out,SY-4.6,SY+3,z0-2,z0+1.4,z0-.02,trimw,.5)
         for x in(a,b): bx(x-2.6,x+2.6,SY-3.2,SY+3,z0,z1+3,trimw,None,.5)
         bx(a-3,b+3,SY-3.4,SY+3,z1,z1+5,trimw,None,.5)
         if isd: bx(a+3,b-3,SY+2,SY+4,KH,z1,'drK',None,.6); bx(a+9,b-9,SY+.8,SY+2.4,KH+34,z1-9,'glassd',None,0); s.cyl((b-7,SY-.6,KH+50),1.4,9,'brass','Z',None,12,.4); bx(a-2,b+2,SY-16,SY,KH-.1,KH+1.1,'step','prop',.5); solid(a,b,SY-15,SY,KH-1,KH+1.1,'tile')
         else:      # a shallow room behind the glass
             bx(a,b,SY+3,SY+50,z0-3,z0,'oak',None,0); bx(a,b,SY+49,SY+51,z0,z1+4,back,None,0); [bx(x-1,x+1,SY+3,SY+50,z0,z1+4,back,None,0) for x in(a-1,b+1)]; bx(a,b,SY+3,SY+50,z1+3,z1+5,'trim',None,0); lamp_in((a+b)/2,SY+24,z1,34,26000); inner(a,b,z0,z1); m=(b-a)
             [bx(x-1,x+1,SY-1.6,SY+.8,z0,z1,trimw,None,.3) for x in np.linspace(a,b,max(2,round(m/62)+1))[1:-1]]
-    bx(x0-3,x1+3,SY-7,SY+4,RZ-9,RZ-2,trimw,None,1.2); bx(x0-5,x1+5,SY-9,SY+4,RZ-2,RZ+2,trimw,None,.8)
+    bx(x0-3,x1+3,SY-7,SY+4,RZ-9,RZ-2,trimw,None,1.2); cut_(x0-5,x1+5,lift,SY-9,SY+4,RZ-2,RZ+2,RZ-.02,trimw,.8)
     awn and awning(x0+10,x1-10,awn); pich(name,(c,SY-6,186),w*signw,S_,t=3.2,m='sqg',back=trimw); [ (s.tube([(x,SY-6,214),(x,SY-14,219),(x,SY-20,214)],.7,'iron'),s.lathe((x,SY-20,208),[(3.6,0),(3.2,2),(1.2,5),(0,5.4)],'iron',None,12)) for x in np.linspace(x0+w*.2,x1-w*.2,3 if w>200 else 2)]
     for x in ups: win(x,upz[0],44,upz[1],cur=cur)
     # the roof: a floor one can drive on, a low wall round it
@@ -174,7 +177,7 @@ def in_toys(a,b,z0,z1):
     # a duck on wheels, a drum, and hoops of coloured track
     s.cyl((a+24,SY+16,z0+4),7,8,'hydr','Z','prop',28,.3); [s.cyl((a+24,SY+16,z0+q_),7.3,1,'mumY','Z',None,28,.2) for q_ in(.8,7.4)]
     for u,m in((92,'plasticy'),(130,'plasticb')): s.tube([(a+u,SY+26+11*math.cos(t),z0+11+11*math.sin(t)) for t in np.linspace(-1.3,math.pi+1.3,26)],.7,m)
-shop(*TX,TZ,'stuc','awnG','s_toys',1712,(TW,),(1708,1780,1856,1930),(286,56,124),in_toys,back='sidA',cur='awnG',open_=True)
+shop(*TX,TZ,'stuc','awnG','s_toys',1712,(TW,),(1708,1780,1856,1930),(286,56,124),in_toys,back='sidA',cur='awnG',open_=True,out=(1830.4,1869.6),lift=(1862,1948))
 solid(TX[0],TW[0],SY,Y1,0,TZ); solid(TW[1],TX[1],SY,Y1,0,TZ); solid(*TW,SY+49,Y1,0,TZ); solid(*TW,SY-4,SY+50,KH+122,TZ); solid(*TW,SY-3,SY+50,KH-4,KH+18,'wood')
 solid(TW[0],1832,SY-3,SY+1,KH+18,KH+122) ; solid(1868,TW[1],SY-3,SY+1,KH+18,KH+122)      # the glass, but for the pane that is out
 bx(1832,1868,SY-1.4,SY+.8,KH+60,KH+62,'trim',None,.3); pich('open',(1712,SY-.4,KH+84),20,S_)
@@ -195,7 +198,7 @@ def planks(p0,p1,w,z0,z1,n=6,m='timber',t=1.4,j=1.2):      # boards laid as a wa
     p0,p1=np.array(p0,float),np.array(p1,float); d=p1-p0; L=np.linalg.norm(d); d/=L; rz=math.atan2(d[1],d[0]); k=math.atan2(z1-z0,L); N_=np.array((-d[1],d[0]))
     for i in range(n): c=(p0+p1)/2+N_*((i+.5)/n-.5)*w; s.box((c[0],c[1],(z0+z1)/2-t/2+(i%2)*.06),(math.hypot(L,z1-z0)+(i%3)*j,w/n-.25,t),m,'wood',.2,(0,-k,rz))
 def over(x,y,zh,zl,w,a=40,b=74):      # over the low wall between two roofs, up on boards and down on a sheet of tin. x: the outside of that wall, zh and zl the two roofs
-    t_=zh+PAR+2.3; planks((x+8.4+a,y),(x+8.4,y),w,zh-.15,t_+.02,j=0); planks((x+8.4,y),(x-3,y),w,t_,t_,6,j=0); u=np.linspace(0,1,15); n=61; X,Y=np.meshgrid(x-3-b*u,np.linspace(y-w/2,y+w/2,n),indexing='ij'); Z=(t_+.1)+(zl+.25-t_-.1)*(.5*u+.5*ss(u))[:,None]*np.ones(n); s.sheet(X[:,::-1],Y[:,::-1],Z,None,'steel','phys',.6); s.sheet(X[:,::-1],Y[:,::-1],Z+.32*np.sin((Y-y)*2*math.pi/3.75),'tin',None,'near',.5)
+    t_=zh+PAR+2.3; planks((x+8.4+a,y),(x+8.4,y),w,zh-.15,t_+.02,j=0); planks((x+8.4,y),(x-3,y),w,t_,t_,6,j=0); u=np.linspace(0,1,15); n=61; X,Y=np.meshgrid(x-3-b*u,np.linspace(y-w/2,y+w/2,n),indexing='ij'); Z=(t_+.1)+(zl+.25-t_-.1)*(.5*u+.5*ss(u))[:,None]*np.ones(n); s.sheet(X[:,::-1],Y[:,::-1],Z,None,'steel','phys',.6); s.sheet(X[:,::-1],Y[:,::-1],Z-.13+.16*np.sin((Y-y)*2*math.pi/3.75),'tin',None,'near',.5)
     for f_ in(.34,.7): i=int(f_*14); zt=np.interp(u[i]+2.4/b,u,Z[:,0])-.5; s.box((x-3-b*u[i],y,(zl+zt)/2),(4,w-6,zt-zl),'timber','prop',.3)
 over(1670,850,TZ,PZ,32); over(1370,790,PZ,CZ,30,40,60); over(1238,868,CZ,LZ,28,40,60)
 bx(1868,1942,SY-3,SY+9,TZ-1.4,TZ+.05,'timber','wood',.3)      # where the lift arrives
@@ -270,7 +273,7 @@ hoard(1968,2002,684); hoard(2002,2076,214); [bx(2020+a_,2044+a_,186+b_,206+b_,KH
 FX,FY_,FR=1420,440,92.; s.lathe((FX,FY_,KH),[(FR-20,0),(FR+4,0),(FR+4,3),(FR,5),(FR,16),(FR+2,17),(FR+2,20.4),(FR-13,20.4),(FR-13,18),(FR-11,16),(FR-11,11.4)][::1],'fount','tile',64); s.lathe((FX,FY_,KH+11.6),[(FR-10.8,0),(0,0)],'pool','tile',56); s.lathe((FX,FY_,KH+81.4),[(44.4,0),(0,0)],'pool',None,40); s.lathe((FX,FY_,KH+2),[(26,0),(26,10),(20,14),(15,20),(12,56),(15,62)],'fount','prop',32); s.lathe((FX,FY_,KH+60),[(10,0),(24,5),(46,16),(50,22),(50,25),(46,25),(42,19),(10,14),(10,15),(8,40),(11,43),(0,44)],'fount','prop',40)
 s.lathe((FX,FY_,KH+103),[(0,0),(5,1),(7,6),(6.4,12),(3.4,17),(0,18)],'fount',None,20)
 qf=np.random.RandomState(5); [s.cyl((FX+a_*math.cos(t),FY_+a_*math.sin(t),KH+11.62),1.15,.16,('brass','steel','copper')[i%3],'Z',None,12,0) for i,(a_,t) in enumerate(zip(qf.uniform(30,78,70),qf.uniform(0,6.28,70)))]
-planks((1300,322),(1351.4,378.1),24,KH-.1,KH+20.7,1,'drK',1.2); s.artbox((1324.6,348.9,KH+10.75),(64,20,.3),{'+z':[*ASQ['menu'],1]},'drK',None,(0,-math.atan2(20.8,76.1),math.atan2(56.1,51.4)),0,gloss='sq'); s.box((1286,314,KH+.5),(12,26,.9),'drK',None,.3,(0,.0,.42))      # the pizza place's board fell against the rim: a way up
+planks((1300,322),(1351.4,378.1),24,KH-.1,KH+20.7,1,'drK',1.2); s.artbox((1324.6,348.9,KH+9.82),(64,20,.3),{'+z':[*ASQ['menu'],1]},'drK',None,(0,-math.atan2(20.8,76.1),math.atan2(56.1,51.4)),0,gloss='sq'); s.box((1286,314,KH+.08),(12,26,.24),'drK',None,.05,(0,.0,.42))      # the pizza place's board fell against the rim: a way up
 # ---------------------------------------------------------------- tables in front of the pizza place: a way for cars leads under all three
 def chair(x,y,rz,m='drG'):
     C,Sn=math.cos(rz),math.sin(rz); P=lambda a,b,c:(x+a*C-b*Sn,y+a*Sn+b*C,KH+c); s.box(P(0,0,25.4),(24,25,2),m,'prop',.6,(0,0,rz)); [s.tube([P(a*10,b*10.6,24.6),P(a*11.4,b*11.6,0)],.95,'iron',False,'prop',7) for a in(1,-1) for b in(1,-1)]; [s.tube([P(-11,b*10.6,25),P(-14,b*10.6,54)],.95,'iron') for b in(1,-1)]; [s.box(P(-12.4-i*.9,0,36+i*8),(1.4,24,5.6),m,None,.4,(0,-.1,rz)) for i in range(3)]; s.box(P(-13,0,40),(4,24,30),None,'prop',0,(0,0,rz),'phys')
@@ -278,7 +281,7 @@ def table(x,y,cl=True):
     [s.tube([(x+a*25,y+b*25,KH+41),(x+a*27,y+b*27,KH)],1.4,'iron',False,'prop',8) for a in(1,-1) for b in(1,-1)]; bx(x-31,x+31,y-31,y+31,KH+41,KH+43.6,'timber','prop',.6)
     if cl: s.artbox((x,y,KH+44),(66,66,.5),{'+z':ASQ['gingham']},'awnW',None,(0,0,0),.1,gloss='sq'); [s.add(mesh('hem',[(x+(ca*u_*33.2-sa*e*33.2),y+(sa*u_*33.2+ca*e*33.2),KH+44-dz-(2.2*math.sin(u_*9)**2 if dz else 0)) for u_ in np.linspace(-1,1,13) for dz in(0,8.6)],[(2*i,2*i+2,2*i+3,2*i+1) for i in range(12)],None,False),'awnR',None) for ca,sa in((1,0),(0,1)) for e in(1,-1)]
 TB=(1350,1470,1590); TY=600
-for i,x in enumerate(TB): table(x,TY); [chair(x+dx,TY+e*52,-e*math.pi/2,('drG','drR','drB')[i]) for e,dx in((1,-6),(-1,6))]
+for i,x in enumerate(TB): table(x,TY); [chair(x+dx,TY+e*44,-e*math.pi/2,('drG','drR','drB')[i]) for e,dx in((1,-6),(-1,6))]
 def glass_(x,y,z,m='xred'): s.lathe((x,y,z),[(1.9,0),(2.3,8),(2.2,8),(1.8,.6)],'glass',None,16) if False else s.lathe((x,y,z),[(0,0),(1.9,0),(2.3,6.2),(0,6.2)],m,None,16)
 Z_=KH+44.3
 for x,y,rz in((1350,600,.3),(1470-14,612,1.),(1590+8,598,2.)): s.cyl((x,y,Z_+.5),13.4,.7,'steel','Z',None,32,.1); s.decal((x,y,Z_+1.),(25,25),ASQ['pizza'],rz,'near','sq')
@@ -316,7 +319,7 @@ for x,y,c,sd in TREES:      # each stands in a square of earth with an iron grid
 def bench_(x,y,rz): 
     C,Sn=math.cos(rz),math.sin(rz); P=lambda a,b,c:(x+a*C-b*Sn,y+a*Sn+b*C,KH+c); [s.box(P(-9+q*6,0,25),(5.2,76,1.8),'timber','prop',.3,(0,0,rz)) for q in range(4)]; [s.box(P(-14-q*1.2,0,34+q*7),(1.6,76,5.4),'timber','prop',.3,(0,-.18,rz)) for q in range(3)]
     for b in(-30,30): s.box(P(6,b,12),(2.2,2.8,24.6),'iron','prop',.3,(0,0,rz)); s.box(P(-13,b,26),(2.2,2.8,52),'iron','prop',.3,(0,-.12,rz)); s.box(P(-4,b,23),(20,2.8,1.8),'iron',None,.2,(0,0,rz))
-BEN=((1248,400,0),(1560,300,2.4)); [bench_(*q_) for q_ in BEN]
+BEN=((1248,400,0),(1340,228,math.pi/2)); [bench_(*q_) for q_ in BEN]
 def hydrant(x,y): s.lathe((x,y,KH),[(0,0),(12,0),(12,5),(9.4,7),(8.4,9),(8.0,36),(9.6,37),(9.6,41),(8.4,46),(4.8,51),(0,52.5)],'hydr','prop',30); [s.cyl((x+e*9.6,y,KH+27),3.6,5,'steel','X',None,6,.4) for e in(1,-1)]; s.cyl((x,y-9.6,KH+26),4.8,5,'steel','Y',None,6,.5); s.cyl((x,y,KH+53),2.4,3.4,'steel','Z',None,6,.3)
 hydrant(1480,134)
 def litter(x,y): s.lathe((x,y,KH),[(0,0),(12,0),(13.6,46),(12.8,46),(11.6,3)],'drG','prop',26); [s.lathe((x,y,KH+h),[(12.7+h*.02,0),(13.4+h*.02,1),(12.7+h*.02,2)],'brass',None,26) for h in(5,40)]; ball(s,(x+3,y-2,KH+44),7,'page',(1,1,.7),n=10); s.box((x-4,y+3,KH+46),(12,12,2.4),'page',None,.2,(.5,.3,.4))
@@ -349,7 +352,7 @@ def strew(n,x0,x1,y0,y1,seed,m=RED,k=(1.5,2.9),z=KH,lm='share'): qz=np.random.Ra
 for i,(x,y,c,_) in enumerate(TREES): qz=np.random.RandomState(i); P=[(x+a_*math.cos(t),y+a_*math.sin(t),KH+qz.uniform(.4,1.)) for a_,t in zip(np.abs(qz.normal(0,70,300))+8,qz.uniform(0,6.28,300))]; P=[p for p in P if not hollow(*p[:2]) and not(1834<p[0]<1866 and p[1]>618) and p[1]<SY-2 and p[0]<1992]; [leaves(s,P[j::3],m,(1.6,3.),i*9+j,'share',.22) for j,m in enumerate(c)]
 strew(500,980,2030,92,109,7,z=0); strew(260,900,2030,-109,-92,8,YEL,z=0); strew(260,960,1980,-90,90,9,z=0); strew(300,960,2040,112,188,1,('ly1','aut1','aut0')); strew(360,900,2040,-190,-114,2,YEL); strew(200,980,1960,640,698,3); strew(120,980,1230,712,950,4,z=LZ,lm='near',m=YEL); strew(120,1380,1660,712,950,5,z=PZ,lm='near'); strew(110,1680,1960,712,950,6,z=TZ,lm='near',m=YEL); strew(50,1250,1360,712,950,12,z=CZ,lm='near')
 def puddle(x,y,a,b,seed=1,z=KH): s.add(mesh('pud',[(x,y,z+.05)]+[(x+a*math.cos(t)*(1+.16*math.sin(3*t+seed)),y+b*math.sin(t)*(1+.2*math.sin(2*t+seed)),z+.05) for t in np.linspace(0,2*np.pi,40,endpoint=False)],[(0,1+i,1+(i+1)%40) for i in range(40)],None,False),'puddle',None,'share')
-for i,(x,y,a,b,z) in enumerate(((1330,540,24,11,KH),(1522,400,16,22,KH),(1050,-98,46,7,0),(1500,99,50,7,0),(1240,40,30,14,0),(1650,-96,40,8,0))): puddle(x,y,a,b,i,z)
+for i,(x,y,a,b,z) in enumerate(((1330,540,24,11,KH),(1522,400,16,22,KH),(1050,-98,46,7,0),(1500,99,50,7,0),(1240,40,30,14,0),(1897,386,13,9.5,KH),(1650,-96,40,8,0))): puddle(x,y,a,b,i,z)
 s.cyl((1450,30,.1),20,.3,'grate','Z',None,40,.1); [s.box((1450+a*7,30+b*7,.3),(4,4,.2),'black',None,0) for a in(-1,0,1) for b in(-1,0,1)]
 # cones and boards round the new stones
 def cone(x,y,z): s.box((x,y,z+.8),(15,15,1.6),'awnO','prop',.4); s.lathe((x,y,z+1.6),[(6,0),(4.1,10),(0,10)],'awnO','prop',26); s.lathe((x,y,z+11.6),[(4.1,0),(2.8,7),(0,7)],'winf','prop',26); s.lathe((x,y,z+18.6),[(2.8,0),(1.3,8),(0,8.4)],'awnO','prop',26)
@@ -373,14 +376,20 @@ PK=[(980,-330),(1310,-300),(1480,-420),(1700,-310),(1950,-330),(2120,-520),(1080
 for x,y in FT+PK: tree_(x,y,150*qf.uniform(.85,1.2),9,95*qf.uniform(.9,1.15),540,(RED,YEL,GRN)[qf.randint(3)],qf.randint(99),(13,22),None,KH)
 frame_(884,X1+FAR,-2300,GY-44,KH,'lawn',10); frame_(X0,1120,GY-44,GY-9,KH,'lawn',3); frame_(1180,X1+FAR,GY-44,GY-9,KH,'lawn',3); s.cyl((1640,-560,KH+.4),150,.6,'puddle','Z',None,40,0,lm='far'); strip(s,[(1150,-238),(1160,-340),(1230,-460),(1380,-600),(1400,-800),(1300,-1000)],46,'slabs',KH+.3,'far')
 s.lathe((-1700,620,0),[(6,0),(6,520),(0,520)],'drY',None,4,'far'); s.box((-1640,620,520),(420,12,14),'drY',None,0,lm='far')      # the crane of the building site, a long way west
-# ---------------------------------------------------------------- the race against the shiny cars: under the three tables, past the laundromat, round the fountain
-Z=KH+.05
-s.course([[(1700,TY,Z,17,'pave'),(1650,TY,Z,16,'pave'),(1590,TY,Z,14.5,'pave'),(1530,TY,Z,14.5,'pave'),(1470,TY,Z,14.5,'pave'),(1410,TY,Z,14.5,'pave'),(1350,TY,Z,14.5,'pave'),(1290,TY-2,Z,16,'pave'),(1230,TY-20,Z,17,'pave'),(1160,TY-70,Z,17,'pave'),(1125,TY-140,Z,17,'pave'),(1130,TY-215,Z,17,'pave'),(1160,TY-285,Z,17,'pave'),(1220,TY-340,Z,17,'pave'),(1300,TY-368,Z,17,'pave'),(1400,TY-374,Z,17,'pave'),(1500,TY-356,Z,17,'pave'),(1590,TY-318,Z,17,'pave'),(1640,TY-262,Z,17,'pave'),(1634,TY-196,Z,17,'pave'),(1600,TY-146,Z,17,'pave'),(1612,TY-98,Z,17,'pave'),(1668,TY-86,Z,17,'pave'),(1736,TY-108,Z,17,'pave'),(1800,TY-106,Z,17,'pave'),(1826,TY-60,Z,17,'pave'),(1802,TY-16,Z,17,'pave'),(1752,TY-1,Z,17,'pave')]])
+# ---------------------------------------------------------------- the race against the shiny cars: under the three tables, over a bench, round behind the fountain and up onto its rim, off it with a jump across the way one came, between the ropes in front of the cinema. Shoes, the wet place and who minds them: src/open/square/dodge.js
+Z=KH+.05; CD=Z+.05; SE=KH+26.55; RM=KH+20.45; on_=lambda d:(1420+86.5*math.cos(math.radians(80))+.985*d,FY_+86.5*math.sin(math.radians(80))-.174*d); rim_=[(1420+86.5*math.cos(math.radians(a)),FY_+86.5*math.sin(math.radians(a)),RM,13,'ramp') for a in np.arange(80,262,18)]
+s.course([[(1700,602,Z,18,'pave'),(1650,602,Z,19,'pave'),(1590,602,Z,19,'pave'),(1530,602,Z,19,'pave'),(1470,602,Z,19,'pave'),(1410,602,Z,19,'pave'),(1350,602,Z,19,'pave'),(1304,599,Z,18,'pave'),(1269,583,Z,17,'pave'),(1252,558,Z,16,'pave'),
+  (1248.5,530,CD,14.5,'card'),(1248.5,518,CD+1.6,13,'card'),(1248.5,452,SE-1.6,13,'card'),(1248.5,438,SE,13,'card'),(1248.5,400,SE,13,'card'),(1248.5,364,SE,13,'card'),(1248.5,350,SE-1.8,13,'card'),(1248.5,298,CD+1.6,13.5,'card'),(1249,286,CD,15,'card'),
+  (1254,270,Z,16,'pave'),(1272,257,Z,17,'pave'),(1310,252,Z,18,'pave'),(1370,252,Z,18,'pave'),(1430,254,Z,18,'pave'),(1476,266,Z,17,'pave'),(1505,294,Z,16,'pave'),(1517,328,Z,15,'pave'),(1521,356,Z,15,'pave'),(1535,394,Z,16,'pave'),(1564,425,Z,17,'pave'),(1599,446,Z,18,'pave'),(1617,470,Z,18,'pave'),(1607,493,Z,17,'pave'),(1580,501,Z,16,'pave'),
+  (*on_(122),CD,14.5,'card'),(*on_(110),CD+1.8,13,'card'),(*on_(62),RM-1.6,13,'card'),(*on_(50),RM+.1,13,'card'),(*on_(16),RM+.05,13,'card'),*rim_,
+  (1420,353.5,RM+.05,13,'card'),(1446,353.5,RM+.5,13,'card'),(1476,353.5,RM+3.2,13,'card'),(1504,353.5,RM+7.2,14,'air'),(1536,353.5,KH+9,16,'card'),(1562,353.5,KH+4.2,16,'card'),(1592,353.5,CD,18,'card'),
+  (1622,353,Z,20,'pave'),(1660,353,CD,15,'card'),(1680,353,KH+3.4,14,'air'),(1704,353,Z,19,'pave'),(1760,352,Z,20,'pave'),(1820,352,Z,21,'pave'),(1870,358,Z,23,'pave'),(1905,378,Z,21,'pave'),(1919,408,Z,20,'pave'),(1919,444,Z,20,'pave'),(1918,478,Z,20,'pave'),(1908,515,Z,20,'pave'),(1882,540,Z,19,'pave'),(1846,555,Z,18,'pave'),(1798,576,Z,18,'pave'),(1750,595,Z,18,'pave')]])
+s.build(); s.supports(24,('card',),('blocks','books'),2.2,avoid=lambda x,y:(x-FX)**2+(y-FY_)**2<100**2 or 1230<x<1266 and 356<y<444)
 M('chalk','paint','#f7f4ec',1,0,24)
 for idx in s.segs(('pave',)): s.tapes(idx,'near','chalk')
 for q_ in range(2):
-    for b in range(15): c=s.P[0]+s.T[0]*(q_*1.3)+s.R[0]*((b-7)*17/15); (q_+b)%2 and s.box((c[0],c[1],KH+.07),(1.25,17/15*.96,.06),'chalk',None,0,lm='share')
-for k,x,y in(('can',1690,110-8),('can',1260,-104),('cork',1400,652),('cork',1560,560),('can',1820,320),('crayon',1716,642),('ball',1886,640),('duck',1240,500),('marble',1770,650),('marble',1776,646),('can',1210,672)): s.prop(k,x,y,KH if abs(y)>RY else 0,x*.1)
+    for b in range(15): c=s.P[0]+s.T[0]*(q_*1.3)+s.R[0]*((b-7)*18/15); (q_+b)%2 and s.box((c[0],c[1],KH+.07),(1.25,18/15*.96,.06),'chalk',None,0,lm='share')
+for k,x,y in(('can',1690,110-8),('can',1260,-104),('cork',1400,652),('cork',1560,560),('can',1820,320),('crayon',1716,642),('ball',1886,640),('duck',1196,500),('marble',1770,650),('marble',1776,646),('can',1210,672)): s.prop(k,x,y,KH if abs(y)>RY else 0,x*.1)
 s.meta['lamps']=[[x,KH+208,-y] for x,y in LAMPS]
 dome(s,"day",SUN,"#a9c4e6"); s.dome.location=(1470/8.,380/8.,0); s.meta.update(title="Button Street East",walls=[X0+8,X1,Y0,Y1,700],dome=8.,far=3600,near=.3,haze=[.93,.72,.52,.00036])
 if __name__=='__main__': main(s,(1420,300,20),nearsize=int(os.environ.get('NEAR',4096)),floorsize=int(os.environ.get('FLOOR',2048)),farsize=int(os.environ.get('FAR',2048)))
