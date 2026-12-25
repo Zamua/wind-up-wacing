@@ -46,7 +46,7 @@ export class Square extends Place {
   }
   spawn() { const k = this.k; return k === 0 ? P(1150, -168, 6, H) : k < 4 ? P(1262, 296, 6, 1.0) : k === 4 ? P(1700, 520, 6, .8) : k === 5 ? P(1850, 600, 6, .9) : k === 6 ? P(1900, 760, 350, 2) : k === 7 ? P(1440, 806, 322, PI) : k === 8 ? P(1880, 40, 0, 2.6) : P(960, 60, 0, 2.2); }
   shy() { return this.k < 4 || this.sess.me.v.mid.y < 20 || this.k > 7; }
-  outside(p) { return p.y < 200; }
+  outside(p) { return p.y < 200 && p.y > -10; }
   get full_() { return 3; }
   drain(dt) { super.drain(dt); if (this.stage < 2 && this.W < .6) { this.W = .6; this.lamps_(); } }   // nobody here winds a stranger, so it doesn't run out before you have met somebody
   // what it keeps up there
@@ -75,7 +75,7 @@ export class Square extends Place {
   after_won(snap) { SC.after.won(this, snap); if (this.k === 4) this.to(5); this.cradle.call(false); }
   after_nest() { const me = this.sess.me, q = this.crow; for (const k of ['cap', 'umbrella']) if (!this.have(k)) this.gain(k); this.cap.to(me); this.brolly.to(me); q.air = q.way = q.hop = null; q.idle = true; q.set({ hy: 0, hp: 0, hr: 0, ln: 0, beak: 0 }); q.p.set(1700, 208.5, -330); this.put(me, P(1436, 810, 324, PI)); this.to(7); this.roam(); }
   after_dusk() { const me = this.sess.me; this.dark = 1; this.dT = .4; this.empty(); this.sweep.start(2140, 26); this.cp = 1880; this.put(me, P(1870, 52, 0, 2.5)); this.to(8); this.roam(); this.mood(me, 'firm'); }
-  after_dark() { const me = this.sess.me, q = this.crow; if (!this.have('candle')) this.gain('candle'); this.wax.to(me); this.sweep.x = Math.max(this.sweep.x, 1100); this.sweep.v = 0; this.leaves_ = this.sess.t + 1.5; q.air = null; q.idle = true; q.p.set(1700, 208.5, -330); this.put(me, P(934, 78, 0, H)); this.to(9); this.roam(); if (!DOORS.some(d => d.id === 'gully' && d.open(log()))) this.later(1.4, () => this.big({ x: 930, z: -100, way: [[930, 112], [902, 150], [830, 176], [720, 170], [610, 140], [500, 150]] })); }
+  after_dark() { const me = this.sess.me, q = this.crow; if (!this.have('candle')) this.gain('candle'); this.wax.to(me); this.sweep.x = Math.max(this.sweep.x, 1100); this.sweep.v = 0; this.leaves_ = this.sess.t + 1.5; q.air = null; q.idle = true; q.p.set(1700, 208.5, -330); this.put(me, P(914, 78, 0, H)); this.to(9); this.roam(); if (!DOORS.some(d => d.id === 'gully' && d.open(log()))) this.later(1.4, () => this.big({ x: 910, z: -100, way: [[910, 112], [902, 150], [830, 176], [720, 170], [610, 140], [500, 150]] })); }
   // ---- things that happen
   // somebody on foot wants to cross, and cars stop for somebody that big
   may() { const T_ = this.traffic, p = this.sess.me.v.mid, me = Math.hypot(p.x - this.cross.p.x, p.z - this.cross.p.z) < 74; if (!this.waitT) this.waitT = 0; if (me || this.waitT > 0) this.waitT += 1 / 60; if (this.waitT > .9) T_.stop = 1; return this.waitT > 2.2 && T_.clear; }
@@ -87,7 +87,7 @@ export class Square extends Place {
   swept() { const S = this.sess, me = S.me, c = me.c; if (this.sT > S.t) return; this.sT = S.t + 4; c.push({ x: -34, y: 24, z: (Math.random() - .5) * 20 }); c.body.setAngvel({ x: 9, y: 14, z: 7 }, true); sfx('tin', { v: 1 }); sfx('scratch', { v: 1 }); this.leafy(me.v.mid, 16); this.mood(me, 'startled'); this.later(.9, () => this.once_()); }
   once_() { if (this.mode !== 'roam' || this.k !== 8) return; const me = this.sess.me; this.fade = 1; this.fadeTo = 0; this.fadeV = 1.8; const x = this.cp || 1880; this.put(me, P(x, x > 1800 ? 50 : 84, 0, x > 1800 ? 2.5 : PI)); this.sweep.start(x + 141 + 150, 20); this.sT = this.sess.t + 1; tsfx('sad', { v: .4 }); this.later(.8, () => this.mood(me, 'firm')); }
   chase(dt, p) {
-    const M = this.sweep; if (p.x < (this.cp || 1880) - 330 && p.x < 1560 && -p.z > 30 && p.y < 5) this.cp = 1500; const gap = M.nose - p.x; M.v += (clamp(24 + (gap - 120) * .05, 21, 36) - M.v) * (1 - Math.exp(-dt * 1.6)); if (M.takes(p)) return this.swept(); if (M.nose < 958 && !(this.sT > this.sess.t)) { this.sT = this.sess.t + 4; this.mood(this.sess.me, 'lonely'); this.once_(); }
+    const M = this.sweep; if (p.x < (this.cp || 1880) - 330 && p.x < 1560 && -p.z > 30 && p.y < 5) this.cp = 1500; const gap = M.nose - p.x; M.v += (clamp(24 + (gap - 120) * .05, 21, 36) - M.v) * (1 - Math.exp(-dt * 1.6)); if (M.takes(p)) return this.swept(); if (M.nose < 938 && !(this.sT > this.sess.t)) { this.sT = this.sess.t + 4; this.mood(this.sess.me, 'lonely'); this.once_(); }
     if ((this.bpT = (this.bpT ?? 3) - dt) < 0) { this.bpT = 6; qsfx('beep', { ...this.near(V(M.x, 40, -LANE)), n: 2, v: .4 }); }
   }
   wipe() { const G = this.marks2.geo, n = this.sweep.nose + 6, X_ = this.xs; let i = 0; if (this.k === 8 && this.sweep.on) while (i < X_.length && X_[i] > n) i++; const on = this.k > 6; G.setDrawRange(on ? i * 6 : 0, on ? Infinity : 0); }
@@ -97,7 +97,7 @@ export class Square extends Place {
     if (f < 73 && p.y < 22) this.wet(); if (!(this.kT > S.t) && p.y < 12 && !this.dk) for (const o of this.folk) { const h = o.kick(p); if (h) { this.stepped(o, h); break; } }
     if (k === 0 && flat(p, SNATCH) < 34 && p.y < 12) return this.scene(ACT.snatch(this), 'snatch'); if (k === 1 && !this.asked && flat(p, PERCH) < (p.y > 20 ? 54 : 38) && !(this.wetT > S.t)) return this.scene(ACT.wish(this), 'wish'); if ((k === 1) && this.asked && flat(p, TABLE) < 118 && p.y < 12) return this.scene(ACT.pop(this), 'pop'); if (k === 3 && flat(p, PERCH) < (p.y > 20 ? 54 : 38)) return this.scene(ACT.tell(this), 'tell');
     if (k === 2) { const l = this.lid.t.m.position; if (flat(p, l) < 4.6 && p.y < 12) { this.roll = null; this.lid.to(me, .4); this.gain('lid'); qsfx('lid', { n: 2, v: .8 }); tsfx('found', { v: .7 }); this.hop(me, 1); this.mood(me, 'happy'); this.later(1.2, () => this.mood(me, 'awake')); this.to(3); } }
-    if (k === 6 && flat(p, DISH) < 36 && p.y > 315) return this.scene(ACT.nest(this), 'nest'); if (k === 7 && flat(p, WRECK) < 44 && p.y < 9 && me.c.ground > 1) return this.scene(ACT.dusk(this), 'dusk'); if (k === 8) { if (Math.abs(p.x - GULLY.x) < 40 && -p.z > 40 && -p.z < 112 && !(this.sT > S.t)) return this.scene(ACT.dark(this), 'dark'); this.chase(dt, p); }
+    if (k === 6 && flat(p, DISH) < 36 && p.y > 315) return this.scene(ACT.nest(this), 'nest'); if (k === 7 && flat(p, WRECK) < 44 && p.y < 9 && me.c.ground > 1) return this.scene(ACT.dusk(this), 'dusk'); if (k === 8) { if (Math.abs(p.x - GULLY.x) < 40 && -p.z > 40 && -p.z < 112 && p.y > -9 && !(this.sT > S.t)) return this.scene(ACT.dark(this), 'dark'); this.chase(dt, p); }
     if (!q.air && this.stage < 2 | 1 && flat(p, q.p) < 46 && Math.abs(p.y - q.p.y) < 26 && k !== 6) can.push(['caw', 'horn', null, 50, () => { q.caw(1); q.hit({ sq: 2 }); }]); super.think(dt, can);
   }
   live(dt) {
@@ -111,7 +111,7 @@ export class Square extends Place {
   }
   face(o, dt) { super.face(o, dt); if (this.dk > .4) o.v.lamps = 1; }
   // the camera of a scene doesn't go into the ground
-  look(dt, C, K) { super.look(dt, C, K); const p = C.position, n = -p.z, g = Math.abs(p.x - 930) < 14 && n > 84 && n < 180 ? -8 : Math.abs(n) > 112 ? 6 : 0; if (p.y < g + .7) { p.y = g + .7; C.updateMatrixWorld(); } }
+  look(dt, C, K) { super.look(dt, C, K); const p = C.position, n = -p.z, m = this.sess.me.v.mid, g = Math.abs(m.x - 950) < 12 && m.y < 1 && Math.abs(m.z) < 309 ? -16 : Math.abs(p.x - GULLY.x) < 14 && n > 84 && n < 180 ? -8 : Math.abs(n) > 112 ? 6 : 0; if (p.y < g + .7) { p.y = g + .7; C.updateMatrixWorld(); } }
   marks() { const L = [], a = (k, p) => L.push([k, p.x, p.z]), k = this.k; if (k === 0) a('friend', SNATCH); if (k === 1) this.asked ? a('lid', TABLE) : a('crow', PERCH); if (k === 2) a('lid', this.lid.t.m.position); if (k === 3) a('crow', PERCH); if (k === 4) a(this.stage ? 'flag' : 'friend', TOYS); if (k === 5) a('friend', LIFT); if (k === 6) a('crow', DISH); if (k === 7) a('friend', WRECK); if (k === 8) a('friend', GULLY); return L; }
   away_() { super.away_(); qstill(true); }
   pause() { super.pause(); qstill(this.paused); }   // nothing here moves then, so nobody would tell the fountain to be quiet

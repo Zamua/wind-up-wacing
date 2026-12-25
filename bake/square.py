@@ -2,6 +2,7 @@
 # Coordinates are those of bake/button.py: x east, y north, 1 unit = 1.75 cm. The road lies at 0, everything beside it KH higher. Who builds what and where the doors are: src/open/README.md. The crow, the people, the lift, the water and the sweeper are drawn in the page.
 from homekit import *
 from farkit import strip
+from button_kit import toad,toadsign,holed
 ASQ=json.load(open('/home/user/race/game/bake/art_square.json')); Room.ART=dict(Room.ART,**ASQ); M('sq','atlas_square','#ffffff',.6,0,1,'#8a7a6a'); M('sqg','atlas_square','#ffffff',.2,0,1,'#8a7a6a'); M('sql','atlas_square','#ffffff',.5,0,1,'#a08a70',emit=.55)
 def tube_(self,pts,r,m,cyc=False,col=None,res=6,lm='near'):      # as in button.py: a pipe made straight away
     P=np.array(pts,float); n=len(P); R=np.broadcast_to(np.asarray(r,float),(n,)); T=np.roll(P,-1,0)-np.roll(P,1,0) if cyc else np.gradient(P,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True)+1e-9; k=max(5,res); u=np.cross(T[0],(0,0,1.) if abs(T[0][2])<.9 else (1.,0,0)); G=[]
@@ -13,7 +14,7 @@ def tube_(self,pts,r,m,cyc=False,col=None,res=6,lm='near'):      # as in button.
 def norm(o): b=bmesh.new(); b.from_mesh(o.data); bmesh.ops.recalc_face_normals(b,faces=b.faces); b.to_mesh(o.data); b.free(); return o
 Room.tube=tube_; _bx=Room.box; Room.box=lambda self,c,d,m,col=None,bev=.3,rot=(0,0,0),lm='near',seg=2: _bx(self,c,d,m,col,bev,rot,lm,seg if bev>.7 else 1)
 X0,X1,Y0,Y1=872,2076,-240,980; RY,PV,KH,SY=110,190,6.,700.; GY=-196      # SY: the fronts of the shops. GY: the plane of the park's gate
-s=Room('square',(X0,X1,Y0,Y1,470)); r=s.rng; SUN=(-.80,-.37,.45); s.meta.update(zs=[1.4,7.6,14,27,46,80,140,220,292,310,330,358,400],baseSurf='tile',base=-9.,probes=(80,80),far=3000)
+s=Room('square',(X0,X1,Y0,Y1,470)); r=s.rng; SUN=(-.80,-.37,.45); s.meta.update(zs=[-12,-6,1.4,7.6,14,27,46,80,140,220,292,310,330,358,400],baseSurf='tile',base=-20.,probes=(80,80),far=3000)
 hour(s,SUN,'#5f93cc','#f0cfa4','#ffb866',1.75,1.2,6); sun=light('SUN',(0,0,0),6.4,(1.,.70,.42),.022); sun.rotation_euler=Vector(SUN).to_track_quat('Z','Y').to_euler()
 # ---- materials: those of the first street, and a few of its own
 M('asphalt','tarmac','#c9ccd4',.85,0,60,'#4b4e54',surf='tile'); M('drive','concrete','#efe9dc',.8,0,90,'#b9b3a6',surf='tile'); M('kerb','concrete','#e6dfd0',.8,0,60,'#a8a295'); M('slabs','slabs','#efe6d6',.75,0,74,'#a29c90',surf='tile'); M('plaza','paving','#ffe6c4',.62,0,96,'#a8967c',surf='tile'); M('lawn','lawn','#dff2a0',1,0,46,'#5c7a30',surf='grass'); M('mud','stone','#e0ab80',1,0,22,'#6a4c34',surf='rug'); M('wetsand','sand','#c9a878',.8,0,16,'#9a7c50',surf='rug')
@@ -32,30 +33,30 @@ def pich(k,c,w,rz=0,**q): return pic(k,c,w,w*ASQ[k][3]/ASQ[k][2],rz,**q)      # 
 S_=-math.pi/2      # a picture turned like this looks south
 ss=lambda t:(lambda u:u*u*(3-2*u))(np.clip(t,0,1))
 # ---------------------------------------------------------------- the ground
-GX,GYM=930,108.; DIP=-8.
+GX=910; DIP=-8.      # where the gully is. The way for toads (button_kit.py) goes under the road at x 940 to 960, so everything of the gully ends before that
 def dip(x,y): return DIP*ss((26-np.abs(x-GX))/12)*ss((y-66)/28)
-X,Y=np.meshgrid(np.linspace(896,964,35),np.linspace(60,RY+1.5,27),indexing='ij'); s.sheet(X,Y,dip(X,Y),'asphalt','tile','floor')
-flat(X0,896,-RY,RY,0,'asphalt','floor','tile',4); flat(964,2043,-RY,RY,0,'asphalt','floor','tile',10); flat(896,964,-RY,60,0,'asphalt','floor','tile',4)
+X,Y=np.meshgrid(np.linspace(GX-34,GX+28,32),np.linspace(60,RY+1.5,27),indexing='ij'); s.sheet(X,Y,dip(X,Y),'asphalt','tile','floor')
+flat(X0,GX-34,-RY,RY,0,'asphalt','floor','tile',4); holed(flat,GX+28,2043,-RY,RY,0,'asphalt',n=10); flat(GX-34,GX+28,-RY,60,0,'asphalt','floor','tile',4)
 RAMP=((1120,1180),(1800,1860))      # where the kerb comes down to the road: the crossing in front of the gate, and a drive for deliveries
 def kerbs(sg,x0,x1,holes):
     f=lambda a,b:tuple(sorted((sg*a,sg*b))); u=x0
     for a,b,k in [*holes,(x1,x1,0)]:
-        if a>u: bx(u,a,*f(RY-.5,RY+4.5),-9 if sg>0 and u<950 else 0,KH+.24,'kerb','prop',.8); flat(u,a,*f(RY+4,PV),KH,'slabs','floor','tile',6)
+        if a>u: bx(u,a,*f(RY-.5,RY+4.5),-9 if sg>0 and u<GX+28 else 0,KH+.24,'kerb','prop',.8); holed(flat,u,a,*f(RY+4,PV),KH,'slabs',n=6)
         if k==1:
             X,Y=np.meshgrid(np.linspace(a,b,31),sg*np.r_[RY-1,RY+1.5,RY+4.2,RY+4.5,np.linspace(RY+7,RY+24,8)],indexing='ij'); t=(np.abs(Y)-RY+1)/25.; d=np.minimum(X-a,b-X); s.sheet(X,Y,np.maximum(.03+(KH-.03)*t*t*(3-2*t),np.where(np.abs(Y)>RY+4.3,np.minimum(KH,.2+KH*(1-d/13.)),0)),'drive','tile','floor');   # to both sides it rises to the stones, or a car coming down there is caught behind them
             flat(a,b,*f(RY+24,PV),KH,'slabs','floor','tile',4)
             for e,x in((-1,a),(1,b)): s.box((x+e*1.4,sg*(RY+14.6),KH/2-.02),(3.6,21,KH+.2),'kerb','prop',.6); y0_,y1_=f(RY-.5,RY+4.5); x_=x-e*13; o=s.add(mesh('low',[(x,y0_,-1),(x_,y0_,-1),(x_,y1_,-1),(x,y1_,-1),(x,y0_,KH+.2),(x_,y0_,.25),(x_,y1_,.25),(x,y1_,KH+.2)],[g[::-e] for g in((0,1,5,4),(1,2,6,5),(2,3,7,6),(4,5,6,7))],None,False),'kerb','prop')
         u=b
-kerbs(1,884,X1,[(GX-17,GX+17,2),(*RAMP[0],1),(*RAMP[1],1)]); kerbs(-1,884,X1,[(*RAMP[0],1)])
+kerbs(1,884,X1,[(GX-17,GX+17,2),(GX+28,GX+28,0),(*RAMP[0],1),(*RAMP[1],1)]); kerbs(-1,884,X1,[(*RAMP[0],1)])
 # the gully: the gutter dips down to a black mouth in the kerb. Behind the plane three units inside the storm drain begins
 bx(GX-19,GX+19,RY-1.5,RY+36,KH-.2,KH+4,'step','prop',1.2); flat(GX-17,GX+17,RY+36,PV,KH,'slabs','floor','tile',3); s.box((GX,RY+34,KH+1.7),(42,8,.6),None,'prop',0,(-.55,0,0),'phys')
 # what one drives on there is a smooth plate: a car that flew over the edge lands low and hard, and would trip over the bars of the grate
 for e in(1,-1): bx(*sorted((GX+e*13,GX+e*17.5)),RY-1.5,RY+41,DIP-1,KH,'step','prop',.7)
-bx(GX-13,GX+13,RY-1,RY+44,DIP-3,DIP-.02,'black','tile',0); bx(GX-13.2,GX+13.2,RY+2.8,RY+3.4,DIP,KH-.2,'black',None,0); bx(GX-13,GX+13,RY+42,RY+45,DIP,KH,None,'prop',0,'phys'); [s.box((GX+q*3.5,97.5,DIP+.10),(1.7,17,.5),'grate',None,.1) for q in range(-3,4)]; [s.box((GX,97.5+e*8.6,DIP+.12),(26,1.6,.6),'grate',None,.1) for e in(1,-1)]; s.box((GX,97.5,DIP+.08),(26,17,.5),None,'tile',0,(0,0,0),'phys'); [s.box((GX,97.5+e*12.4,DIP-.09),(26,8,.5),None,'tile',0,(-e*.043,0,0),'phys') for e in(1,-1)]; pich('clean',(GX+34,RY+9,KH+52),19,S_,m='sq',back='steelw'); s.cyl((GX+34,RY+10.4,KH+36),1.1,72,'steel','Z','prop',14,.2)
+bx(GX-13,GX+13,RY-1,RY+44,DIP-3,DIP-.02,'black','tile',0); bx(GX-13.2,GX+13.2,RY+2.8,RY+3.4,DIP,KH-.2,'black',None,0); bx(GX-13,GX+13,RY+42,RY+45,DIP,KH,None,'prop',0,'phys'); [s.box((GX+q*3.5,97.5,DIP+.10),(1.7,17,.5),'grate',None,.1) for q in range(-3,4)]; [s.box((GX,97.5+e*8.6,DIP+.12),(26,1.6,.6),'grate',None,.1) for e in(1,-1)]; s.box((GX,97.5,DIP+.08),(26,17,.5),None,'tile',0,(0,0,0),'phys'); [s.box((GX,97.5+e*12.4,DIP-.09),(26,8,.5),None,'tile',0,(-e*.043,0,0),'phys') for e in(1,-1)]; pich('clean',(GX+24.5,RY+9,KH+52),19,S_,m='sq',back='steelw'); s.cyl((GX+24.5,RY+10.4,KH+36),1.1,72,'steel','Z','prop',14,.2)
 # the pavements beside Chestnut Road, the square with its big stones, and the piece in front of the clock mender's door that is being laid anew
-flat(884,960,PV,SY,KH,'slabs','floor','tile',8); WS=(1262,1340,636,684)
-for a,b,c,d in((960,X1,PV,WS[2]),(960,WS[0],WS[2],WS[3]),(WS[1],X1,WS[2],WS[3]),(960,X1,WS[3],SY+4)): flat(a,b,c,d,KH,'plaza','floor','tile',10)
-flat(X0,X1,GY,-PV,KH,'slabs','floor','tile',6)
+holed(flat,884,960,PV,SY,KH,'slabs',n=8); WS=(1262,1340,636,684)
+for a,b,c,d in((960,X1,PV,WS[2]),(960,WS[0],WS[2],WS[3]),(WS[1],X1,WS[2],WS[3]),(960,X1,WS[3],SY+4)): holed(flat,a,b,c,d,KH,'plaza',n=10)
+holed(flat,X0,X1,GY,-PV,KH,'slabs',n=6); toad(s,KH,RY); toadsign(s,984,301.4,math.pi/2,KH)
 def grooves(P,d,w=.68,hw=.86):      # two wheel tracks pressed into something soft; d how deep
     P=np.array(P,float); Q=[]
     for a,b in zip(P,P[1:]): n=max(2,int(np.linalg.norm(b-a)/.4)); Q+=[a+(b-a)*i/n for i in range(n)]
@@ -326,7 +327,7 @@ def aboard(k,x,y,rz):
 aboard('toyb',1640,590+52,-2.2); 
 # a flower bed made of stone all along Chestnut Road; the traffic behind it never stops
 def flowerc(x,y,z,m,R,seed): q=np.random.RandomState(seed); P=[(x+R*7*a*math.cos(b),y+R*7*a*math.sin(b),z+R*(6.4-3.6*a*a)+q.uniform(-.4,.4)) for a,b in zip(q.uniform(0,1,40)**.6,q.uniform(0,6.283,40))]; leaves(s,P,m,(.9*R,1.7*R),seed,'near',.5); leaves(s,[(p[0],p[1],p[2]-R*1.6) for p in P[::2]],'lg1',(1.*R,2.*R),seed+1,'near',1.); s.lathe((x,y,z),[(5.4*R,0),(6.6*R,2.6*R),(3*R,5.2*R),(0,5.6*R)],'hedg',None,12)
-for y0_,y1_ in((124,250),(262,476),(488,690),(-190,-124)):
+for y0_,y1_ in((190,250),(262,476),(488,690),(-190,-156)):      # by the road there is room for whoever walks along it
     bx(888,914,y0_,y1_,KH,KH+17,'step','prop',1.2); bx(891,911,y0_+3,y1_-3,KH+15,KH+17.6,'mud',None,.2); n=int((y1_-y0_)/21); [flowerc(901,y0_+11+i*(y1_-y0_-22)/max(1,n-1),KH+16.6,('mumY','mumR','mumW','awnO')[(i*3+int(y0_))%4],1.4,int(y0_)%50+i) for i in range(n)]
 solid(872,888,-240,SY,0,140); solid(884,970,SY-2,SY+40,0,140); planks_=[bx(884+i*8.6,884+i*8.6+8.2,SY-1+(i%2)*.5,SY+1+(i%2)*.5,KH,KH+88+((i*37)%5)*.7,'timber',None,.3) for i in range(10)]; bx(884,970,SY+1,SY+4,KH+20,KH+26,'timber',None,.3); bx(884,970,SY+1,SY+4,KH+66,KH+72,'timber',None,.3)
 # a bicycle with a basket, leaning on the laundromat
@@ -343,8 +344,9 @@ postbox(1570,136)
 # newspaper on the ground, leaves in the corners, puddles round the fountain and in the gutter
 def lie(k,x,y,w,rz): X,Y=np.meshgrid(np.linspace(-.5,.5,10),np.linspace(-.5,.5,10),indexing='ij'); h=w*ASQ[k][3]/ASQ[k][2]; C,Sn=math.cos(rz),math.sin(rz); o=s.sheet(x+X*w*C-Y*h*Sn,y+X*w*Sn+Y*h*C,KH+.22+.3*np.maximum(0,np.sin(X*5+1)*np.sin(Y*4)),'sq',None,'share'); uv=o.data.uv_layers.new(name='uv0'); a_=ASQ[k]; [setattr(uv.data[li],'uv',(a_[0]+(X.ravel()[o.data.loops[li].vertex_index]+.5)*a_[2],a_[1]+(Y.ravel()[o.data.loops[li].vertex_index]+.5)*a_[3])) for li in range(len(o.data.loops))]
 lie('paper',1204,380,22,.5); lie('paper',1700,560,22,-1.1)
+hollow=lambda x,y:926<x<974 and 196<y<316      # where the toads go down
 def strew(n,x0,x1,y0,y1,seed,m=RED,k=(1.5,2.9),z=KH,lm='share'): qz=np.random.RandomState(seed); L=[(qz.uniform(x0,x1),qz.uniform(y0,y1),z+qz.uniform(.12,.6)) for _ in range(n)]; [leaves(s,L[i::len(m)],c,k,seed*3+i,lm,.22) for i,c in enumerate(m)]
-for i,(x,y,c,_) in enumerate(TREES): qz=np.random.RandomState(i); P=[(x+a_*math.cos(t),y+a_*math.sin(t),KH+qz.uniform(.4,1.)) for a_,t in zip(np.abs(qz.normal(0,70,300))+8,qz.uniform(0,6.28,300))]; P=[p for p in P if not(1834<p[0]<1866 and p[1]>618) and p[1]<SY-2 and p[0]<1992]; [leaves(s,P[j::3],m,(1.6,3.),i*9+j,'share',.22) for j,m in enumerate(c)]
+for i,(x,y,c,_) in enumerate(TREES): qz=np.random.RandomState(i); P=[(x+a_*math.cos(t),y+a_*math.sin(t),KH+qz.uniform(.4,1.)) for a_,t in zip(np.abs(qz.normal(0,70,300))+8,qz.uniform(0,6.28,300))]; P=[p for p in P if not hollow(*p[:2]) and not(1834<p[0]<1866 and p[1]>618) and p[1]<SY-2 and p[0]<1992]; [leaves(s,P[j::3],m,(1.6,3.),i*9+j,'share',.22) for j,m in enumerate(c)]
 strew(500,980,2030,92,109,7,z=0); strew(260,900,2030,-109,-92,8,YEL,z=0); strew(260,960,1980,-90,90,9,z=0); strew(300,960,2040,112,188,1,('ly1','aut1','aut0')); strew(360,900,2040,-190,-114,2,YEL); strew(200,980,1960,640,698,3); strew(120,980,1230,712,950,4,z=LZ,lm='near',m=YEL); strew(120,1380,1660,712,950,5,z=PZ,lm='near'); strew(110,1680,1960,712,950,6,z=TZ,lm='near',m=YEL); strew(50,1250,1360,712,950,12,z=CZ,lm='near')
 def puddle(x,y,a,b,seed=1,z=KH): s.add(mesh('pud',[(x,y,z+.05)]+[(x+a*math.cos(t)*(1+.16*math.sin(3*t+seed)),y+b*math.sin(t)*(1+.2*math.sin(2*t+seed)),z+.05) for t in np.linspace(0,2*np.pi,40,endpoint=False)],[(0,1+i,1+(i+1)%40) for i in range(40)],None,False),'puddle',None,'share')
 for i,(x,y,a,b,z) in enumerate(((1330,540,24,11,KH),(1522,400,16,22,KH),(1050,-98,46,7,0),(1500,99,50,7,0),(1240,40,30,14,0),(1650,-96,40,8,0))): puddle(x,y,a,b,i,z)
