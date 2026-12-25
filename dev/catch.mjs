@@ -11,11 +11,13 @@ let hitAt = '';
 const side = (s, l) => { const g = T.at(wrap(s)), k = Math.abs(l), tape = LINE.includes(g.st), h = g.w / 2; if (/^(pipe|bowl|half)/.test(g.st)) return l * Math.min(3, h * .4);   // in a pipe the edges are its walls
   return Math.sign(l) * (k > 1 && tape ? h - .4 : Math.min(k, 1) * (h - 1.35)); };
 const put = (s, l, v) => { const g = T.at(wrap(s)), d = norm(g.t); c.place(add(add(g.p, g.r, side(s, l)), g.u, .1), d, g.u); c.body.setLinvel(mul(d, v), true); c.alt = null; c.prog = s; c.idx = g.i; c.s = wrap(s); c.safe = s; c.lost = c.off = 0; c.ghost = 0; w.tidy(); c.events.length = 0; };
+// the road ahead, up to a door into the next place, never through it: the other side stands somewhere else
+const ahead = (s, d) => { const g = T.at(wrap(s)); for (; d > 1; d -= 1) { const q = T.at(wrap(s + d)), e = sub(q.p, g.p); if (dot(e, e) < (d + 9) ** 2) return q; } return g; };
 const H = []; let tries = 0; const lanes = (process.env.LANES || '-1.2,-1,-.75,-.4,0,.4,.75,1,1.2').split(',').map(Number);
 for (const v of (process.env.V || '8,24,44').split(',').map(Number)) for (const l of lanes) { let s = a + 2, still = 0, hist = [], t = 0; tries++; put(s, l, v); const lim = b - 4;
   for (; s < lim && t < 400; t += DT) {
     if (v < 40) { let k = 0; while (k < 26 && !fly(wrap(s + k))) k += 2; if (k < 26) { s += k; while (s < lim && fly(wrap(s))) s += 1; s += 8; if (s >= lim) break; put(s, l, v); hist = []; still = 0; continue; } }
-    const h = w.here(c), q = T.at(wrap(c.s + 5 + v * .12)), to = add(q.p, q.r, side(c.s + (Math.abs(l) > 1 ? 1.2 : 5), l)), d = sub(to, c.p), g = T.at(c.s), an = Math.atan2(dot(d, c.r), dot(d, c.f)), I = c.input; I.steer = Math.max(-1, Math.min(1, an * 2.4)); I.gas = c.speed < v ? 1 : 0; I.brake = c.speed > v + 6 ? .6 : 0; I.drift = false;
+    const h = w.here(c), q = ahead(c.s, 5 + v * .12), to = add(q.p, q.r, side(c.s + (Math.abs(l) > 1 ? 1.2 : 5), l)), d = sub(to, c.p), g = T.at(c.s), an = Math.atan2(dot(d, c.r), dot(d, c.f)), I = c.input; I.steer = Math.max(-1, Math.min(1, an * 2.4)); I.gas = c.speed < v ? 1 : 0; I.brake = c.speed > v + 6 ? .6 : 0; I.drift = false;
     w.step(); hitAt = touch(g) || hitAt; let r = 0; for (const e of c.events) if (e[0] === 'rescue') r = 1; c.events.length = 0; if (!fly(c.s)) s = Math.max(s, Math.min(c.prog, s + 6)); hist.push(c.speed); if (hist.length > 9) hist.shift(); still = Math.abs(c.speed) < 1.2 ? still + DT : 0;
     const drop = hist[0] - c.speed, kindOf = r ? 'rescue' : still > .4 ? 'STOPS' : drop > Math.max(3.5, v * .3) && !I.brake ? 'hit' : 0; if (!kindOf) continue;
     if (v < 40 || [...Array(20).keys()].some(k => fly(wrap(s - k * 2)))) H.push({ s: s, l, v, k: kindOf, lat: dot(sub(c.p, g.p), g.r) / (g.w / 2), st: g.st, p: { ...c.p }, at: hitAt }); hitAt = ''; s += kindOf === 'hit' ? 5 : 9; if (s < lim) { while (s < lim && fly(wrap(s))) s += 1; put(s, l, v); } hist = []; still = 0; } }
