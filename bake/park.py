@@ -331,7 +331,7 @@ bench_(1012,-424,math.pi/2); bench_(2008,-500,math.pi*.86); bench_(1470,-1176,2.
 def lamppost(x,y): z=ground(x,y); s.lathe((x,y,z-1),[(0,0),(9,0),(9,4),(6,8),(5,30),(3.4,34),(2.8,170),(4,174),(0,176)],'iron','prop',18); s.box((x,y,z+188),(17,17,26),'trim',None,0); [s.box((x+a*8.6,y+b*8.6,z+188),(1.6,1.6,28),'iron',None,0) for a in(1,-1) for b in(1,-1)]; s.lathe((x,y,z+201),[(15,0),(13,3),(4,14),(2,20),(0,22)],'iron',None,8)
 LAMPS=((1186,-262),(1122,-470),(1400,-232),(1690,-262),(1930,-474),(1112,-762),(1010,-1194),(1440,-1130),(1720,-958)); [lamppost(*p) for p in LAMPS]
 def bin_(x,y,m='plG'): z=ground(x,y); s.lathe((x,y,z),[(0,0),(10,0),(11.4,2),(12.6,34),(13.2,35),(13.2,37),(11.6,37),(10.6,4),(0,4)],m,'prop',26); [s.box((x+12.*math.cos(t),y+12.*math.sin(t),z+19),(1.2,3.6,33),'timb',None,.3,(0,-.05,t)) for t in np.arange(0,6.28,.42)]
-bin_(1052,-400); bin_(1960,-520); bin_(1506,-1168); bin_(1331,-283)
+bin_(1052,-400); bin_(1960,-520); bin_(1506,-1168); bin_(1238,-300)
 def board_(x,y,rz): T=R2(x,y,rz); z=ground(x,y); [s.box(T(0,e*27,z+30),(3.4,3.4,62),'timd','prop',.4,(0,0,rz)) for e in(1,-1)]; s.box(T(0,0,z+38),(2.2,54,36),'timb','prop',.4,(0,0,rz)); [s.box(T(0,0,z+c),(3.2,57,3),'timd',None,.4,(0,0,rz)) for c in(20,56)]; [s.box(T(e*5,0,z+63),(12,64,1.6),'rfB',None,.3,(0,e*.5,rz)) for e in(1,-1)]; return T,z
 NT,nz_=board_(1216,-238,-math.pi*.62); lost(s,NT(1.3,-14,nz_+38),-math.pi*.62,15)
 # a stake with a board at the landing, for one more notice
@@ -441,11 +441,11 @@ DX_,DY_=1240,-346; z=float(ground(DX_,DY_)); s.lathe((DX_,DY_,z-1),[(15,0),(15,3
 KP=np.array((1482,-742,118.)); u_,v_=np.array((.42,-.30,.86)),np.array((.80,.55,-.20)); K4=[KP+u_*24,KP+v_*15,KP-u_*30,KP-v_*15]; 
 for (a,b),m in zip(((0,1),(1,2),(2,3),(3,0)),('hydr','plY','hydr','plY')): o=mesh('kt',[tuple(KP),tuple(K4[a]),tuple(K4[b])],[(0,1,2)],None,False); s.add(o,m,None,'near'); o=mesh('kt',[tuple(KP-.12),tuple(K4[b]-.12),tuple(K4[a]-.12)],[(0,1,2)],None,False); s.add(o,m,None,'near')
 tl=[tuple(K4[2]+np.array((4*math.sin(i*.8),4*math.cos(i*.7)-i*1.2,-i*7.))) for i in range(9)]; s.tube(tl,.35,'timb',False,None,6); [s.add(fix(mesh('bw',[(p[0]-4,p[1],p[2]+2),(p[0]-4,p[1],p[2]-2),(p[0]+4,p[1],p[2]+2),(p[0]+4,p[1],p[2]-2),(p[0],p[1]+.6,p[2])],[(0,1,4),(2,4,3),(1,0,4),(3,4,2)],None,False)),('plB','mumW')[i%2],None,'near') for i,p in enumerate(tl[1:])]
-# puddles on the paths, and the way somebody in a hurry took: out of the tunnel, round the oak, and straight on to the end of the landing
+# puddles on the paths, and the way somebody in a hurry took: out of the tunnel, along the path behind the bench, clear of the roots of the oak, and straight on to the end of the landing
 def puddle(x,y,a,b,seed=1,m='puddle'):
     P=[(x,y)]+[(x+q*a*math.cos(t)*(1+.16*math.sin(3*t+seed)),y+q*b*math.sin(t)*(1+.2*math.sin(2*t+seed))) for q in(.5,1) for t in np.linspace(0,2*np.pi,40,endpoint=False)]; o=mesh('pud',[(u,v,float(ground(u,v))+.3) for u,v in P],[(0,1+i,1+(i+1)%40) for i in range(40)]+[(1+i,41+i,41+(i+1)%40,1+(i+1)%40) for i in range(40)],None,False); s.add(o,m,None,'share')
 PUDS=[(1160,-398,20,12),(1092,-352,17,9),(1480,-264,24,10),(1322,-776,16,9),(1746,-931,22,10)]; [puddle(*p,i) for i,p in enumerate(PUDS)]; s.meta['puddles']=[list(p) for p in PUDS]
-TRK=[(953,-300),(964,-332),(1004,-352),(1080,-354),(1140,-344),(1200,-322),(1290,-306),(1380,-330),(1462,-396),(1508,-450),(1517,-503),(1501,-545),(1504,-574),(1524,-589.6),(1556,-604.8),(1586,-619)]; M('trk','plain','#4a3a26',.8,0,16)
+TRK=[(953,-300),(964,-332),(1004,-352),(1080,-354),(1140,-338),(1185,-304),(1240,-270),(1300,-260),(1356,-276),(1388,-318),(1424,-360),(1462,-396),(1508,-450),(1517,-503),(1501,-545),(1504,-574),(1524,-589.6),(1556,-604.8),(1586,-619)]; M('trk','plain','#4a3a26',.8,0,16)
 def tracks(P,m,z=.28,w=.44,hw=.82,ground=ground):
     Q=spl(P,5); T_=np.gradient(Q,axis=0); T_/=np.linalg.norm(T_,axis=1,keepdims=True); N=np.stack([-T_[:,1],T_[:,0]],1)
     for e in(1,-1):
@@ -463,7 +463,7 @@ for idx in s.segs(('ttape',)): s.tapes(idx,'near','chalk',lambda x,y:float(groun
 for q_ in range(2):
     for b in range(15): c=s.P[0]+s.T[0]*(q_*1.3)+s.R[0]*((b-7)*17/15); (q_+b)%2 and s.box((c[0],c[1],float(ground(c[0],c[1]))+.28),(1.25,17/15*.96,.06),'chalk',None,0,lm='share')
 for f_ in(-1,1): s.cyl((1130,-806+f_*10.6,float(ground(1130,-806))+3.6),.55,7.4,'chalkb' if f_>0 else 'chalkp','Z','prop',12,.1)
-for k,x,y in(('ball',1700,-300),('ball',1160,-720),('marble',1096,-930),('marble',1102,-933),('marble',1168,-918),('duck',1070,-930),('can',1346,-294),('cork',1546,-330),('crayon',1520,-392),('can',1494,-1152),('cork',1980,-520)): s.prop(k,x,y,float(sand(x,y) if abs(x-SX)<SA and abs(y-SY)<SB else ground(x,y))+.3,x*.1)
+for k,x,y in(('ball',1700,-300),('ball',1160,-720),('marble',1096,-930),('marble',1102,-933),('marble',1168,-918),('duck',1070,-930),('can',1222,-312),('cork',1546,-330),('crayon',1520,-392),('can',1494,-1152),('cork',1980,-520)): s.prop(k,x,y,float(sand(x,y) if abs(x-SX)<SA and abs(y-SY)<SB else ground(x,y))+.3,x*.1)
 BARE=[[x,y,k*1.5+3] for x,y,k in TREES]+[[OAK[0],OAK[1],58],[BX,BY,0],[SHED[0],SHED[1],0]]+[[x,y,R+1] for x,y,R in HEAPS]+[[x,y,11] for x,y in LAMPS]+[[DX_,DY_,16]]
 dome(s,'day',SUN,'#a9cdee'); s.meta.update(title='The park',walls=[870,X1,Y0-60,48,470],dome=7.5,haze=[.80,.80,.76,.00034],bare=BARE,beds=[[SX-SA-7,SX+SA+5,SY-SB-5,SY+SB+5],[BX-BW/2-1,BX+BW/2+1,BY-BD/2-1,BY+BD/2+1],[SHED[0]-58,SHED[0]+58,SHED[1]-44,SHED[1]+44],[LX-16,LX+16,-940,-742],[LX-14,LX+14,-1126,-1090]])
 s.meta['pits']=[[928,972,-306,-214,float(KH),TZ],[TX-TW,TX+TW,-214,60,TZ,TZ]]; s.meta['creek']=[[round(float(a),1),round(float(b),1)] for a,b in list(CREEK[::4])+[CREEK[-1]]]; s.meta['square']=[72,-24]; s.meta['jetty']=[*JA,*JB,JZ]
