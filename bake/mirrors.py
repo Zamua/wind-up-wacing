@@ -4,13 +4,13 @@ s=Room('mirrors',(-150,150,-96,96,64)); r=s.rng; s.meta.update(zs=[1.4,5,9,14,22
 YW,WX0,WX1=74.,-50.,92.      # the rolling floor: its line, from, to
 BX0,BX1,BY,BR=-22.,48.,-25.,11.5      # the barrel: from, to, its line, its radius
 s.course([[(-16,-74,0,17,'tape'),(30,-74,0,17,'tape'),(62,-74,0,15,'tape'),(90,-72,0,16,'tape'),(112,-62,0,17,'tape'),(125,-42,0,17,'tape'),(128,-12,0,17,'tape'),(128,24,0,17,'tape'),(124,52,0,17,'tape'),(110,69,0,17,'tape'),(WX1+3,YW,0,17,'tape'),(WX1-3,YW,.06,17,'plate'),(50,YW,.06,17,'plate'),(0,YW,.06,17,'plate'),(WX0+3,YW,.06,17,'plate'),(WX0-3,YW,0,17,'tape'),(-84,73,0,17,'tape'),(-112,67,0,17,'tape'),(-127,50,0,17,'tape'),(-122,32,0,17,'tape'),(-102,25,0,17,'tape'),(-72,24,0,18,'tape'),(-20,24,0,18,'tape'),(36,24,0,18,'tape'),(72,24,0,17,'tape'),(90,17,0,16.5,'tape'),(97,1,0,16.5,'tape'),(89,-16,0,16.5,'tape'),(74,-24,0,15.5,'tape'),(63,BY,0,14.4,'tape'),(BX1+9,BY,.05,13.6,'plastic'),(BX1+3,BY,.85,12,'plastic'),(BX1+.2,BY,.9,12,'plate'),(12,BY,.9,12,'plate'),(BX0+1,BY,.9,12,'plate'),(BX0-.3,BY,.9,12.5,'plastic'),(-34,-25,2.2,13,'plastic'),(-44,-25,3.4,13,'plastic'),(-49,-25,3.6,13,'air'),(-68,-25.5,.0,16,'tape'),(-96,-27,0,17,'tape'),(-119,-33,0,16.5,'tape'),(-129,-49,0,16.5,'tape'),(-121,-66,0,16.5,'tape'),(-100,-74,0,17,'tape'),(-60,-74,0,17,'tape')]])
-M('funfloor','funfloor','#ffffff',.18,0,60); M('rideP','paint','#5a2a7c',.34,0,40); M('plum','paint','#6a3488',.6,0,40); M('plum2','paint','#6b2a72',.5,0,40); M('mirr','plain','#e8edf4',.04,1,16,'#8a90a4'); M('silver','plain','#c9ccd8',.25,.7,16,'#8a8e9c')
+M('funfloor','funfloor','#ffffff',.18,0,60); M('rideP','paint','#5a2a7c',.34,0,40); M('plum','paint','#6a3488',.6,0,40); M('plum2','paint','#6b2a72',.5,0,40); [M('plum'+k,'paint','#6a3488',.6,0,40) for k in 'NEW']; M('mirr','plain','#e8edf4',.04,1,16,'#8a90a4'); M('silver','plain','#c9ccd8',.25,.7,16,'#8a8e9c')
 s.build('rideP'); s.startline()
 x0,x1,y0,y1,H=s.B
 X,Y=np.meshgrid(np.linspace(x0,x1,24),np.linspace(y0,y1,18),indexing='ij'); s.sheet(X,Y,X*0,'funfloor',None,'floor'); s.box((0,0,-1.5),(x1-x0,y1-y0,3),None,'tile',0,lm='phys'); s.box((0,0,H+.6),(x1-x0,y1-y0,1.2),'night2',None,0)
 # ---- the walls. Three of them have openings with nothing in them: what stands behind is this same hall turned round (gfx/fairmovers.js), stretched or squashed
-def wall(ax,at,sg,a0,a1,holes):      # holes: (from, to, bottom, top)
-    def b(u0,u1,z0,z1,m='plum',t=2.,o=0,bev=0): c=(at+sg*(t/2+o),(u0+u1)/2,(z0+z1)/2) if ax=='x' else ((u0+u1)/2,at+sg*(t/2+o),(z0+z1)/2); d=(t,u1-u0,z1-z0) if ax=='x' else (u1-u0,t,z1-z0); s.box(c,d,m,None,bev,lm='near')
+def wall(ax,at,sg,a0,a1,holes,pm='plum'):      # holes: (from, to, bottom, top)
+    def b(u0,u1,z0,z1,m=pm,t=2.,o=0,bev=0): c=(at+sg*(t/2+o),(u0+u1)/2,(z0+z1)/2) if ax=='x' else ((u0+u1)/2,at+sg*(t/2+o),(z0+z1)/2); d=(t,u1-u0,z1-z0) if ax=='x' else (u1-u0,t,z1-z0); s.box(c,d,m,None,bev,lm='near')
     u=a0
     for h0,h1,z0,z1 in sorted(holes)+[(a1,a1,0,0)]:
         if h0>u: b(u,h0,0,H)
@@ -21,9 +21,9 @@ def wall(ax,at,sg,a0,a1,holes):      # holes: (from, to, bottom, top)
         u=h1
     c=(at+sg*3,(a0+a1)/2,H/2) if ax=='x' else ((a0+a1)/2,at+sg*3,H/2); d=(6,a1-a0,H) if ax=='x' else (a1-a0,6,H); s.box(c,d,None,'prop',0,lm='phys')
 HN=[(-48+i*28,-48+i*28+26,2.4,36) for i in range(5)]; HE=[(-40+i*24,-40+i*24+20,2.4,40) for i in range(4)]; HW=[(-62+i*22,-62+i*22+18,2.4,44) for i in range(2)]+[(26,46,2.4,44),(50,70,2.4,44)]
-wall('y',y1,1,x0,x1,HN); wall('x',x1,1,y0,y1,HE); wall('x',x0,-1,y0,y1,HW); wall('y',y0,-1,x0,x1,[])
-# what lies in front of the glass counts twice: [axis (0 x, 2 z), where, how much wider along the wall, how much taller, from, to]
-s.meta['mirrors']=[dict(ax=2,at=-y1,sy=1,sh=1,holes=HN),dict(ax=0,at=x1,sy=.62,sh=1.0,holes=HE),dict(ax=0,at=x0,sy=1.45,sh=1.0,holes=HW)]
+wall('y',y1,1,x0,x1,HN,'plumN'); wall('x',x1,1,y0,y1,HE,'plumE'); wall('x',x0,-1,y0,y1,HW,'plumW'); wall('y',y0,-1,x0,x1,[])
+# own: the wall that holds the mirror, which must not stand in front of itself. What lies in front of the glass counts twice: [axis (0 x, 2 z), where, how much wider along the wall, how much taller, from, to]
+s.meta['mirrors']=[dict(ax=2,at=-y1,sy=1,sh=1,holes=HN,own='plumN'),dict(ax=0,at=x1,sy=.62,sh=1.0,holes=HE,own='plumE'),dict(ax=0,at=x0,sy=1.45,sh=1.0,holes=HW,own='plumW')]
 for hs,ax,at,sg in((HN,'y',y1,-1),(HE,'x',x1,-1),(HW,'x',x0,1)):
     for h0,h1,z0,z1 in hs:
         n=int((h1-h0)/3.4); 
