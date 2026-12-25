@@ -9,7 +9,7 @@ class NightTrain extends Machine {
   constructor(w, M) {
     super(w, M); const { R } = this, T = w.track, D = M.door; this.pl = M.plates.map(p => { const k = this.body(R.ColliderDesc.cuboid(M.gx, .5, p.w), { f: .4, r: 0, g: SOLID }), h = k.b.collider(0).handle; w.surf.set(h, 'steel'); w.moving.set(h, { w: 0, v: () => V(0, 0, this.vel(p.a)) }); return k; });
     this.sp = M.plates.map(p => spot(T, [0, 0, p.z])); this.sd = spot(T, [D.x, 0, (D.z0 + D.z1) / 2]); this.door = this.body(R.ColliderDesc.cuboid(.6, D.h / 2, D.go / 2), { r: .1, g: (4 << 16) | 0x103 });
-    this.legs = [0, 1, 2, 3].map(() => this.body(R.ColliderDesc.cylinder(2.6, .8), { g: UNSEEN })); this.tray = this.body(R.ColliderDesc.cuboid(17, 10, 6.5), { g: UNSEEN | 2 }); this.balls = M.oranges.map(() => this.body(R.ColliderDesc.ball(1.5)));
+    this.legs = [0, 1, 2, 3].map(() => this.body(R.ColliderDesc.cylinder(2.6, .8), { g: UNSEEN })); this.tray = this.body(R.ColliderDesc.cuboid(17, 10, 6.5), { g: UNSEEN | 2 }); this.balls = M.oranges.map(() => this.body(R.ColliderDesc.ball(1.5), { g: UNSEEN }));
     this.st = [spot(T, [M.trolley.x0, 0, M.trolley.z]), spot(T, [M.trolley.x1, 0, M.trolley.z])]; this.hop = M.oranges.map(() => -9); this.so = M.oranges.map(o => spot(T, [o.x, 0, o.z]));
   }
   sway(t) { return Math.sin(t * TAU / this.M.P); }
@@ -69,7 +69,7 @@ class SkiCabin extends Machine {
 KINDS.skicabin = SkiCabin;
 // ---- the beach: every wave runs a different way up the sand. What it has just left is firm and quick, what is dry holds a car back, and the water itself drags and carries
 class Beach extends Machine {
-  constructor(w, M) { super(w, M); const T = w.track; this.crab = M.crabs.map(c => { const s = spot(T, [c.x, 0, c.z]), i = T.idx(s); return { ...c, s, i, body: this.body(this.R.ColliderDesc.ball(1.5)), hop: -9 }; }); this.post = M.posts.map(p => { const s = spot(T, [p[0], 0, p[1]]), i = T.idx(s); return { s, l: dot(sub(V(p[0], T.P[i].y, p[1]), T.P[i]), T.R[i]), r: p[2] }; }); }
+  constructor(w, M) { super(w, M); const T = w.track; this.crab = M.crabs.map(c => { const s = spot(T, [c.x, 0, c.z]), i = T.idx(s); return { ...c, s, i, body: this.body(this.R.ColliderDesc.ball(1.5), { g: UNSEEN }), hop: -9 }; }); this.post = M.posts.map(p => { const s = spot(T, [p[0], 0, p[1]]), i = T.idx(s); return { s, l: dot(sub(V(p[0], T.P[i].y, p[1]), T.P[i]), T.R[i]), r: p[2] }; }); }
   // one wave at the place x: how far up the beach the water stands (as z, the sea lies towards -z) and whether it comes or goes
   front(x, t) { const P = this.M.P, q = (t + x * .006) / P, n = Math.floor(q), p = q - n, top = n => -(50.5 + 14 * hash(n, 3) + 1.8 * Math.sin(x * .045 + n * 2.1)), low = -84, a = top(n), UP = .34; return p < UP ? { z: lerp(low, a, 1 - (1 - p / UP) ** 2), up: 1 - p / UP, n } : { z: lerp(a, low, ss(UP + .04, 1, p)), up: -ss(UP + .04, .6, p), n }; }
   wet(x, z, t) { for (let k = 0; k < 4; k++) if (this.front(x, t - k * 1.6).z > z) return 1 - k * .2; const f = this.front(x, t - 7); return f.z > z ? .3 : 0; }
@@ -104,7 +104,7 @@ class CruiseShip extends Machine {
   constructor(w, M) {
     super(w, M); const { R } = this, T = w.track, at = (x, y, z) => { const s = spot(T, [x, y, z]), i = T.idx(s); return { s, i }; };
     this.legs = [[-1, -.72], [1, -.72], [0, .8]].map(() => this.body(R.ColliderDesc.cylinder(4.5, 1.5), { g: UNSEEN })); this.top = this.body(R.ColliderDesc.cuboid(M.piano.w, 5, M.piano.d), { g: UNSEEN | 2 }); this.leg = [[-1, -.72], [1, -.72], [0, .8]].map(q => [q[0] * (M.piano.w - 2.4), q[1] * (M.piano.d - 2.4)]);
-    this.pucks = M.pucks.map(p => ({ ...p, ...at(p.x, p.y, p.z), hop: -9, dir: 1, body: this.body(R.ColliderDesc.cylinder(.55, 2.1)) })); this.sp = at(M.piano.x, 0, M.piano.z + 2); this.w4 = [];
+    this.pucks = M.pucks.map(p => ({ ...p, ...at(p.x, p.y, p.z), hop: -9, dir: 1, body: this.body(R.ColliderDesc.cylinder(.55, 2.1), { g: UNSEEN }) })); this.sp = at(M.piano.x, 0, M.piano.z + 2); this.w4 = [];
   }
   // how far she leans, -1 to 1: at 1 starboard (+z) is low
   lean(t) { return Math.sin(t * TAU / this.M.P) * (.86 + .14 * Math.sin(t * .23)); }
