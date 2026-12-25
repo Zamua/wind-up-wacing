@@ -1,0 +1,11 @@
+// what the maps say you win, and what a win really gives; the garage says nothing about where a car is
+export default async ({ open, log }) => {
+  const p = await open('Old', { cars: ['captain', 'biscuit', 'zip'], best: { living: 31.22, kitchen: 33.1 }, races: 9, cups: 1, open: ["yard"], seen: { tours: 1 } }), pics = () => p.waitForFunction(() => [...document.images].every(i => i.complete)).then(() => p.waitForTimeout(400)), says = () => p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.ph[data-r]')].map(e => [e.dataset.r, e.querySelector('.win')?.textContent || ''])));
+  await p.scr('home'); await p.evaluate(() => __sh.freeze(true)); for (const k of ['one', 'tour', 'free', 'pick']) { await p.evaluate(k => __sh.ui.map(k, { back() { }, choose() { } }), k); await p.waitForTimeout(k === 'tour' ? 9000 : 300); await pics(); await p.shot(k); log(k, JSON.stringify(await says())); }
+  await p.evaluate(() => __sh.ui.garage()); await pics(); const top = {};
+  for (const c of ['zip', 'dozer', 'gold']) { await p.click(`[data-c=${c}]`); await p.st(.05, 3); await p.shot('g_' + c); top[c] = await p.evaluate(() => [...document.querySelectorAll('.stat')].map(e => Math.round(e.getBoundingClientRect().top))); log(c, await p.evaluate(() => document.querySelector('.stats').innerText.replace(/\n+/g, ' | '))); }
+  log(new Set(Object.values(top).map(String)).size === 1 ? 'ok the bars stay in place' : 'BAD the bars move', JSON.stringify(top));
+  await p.evaluate(() => __sh.ui.map('one', {})); const want = (await says()).yard; await p.click('[data-r=yard]'); await p.till(() => { __sh.step(.02); const M = __sh.app.match; if (M && M.sess) M.sess.draw = () => { }; return M && M.sess && M.phase === 'race'; });
+  const got = await p.evaluate(() => { const M = __sh.app.match, L = M.sess.cars.map((c, k) => ({ i: c.idx, t: 90 + k, b: 30, est: 0 })), me = L.findIndex(x => M.spec.ents[x.i].id === M.myId), q = L.splice(me, 1)[0]; L.unshift(q); const pts = {}, add = {}; L.forEach((r, k) => { const id = M.spec.ents[r.i].id; add[id] = pts[id] = 8 - k; }); M.cast(['res', { L, add, pts, last: M.spec.last }]); return __sh.save.cars.at(-1); });
+  log(want.toLowerCase() === 'win ' + got ? 'ok' : 'BAD', 'map says', want, '- won', got); await p.evaluate(() => __sh.ui.map('one', {})); log('afterwards', JSON.stringify(await says()));
+};
