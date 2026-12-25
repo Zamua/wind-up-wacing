@@ -66,3 +66,35 @@ class SkiCabin extends Machine {
   }
 }
 KINDS.skicabin = SkiCabin;
+// ---- the beach: every wave runs a different way up the sand. What it has just left is firm and quick, what is dry holds a car back, and the water itself drags and carries
+class Beach extends Machine {
+  constructor(w, M) { super(w, M); const T = w.track; this.crab = M.crabs.map(c => { const s = spot(T, [c.x, 0, c.z]), i = T.idx(s); return { ...c, s, i, body: this.body(this.R.ColliderDesc.ball(1.5)), hop: -9 }; }); this.post = M.posts.map(p => { const s = spot(T, [p[0], 0, p[1]]), i = T.idx(s); return { s, l: dot(sub(V(p[0], T.P[i].y, p[1]), T.P[i]), T.R[i]), r: p[2] }; }); }
+  // one wave at the place x: how far up the beach the water stands (as z, the sea lies towards -z) and whether it comes or goes
+  front(x, t) { const P = this.M.P, q = (t + x * .006) / P, n = Math.floor(q), p = q - n, top = n => -(50.5 + 14 * hash(n, 3) + 1.8 * Math.sin(x * .045 + n * 2.1)), low = -84, a = top(n), UP = .34; return p < UP ? { z: lerp(low, a, 1 - (1 - p / UP) ** 2), up: 1 - p / UP, n } : { z: lerp(a, low, ss(UP + .04, 1, p)), up: -ss(UP + .04, .6, p), n }; }
+  wet(x, z, t) { for (let k = 0; k < 4; k++) if (this.front(x, t - k * 1.6).z > z) return 1 - k * .2; const f = this.front(x, t - 7); return f.z > z ? .3 : 0; }
+  crabAt(k, t) { const c = this.crab[k], T = this.w.track, a = t / c.P * TAU + k * 1.7, l = c.a * Math.asin(Math.sin(a) * .985) / 1.39; const p = add(T.P[c.i], T.R[c.i], l); return { p: V(p.x, p.y + 1.1, p.z), l, v: c.a / 1.39 * TAU / c.P * Math.sign(Math.cos(a)) }; }
+  tick(dt, t) {
+    const M = this.M, B = M.bed; this.bt = t;
+    for (const c of this.w.cars) {
+      if (!c.p) continue; const Q = M.moat, g = c.p.y < .6 ? Math.hypot(c.p.x - Q[0], c.p.z - Q[1]) : 0; if (g > Q[2] - 1 && g < Q[3] + 1 && c.p.y < .1 && !c.remote && !c.ride) { this.say('splash', c.p, .8); c.wantBack = 'fell'; continue; }
+      const f = c.p.z < -36 && c.p.x > M.run[0] && c.p.y < 6 ? this.front(c.p.x, t) : null, d = f ? sat((f.z - c.p.z) / 14) : 0, was = c.wade || 0; c.wade = d; if (c.remote || c.ride) continue;
+      if (f && c.ground > 0) {
+        if (d > 0) { const v = c.speed; if (d > .05 && was <= .05 && v > 8) { this.say('splash', c.p, clamp(v / 40, .3, .9)); c.events.push(['wet']); } c.push(V(-c.v.x * d * 1.25 * dt, 0, (f.up > 0 ? 15 * f.up : 11 * f.up) * Math.min(1, d * 1.6) * dt - c.v.z * d * .6 * dt)); c.slick = Math.max(c.slick || 0, .10); c.slip = lerp(.8, .5, d); }
+        else if (!this.wet(c.p.x, c.p.z, t) && c.speed > 10) c.push(mul(c.f, -.12 * c.speed * dt));
+      }
+      if (c.ground > 0 && Math.abs(c.p.x - B.x) < B.w - 1 && Math.abs(c.p.z - B.z) < B.d && c.p.y < B.y + 2.6 && !(t < c.sprung)) { c.sprung = t + .55; const v = Math.abs(c.v.y) < 14 ? 9.5 : 11; c.push(V(0, v - Math.max(-6, c.v.y), 0)); c.events.push(['boing']); this.say('boing', c.p, .8); this.dent = { t, x: c.p.x, z: c.p.z }; }
+    }
+    this.crab.forEach((k, i) => { const q = this.crabAt(i, t); this.move(k.body, V(q.p.x, q.p.y + .2, q.p.z), null, dt); this.cars(c => { if (c.p.y < q.p.y + 3 && !(c.fruit > t - .7 && c.fruit <= t)) { const d = sub(q.p, c.p), f = dot(d, c.f), r = dot(d, c.r); if (Math.abs(f) < c.half + 1.6 && Math.abs(r) < 2.7) { c.fruit = t; k.hop = t; c.push(add(mul(c.f, -Math.min(6, Math.abs(c.speed) * .2) * Math.sign(c.speed || 1)), mul(c.r, -Math.sign(r || 1) * 2.6))); c.events.push(['hit', 7]); this.say('clack', q.p, .9); } } }); });
+    if (this.w.cars.length) { const n = this.front(0, t).n; this.once('wave', n, () => this.say('wave', V(0, 1, -74), .8)); }
+  }
+  busy(p) { return this.crab.some(c => { const T = this.w.track; return Math.hypot(p.x - T.P[c.i].x, p.z - T.P[c.i].z) < 14; }) || Math.abs(p.x - this.M.bed.x) < 24 && Math.abs(p.z - this.M.bed.z) < 13; }
+  hums(e) { return [['surf', V(clamp(e.x, -170, 170), 0, -86), .9, 1]]; }
+  mind(c, b) {
+    const T = this.w.track, t = this.bt || 0, v = Math.max(9, c.speed);
+    for (const p of this.post) { const d = ahead(T, c.s, p.s); if (d > -4 && d < 46) return { lat: p.l, r: p.r + 1.9 }; }
+    for (let k = 0; k < this.crab.length; k++) { const C = this.crab[k], d = ahead(T, c.s, C.s); if (d < 0 || d > 34) continue; const q = this.crabAt(k, t + d / v); return { lat: q.l, r: 3.2 }; }
+    if (c.p.z < -40 && c.p.x < 110 && c.p.x > this.M.run[0] && c.p.y < 6) { const i = T.idx(c.s + 10 + v * .5), P = T.P[i], z = Math.max(this.front(P.x, t + .5).z, this.front(P.x, t + 1.1).z), l = (z + 1.6 - P.z) * T.R[i].z, h = T.W[i] / 2 - 2.2; return { aim: clamp(Math.max(c.lat * .8, l), -h, h) }; }
+    return null;
+  }
+}
+KINDS.beach = Beach;

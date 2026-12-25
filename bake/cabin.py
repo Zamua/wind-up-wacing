@@ -9,7 +9,7 @@ A=s.ART; T0=s.at(0)
 M('snow','plaster','#e9f0fa',.62,0,34,'#dce6f2',surf='snow'); M('snowf','plaster','#cfdcec',.8,0,60,'#c4d2e4'); M('snowc','plaster','#f0f4fb',.7,0,12,'#e4ecf6'); M('logm','wood','#8a5a34',.7,0,30,'#6b4426'); M('logd','wood','#6a4328',.8,0,30,'#50321d'); M('boards','planks','#c08a5a',.5,0,40,'#8f623a'); M('rockm','stone','#8a8886',.9,0,30,'#666462'); M('fir','plaster','#1d4034',1,0,12); M('firs','plaster','#dfe9f4',.9,0,14); M('barkm','wood','#4a3524',.95,0,18); M('beltm','rubber','#26282d',.7,0,9,'#24262a'); M('railm','paint','#2f6fc9',.42,.2,24); M('skir','plain','#d8322a',.2,0,14); M('skib','plain','#2a7fd0',.2,0,14); M('icem','plain','#c9e2f2',.08,0,16); M('mount','plaster','#8ea6c8',1,0,220,'#7e96ba'); M('wool','knit','#c0392b',1,0,6); M('woolb','knit','#2f6fc9',1,0,6); M('woolw','knit','#efe6d2',1,0,6)
 lamp(s,'warmw','#ffbe6a',4.2,3.4); lamp(s,'floodl','#eaf2ff',15,14); lamp(s,'fire','#ff8a30',9,8); lamp(s,'fairy1','#ffcf70',7,7); lamp(s,'fairy2','#ff6a4a',7,7); lamp(s,'fairy3','#7ad0ff',7,7); lamp(s,'village','#ffce80',5,5); lamp(s,'coalb','#ff6a20',3,3)
 B_=lambda c,d,m,col='prop',bev=.2,rz=0,lm='near':s.box(c,d,m,col,bev,(0,0,rz),lm)
-lay0=s.lay; s.lay=lambda p,u,top,lm:lay0(p,u,top,lm)+np.array([0,0,.05])
+lay0=s.lay; s.lay=lambda p,u,top,lm:lay0(p,u,top,lm)+np.array([0,0,.14])
 s.build(); s.startline()
 # ---- the hill
 use=lambda i:s.St[i] in('tape','belt') and not(s.P[i][2]>20 and s.P[i][1]<EN+1 and abs(s.P[i][0]-10)<30)
@@ -145,7 +145,7 @@ moon(s,None,(-.46,.52,-.62),2.6,(.55,.68,1.)); light('SUN',(0,0,300),.35,(.5,.62
 s.hall+=[light('AREA',(x,8,33),14000,(1,.86,.62),12,(x,8,0)) for x in(-18,30)]+[spot_(s,(10,CA[2]-6,33),30000,(1,.86,.6),(10,-80,0),2.0,.6,1.5)]; s.meta['door']=[10,20,28]
 line(s,'cork',.90,.925,5,-10.6); line(s,'marble',.80,.83,4,-12)
 sk=emis('night','#2a4272',.5); sk['k']='nightsky'; MATS['nightsky']=dict(tex='plain',tint='#2a4272',rough=1,metal=0,scale=60,avg='#2a4272',emit=.5); s.bm['nightsky']=sk; dome=mesh('dome',*grid(np.array([[(1700*math.cos(a)*math.cos(b),1700*math.sin(a)*math.cos(b),1700*math.sin(b)-80) for b in np.linspace(-.08,math.pi/2,9)] for a in np.linspace(0,2*math.pi,29)])),None,True); dome.data.flip_normals(); dome.visible_shadow=False; dome.visible_diffuse=False; s.add(dome,'nightsky',None,'none')
-s.meta.update(title='Ski cabin',far=2600,moonDir=[.46,.62,.52],key=[-58,round(L.at(-58,124)+2.2,2),-124],reach=30)
+s.meta.update(title='Ski cabin',far=2600,moonDir=[-.46,-.62,-.52],key=[-58,round(L.at(-58,124)+2.2,2),-124],reach=30)
 way=lambda x,a,b:[[x,round(L.at(x,y),2),round(-y,2)] for y in np.arange(a,b-.1,-3)]
 s.meta['mach']=dict(k='skicabin',carpet=dict(x=-140,z0=84,z1=-90,w=8.,v=9),balls=[dict(way=way(x,a,b),P=P_,o=o_) for (x,a,b),P_,o_ in zip(BP,(7.4,8.6),(0.,3.1))],foam=dict(x=[POW[0]+2,POW[1]-2],z=[-POW[3]+2,-POW[2]-2],src=[-999,-999],h=2.1,top=0),eave=[10,round(zr(ES),2),-ES])
 if __name__=='__main__': main(s,(-60,20,60),nearsize=int(os.environ.get('NEAR',4096)),floorsize=2048,farsize=1024)
