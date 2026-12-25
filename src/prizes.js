@@ -1,5 +1,7 @@
 // The nine prize cars that came with "every track has its own" (user, 2026-12-25): everything that is said about one stands here, its shape in bake/prizes.py (cars2.bin). Which car is won where: ROOMS in rooms.js.
 // paint: three colors, pattern (gfx/shader.js, paint()), number. tone: how high its motor sings. h, bot: as HANDLING (sim/car.js) and DRIVERS (sim/bot.js), small differences only
+import { FILE5, CARS5, COLORS5 } from './prizes5.js'; import { FILE6, CARS6, COLORS6 } from './prizes6.js'; import { FILE7, CARS7, COLORS7 } from './prizes7.js';
+export const SHAPES = ['cars2', FILE5, FILE6, FILE7].filter(Boolean), COLORS = { ...COLORS5, ...COLORS6, ...COLORS7 };   // the files in data/ with the shapes, the colors of the later tours
 export const PRIZES = {
   tubby: { name: 'Tubby', about: 'A bathtub. Overflows with confidence.', stamp: 'Do not pull the plug', col: '#8fd0ea', paint: ['#4f9fc4', '#e9eee8', '#e9eee8', 9, '10'], tone: .84, h: { mass: 1.3, turn: .96, slide: 1.12, soft: 1.2 }, bot: { nerve: .96, wob: .8, slide: .9, elbow: .5 } },
   crackle: { name: 'Crackle', about: 'Knows one song. Skips a little.', stamp: 'This side down', col: '#a8703c', paint: ['#7a4420', '#c08a4a', '#d9a63a', 10, '78'], tone: .9, h: { acc: 1.03, top: .99, turn: 1.04 }, bot: { nerve: .97, wob: .7, slide: .7, elbow: .5 } },
@@ -10,5 +12,6 @@ export const PRIZES = {
   brick: { name: 'Brick', about: 'Some assembly required. Hurts to step on.', stamp: '1 piece left over', col: '#3f7fe0', paint: ['#a9adb1', '#a9adb1', '#a9adb1', 9, '99'], tone: .8, h: { mass: 1.25, acc: 1.03, turn: .98 }, bot: { nerve: .97, wob: .6, slide: .5, elbow: 1 } },
   fossil: { name: 'Fossil', about: '66 million years old. Runs like 65.', stamp: 'Please do not touch', col: '#d8c79a', paint: ['#3a3f45', '#3a3f45', '#3a3f45', 9, '66'], tone: .7, h: { top: 1.02, acc: .96, mass: 1.1 }, bot: { nerve: 1.0, wob: .5, slide: .6, elbow: 1 } },
   layover: { name: 'Layover', about: 'Delayed at the start. Early at the flag.', stamp: 'Stow the key for landing', col: '#ff9a4a', paint: ['#eef0f0', '#c22f22', '#22345c', 15, '7'], tone: 1.12, h: { top: 1.03, acc: .95, turn: 1.01 }, bot: { nerve: 1.02, wob: .4, slide: .6, elbow: .4 } },
+  ...CARS5, ...CARS6, ...CARS7,
 };
 export const each = f => Object.fromEntries(Object.entries(PRIZES).map(([k, p]) => [k, f(p)]));

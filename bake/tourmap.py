@@ -1,10 +1,10 @@
-# The fold-out map of the four tours: cut and glued coloured paper, a road of masking tape, the covers and the rosettes.
+# The fold-out map of the seven tours: cut and glued coloured paper, a road of masking tape, the covers and the rosettes.
 #   python bake/tourmap.py [out=public/img] [scale=1]      makes tour_map.webp, tour_road.webp, tour_cover.webp, tour_rose.webp
 # One panel is P wide and H high; src/tours.js holds the same stops (as parts of a panel), so photos lie on the road.
 import bpy, sys, math, random, os
 from mathutils import Matrix, Vector
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'public/img'; K = float(sys.argv[2]) if len(sys.argv) > 2 else 1; ONLY = os.environ.get('ONLY', 'map,road,cover,rose').split(',')
-P, H = 4.4, 10.0; STOPS = [(.36, .80), (.64, .615), (.36, .43), (.64, .245)]   # from the top of a panel; the second and the fourth panel are driven upwards
+P, H, N = 4.4, 10.0, 7; STOPS = [(.36, .80), (.64, .615), (.36, .43), (.64, .245)]   # from the top of a panel; every second panel is driven upwards
 R = random.Random(7); sc = bpy.context.scene
 
 def reset():
@@ -125,6 +125,46 @@ def art():
     for x, w, h in ((.35, .5, 1.3), (.85, .42, .95), (1.32, .46, 1.5), (3.0, .5, 1.0), (3.5, .44, 1.45), (4.0, .5, 1.1)): box(x, .4 + h / 2, w, h, '#1d2c4a'); [box(x + a, .4 + h - .22 - b * .3, .09, .13, '#ffcf5a', glowing=2, jit=.004) for a in (-.11, .11) for b in range(int(h / .34)) if R.random() < .75]
     hill(.52, .05, '#182540', ph=.6)
 
+    # 5. Around town, a bright morning
+    panel(4, '#8fc7dc'); disc(.62, 9.05, .46, '#ffe08a', n=22, glowing=1); cloud(2.6, 9.35, 1.1, '#f7f4e8'); cloud(3.9, 8.75, .9, '#f7f4e8'); cloud(.9, 8.1, .8, '#eef2ea')
+    hill(7.0, .16, '#8fb98a', ph=1.1, base=4.6); hill(6.5, .12, '#74a75c', ph=3.0, base=4.6)
+    box(3.35, 7.0, 1.9, 1.5, '#b9553c'); box(3.35, 7.2, .72, 2.1, '#c96a4c'); cut([(2.9, 8.2), (3.8, 8.2), (3.35, 8.85)], '#5b3a35'); disc(3.35, 7.92, .21, '#f6ead2', n=16); box(3.35, 7.98, .035, .15, '#22303a'); box(3.39, 7.92, .12, .035, '#22303a'); box(3.35, 9.05, .04, .55, '#22303a'); cut([(3.37, 9.3), (3.8, 9.2), (3.37, 9.05)], '#e8a92c')
+    [window(x, 7.0, .3, .5, lit='#cfe7ea', on=.4) for x in (2.68, 4.02)]; box(3.35, 6.6, .36, .66, '#2c7a74')
+    box(.85, 5.6, 1.45, 1.7, '#e4d8bc'); cut([(.05, 6.45), (1.65, 6.45), (.85, 7.0)], '#cfc2a2'); [box(.3 + k * .275, 5.6, .13, 1.45, '#fff8e6') for k in range(5)]; box(.85, 4.8, 1.7, .16, '#cfc2a2')   # the library
+    for k, c in enumerate(('#c8372a', '#2c7a74', '#e8a92c', '#33507a')): box(.36 + k * .3, 7.18 + (k % 2) * .05, .24, .46 + (k % 2) * .1, c, a=(-4, 2, 0, 7)[k])
+    hill(4.75, .06, '#5b9455', ph=.4); box(3.5, 4.1, 1.5, 1.5, '#f0c9a6'); box(3.5, 4.98, 1.62, .22, '#a5574a'); window(3.2, 3.95, .7, .62, lit='#ffd98a', on=1.2); box(4.0, 3.75, .32, .8, '#a5574a')   # the bakery
+    [cut([(2.72 + k * .26, 4.72), (2.98 + k * .26, 4.72), (3.0 + k * .28, 4.34), (2.86 + k * .28, 4.26), (2.72 + k * .28, 4.34)], '#c8372a' if k % 2 else '#fff6e0') for k in range(6)]; cut(ring(3.5, 5.42, .42, 18, ry=.25), '#c98544'); [box(3.3 + k * .2, 5.45, .05, .24, '#e9bd7c', a=-20) for k in range(3)]
+    box(P / 2, 2.95, P, .62, '#5b6570', tilt=0); [box(.35 + k * .72, 2.95, .4, .07, '#e9dcb8') for k in range(7)]; box(P / 2, 2.55, P, .14, '#cfc8b8', tilt=0)
+    box(P / 2, 1.3, P, 2.5, '#e9e2cf', tilt=0); cut(ring(2.2, 1.12, 2.0, 30, ry=.92, j=.006), '#f7f4e8', tilt=0); cut(ring(2.2, 1.12, 1.84, 30, ry=.8, j=.006), '#3fa7bd', tilt=0); [cut([(.75 + j * .5, .72 + k * .34), (1.0 + j * .5, .8 + k * .34), (1.25 + j * .5, .72 + k * .34), (1.0 + j * .5, .76 + k * .34)], '#a9dde4') for k in range(3) for j in range(6)]
+    cut(ring(3.55, 1.3, .27, 18), '#c8372a', hole=[ring(3.55, 1.3, .13, 14)[::-1]]); disc(.82, 1.42, .16, '#f5c04a', n=12); disc(.96, 1.58, .1, '#f5c04a', n=10); cut([(1.03, 1.61), (1.17, 1.57), (1.03, 1.53)], '#e2703f')
+    # 6. The fair, dusk
+    panel(5, '#3a2350'); hill(6.4, .1, '#7a3a68', ph=.6, base=3.2); [star(x, y, r, '#f6dc8a', glowing=1) for x, y, r in ((.4, 9.6, .08), (1.5, 9.3, .06), (4.05, 9.55, .09), (.35, 8.2, .06))]
+    X, Y, W = 2.75, 7.5, 1.45   # the big wheel
+    cut([(X - .1, Y), (X + .1, Y), (X + .95, 4.9), (X + .75, 4.9)], '#241532'); cut([(X - .1, Y), (X + .1, Y), (X - .75, 4.9), (X - .95, 4.9)], '#241532')
+    cut(ring(X, Y, W, 36, j=.004), '#e8a92c', hole=[ring(X, Y, W - .1, 36, j=.004)[::-1]]); [box(X, Y, .05, 2 * W - .1, '#d9923a', a=k * 30) for k in range(6)]; disc(X, Y, .22, '#fff0c4', n=16, glowing=2)
+    for k in range(12): a = math.radians(15 + k * 30); x, y = X + W * math.cos(a), Y + W * math.sin(a); disc(x, y - .13, .17, ('#e2503f', '#3fa7bd', '#f3e6cb')[k % 3], n=12); disc(x, y + .03, .05, '#ffcf5a', n=8, glowing=4)
+    def tent(x, y, w, h, c, d='#fff6e0'):
+        n = 6; [cut([(x - w / 2 + w * k / n, y), (x - w / 2 + w * (k + 1) / n, y), (x - w * .46 + w * .92 * (k + 1) / n, y + h * .55), (x - w * .46 + w * .92 * k / n, y + h * .55)], c if k % 2 else d) for k in range(n)]
+        [cut([(x - w * .56 + w * 1.12 * k / n, y + h * .5), (x - w * .56 + w * 1.12 * (k + .5) / n, y + h * .43), (x - w * .56 + w * 1.12 * (k + 1) / n, y + h * .5), (x, y + h)], d if k % 2 else c) for k in range(n)]; box(x, y + h + .16, .035, .4, '#241532'); cut([(x + .02, y + h + .36), (x + .34, y + h + .26), (x + .02, y + h + .16)], '#ffcf5a', glowing=1)
+    q = [(P * k / 24, 5.15 + .62 * math.sin(k * .72)) for k in range(25)]   # the roller coaster
+    [box(x, (y + 3.6) / 2, .05, y - 3.6, '#8d5a7c') for x, y in q[::2]]
+    for a, b in zip(q, q[1:]): d = Vector((b[0] - a[0], b[1] - a[1])); box((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, d.length + .05, .1, '#f3e6cb', a=math.degrees(math.atan2(d.y, d.x)), jit=.003)
+    hill(3.6, .08, '#4d2c58', ph=2); tent(.95, 2.5, 1.7, 1.7, '#c8372a'); tent(3.55, 1.9, 1.5, 1.5, '#2c7a74'); hill(1.7, .1, '#3a2347', ph=4)
+    for x, y, c in ((.45, 1.75, '#e2503f'), (.72, 2.0, '#f5c04a'), (.95, 1.7, '#3fa7bd')): disc(x, y, .19, c, n=14, ry=.23); cut([(x, y - .22), (x + .012, y - .22), (.71, .75), (.69, .75)], '#f3e6cb', jit=.001)
+    box(P / 2, .42, P, .85, '#2a1836', tilt=0); [disc(.2 + k * .4, .95 - .12 * math.sin(math.pi * ((k * .25) % 1)), .06, ('#ffcf5a', '#ff7a5a', '#8fd8e8')[k % 3], n=9, glowing=3) for k in range(11)]
+    # 7. Holidays: the mountains, the sea, the beach
+    panel(6, '#f2a765'); hill(8.6, .1, '#f6c27a', ph=.8, base=6.0); disc(.95, 8.7, .55, '#fff0b8', n=24, glowing=1.3); cloud(3.4, 9.3, 1.1, '#fbe3c4'); cloud(2.0, 8.9, .7, '#fbe3c4')
+    for x, w, h, c in ((3.5, 2.6, 2.5, '#6d6a92'), (1.7, 2.6, 1.9, '#837aa0'), (.3, 2.0, 1.5, '#6d6a92')): cut([(x - w / 2, 6.1), (x + w / 2, 6.1), (x + .06, 6.1 + h), (x - .08, 6.1 + h)], c); cut([(x - w * .135, 6.1 + h * .74), (x - w * .05, 6.1 + h * .66), (x + .02, 6.1 + h * .75), (x + w * .07, 6.1 + h * .65), (x + w * .14, 6.1 + h * .74), (x + .06, 6.1 + h), (x - .08, 6.1 + h)], '#fff8ea')
+    hill(6.35, .1, '#4d7f63', ph=2.4, base=4.6); [cut([(x - .2, 5.95 + d), (x + .2, 5.95 + d), (x, 6.75 + d)], '#2f5f50') for x, d in ((.4, 0), (.72, .1), (3.1, .08), (3.45, -.05), (3.8, .1), (4.15, 0))]
+    hill(5.7, .03, '#2f8fa6', ph=.4, base=2.5); hill(4.9, .05, '#3aa3b5', ph=2, base=2.5, f=2); hill(4.1, .06, '#56bcc4', ph=4, base=2.2, f=2); hill(3.35, .07, '#a9e0dc', ph=1, base=2.0, f=2)
+    cut([(3.0, 4.75), (4.1, 4.75), (3.95, 4.45), (3.18, 4.45)], '#c8372a'); box(3.55, 5.3, .04, 1.1, '#5b3a35'); cut([(3.6, 4.85), (4.12, 4.88), (3.6, 5.8)], '#fff8ea'); cut([(3.5, 4.88), (3.08, 4.9), (3.5, 5.6)], '#f3dcb0')
+    hill(3.1, .09, '#efd49a', ph=1.4, f=1.4); hill(1.3, .08, '#e3bf7e', ph=3.2)
+    cut([(.42, 1.4), (.6, 1.4), (.78, 2.9), (.98, 3.9), (.86, 3.94), (.62, 2.95)], '#8a5f3c')   # a palm tree
+    for a in (165, 205, 130, 85, 45, 5, -30):
+        t = math.radians(a); cut([(.92, 3.92), (.92 + .5 * math.cos(t) - .13 * math.sin(t), 3.92 + .5 * math.sin(t) + .16), (.92 + 1.0 * math.cos(t), 3.92 + .9 * math.sin(t) - .16), (.92 + .5 * math.cos(t) + .1 * math.sin(t), 3.92 + .5 * math.sin(t) - .06)], '#2f7a4d' if a % 2 else '#3f9058')
+    box(3.6, 1.55, .05, 1.3, '#f6ead2', a=8); [cut([(2.78 + k * .27, 2.1 + .03 * k), (3.05 + k * .27, 2.13 + .03 * k), (3.5, 2.75)], '#c8372a' if k % 2 else '#fff6e0') for k in range(6)]; disc(3.5, 2.76, .05, '#c8372a', n=8)
+    disc(.6, .8, .26, '#f6ead2', n=16); cut([(.6, .8), (.6, 1.06), (.8, .97)], '#e2503f'); cut([(.6, .8), (.85, .75), (.75, .6)], '#3fa7bd'); cut([(.6, .8), (.45, .6), (.36, .74)], '#e8a92c'); star(1.35, .42, .17, '#e2703f')
+
 def flat():   # the stack of paper stays under the tape
     for e in [o for o in sc.objects if o.type == 'EMPTY']:
         L = [o for o in sc.objects if o.parent == e]; top = max(o.location.z for o in L)
@@ -132,9 +172,9 @@ def flat():   # the stack of paper stays under the tape
 def road():
     global cur, lev
     pts = []
-    for i in range(4):
+    for i in range(N):
         q = [(i * P + a * P, b * H) for a, b in STOPS]; q = q if i % 2 == 0 else q[::-1]; pts += q
-    pts = [(pts[0][0] - .2, H - .55)] + pts + [(pts[-1][0] + .1, H - .7)]
+    pts = [(pts[0][0] - .2, H - .55)] + pts + [(pts[-1][0] + .1, .7)]
     dense = []
     for i in range(len(pts) - 1):
         a, b = pts[max(0, i - 1)], pts[i]; c, d = pts[i + 1], pts[min(len(pts) - 1, i + 2)]
@@ -147,7 +187,7 @@ def road():
             if L[i + 1] >= s: t = (s - L[i]) / (L[i + 1] - L[i]); return [dense[i][j] + (dense[i + 1][j] - dense[i][j]) * t for j in (0, 1)]
         return dense[-1]
     cur = None; w = .27; s = 0; k = 0
-    def zat(x): i = min(3, max(0, int(x / P))); u = x - i * P; t = math.sin(math.radians(2.1)); return (u if i % 2 == 0 else P - u) * t
+    def zat(x): i = min(N - 1, max(0, int(x / P))); u = x - i * P; t = math.sin(math.radians(2.1)); return (u if i % 2 == 0 else P - u) * t
     while s < L[-1] - .2:   # short straight strips, each laid over the last one, as you do it with real tape
         a, b = Vector(at(s)), Vector(at(min(L[-1], s + .74))); d = (b - a).normalized(); n = Vector((-d.y, d.x)); a -= d * .16; b += d * .1; m = (a + b) / 2; pl = []; hz = zat(m.x) + .68 + .004 * (k % 3)
         for e, sg in ((a, -1), (b, 1)): pl.append([e + n * (w * v * sg) + d * R.uniform(-.035, .035) for v in (1, .6, .2, -.2, -.6, -1)])
@@ -163,13 +203,13 @@ def shoot(name, x0, x1, y0, y1, px, spp=44, q=86):
     c = bpy.data.cameras.new('c'); c.type = 'ORTHO'; c.ortho_scale = max(x1 - x0, y1 - y0); o = bpy.data.objects.new('c', c); sc.collection.objects.link(o); o.location = ((x0 + x1) / 2, (y0 + y1) / 2, 30); sc.camera = o; r = sc.render; r.engine = 'CYCLES'; r.resolution_x = round(px * K); r.resolution_y = round(px * K * (y1 - y0) / (x1 - x0)); r.film_transparent = True; r.image_settings.file_format = 'PNG'; r.image_settings.color_mode = 'RGBA'; sc.cycles.samples = spp; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 4; sc.view_settings.view_transform = 'Standard'; r.filepath = '/tmp/map/' + name + '.png'; bpy.ops.render.render(write_still=True)
     from PIL import Image; im = Image.open(r.filepath).convert('RGBA'); im.save(OUT + '/' + name + '.webp', quality=q, method=6, alpha_quality=80); print(name, im.size, os.path.getsize(OUT + '/' + name + '.webp') // 1024, 'KB', flush=True)
 
-os.makedirs('/tmp/map', exist_ok=True); CX = 2 * P; WX = 4 * P * math.cos(math.radians(2.1))
-if 'map' in ONLY: reset(); R.seed(7); art(); flat(); light(16); shoot('tour_map', 0, WX, 0, H, 2300)
-if 'road' in ONLY: reset(); R.seed(7); art(); flat(); R.seed(3); road(); light(16); shoot('tour_road', 0, WX, 0, H, 2300)
+os.makedirs('/tmp/map', exist_ok=True); CX = N * P / 2; WX = N * P * math.cos(math.radians(2.1))
+if 'map' in ONLY: reset(); R.seed(7); art(); flat(); light(16); shoot('tour_map', 0, WX, 0, H, 4025)
+if 'road' in ONLY: reset(); R.seed(7); art(); flat(); R.seed(3); road(); light(16); shoot('tour_road', 0, WX, 0, H, 4025)
 
 def cover():   # brown paper folded over a tour that is not open yet
     global cur, lev
-    for i in range(3):
+    for i in range(N - 1):
         x0 = i * (P + .3); e = bpy.data.objects.new('c%d' % i, None); sc.collection.objects.link(e); e.location = (x0, 0, 0); cur = e; lev = .02
         cut([(0, 0), (P, 0), (P, H), (0, H)], '#b08250', z=0, kind='kraft', jit=.012, tilt=0, thick=.02); box(P / 2, H - .16, P, .32, '#a37545', kind='kraft', tilt=0)
         D, M, L = '#7d5a38', '#946b43', '#d9bd8c'
@@ -190,6 +230,16 @@ def cover():   # brown paper folded over a tour that is not open yet
             q = lambda L_: [(2.3 + 1.35 * (u * .906 - v * .423), 4.6 + 1.35 * (u * .423 + v * .906)) for u, v in L_]
             cut(q([(-.66, .02), (-.44, .02), (-.56, .4), (-.72, .4)]), '#6b4a2e', kind='kraft'); cut(q([(-.62, .0), (-.5, .12), (.3, .14), (.62, .02), (.66, -.06), (.3, -.14), (-.5, -.1)]), L, kind='kraft'); cut(q([(-.12, 0), (.2, 0), (-.16, -.62), (-.34, -.62)]), '#c7a873', kind='kraft'); [box(*q([(-1.0 - k * .27, -.03 - k * k * .03)])[0], .2, .055, L, a=25 + k * 6, kind='kraft') for k in range(3)]
 
+        if i == 3:   # town: a school, a loaf, waves
+            box(3.0, 3.6, 1.9, 1.6, M, kind='kraft'); box(3.0, 3.9, .7, 2.2, D, kind='kraft'); cut([(2.55, 5.0), (3.45, 5.0), (3.0, 5.6)], '#6b4a2e', kind='kraft'); disc(3.0, 4.55, .22, '#f0cf7d', n=16, glowing=.7); [box(3.0 + d, 3.6, .32, .5, '#f0cf7d', glowing=.7) for d in (-.66, .66)]
+            cut(ring(1.1, 3.5, .72, 22, ry=.42), L, kind='kraft'); [box(.75 + k * .34, 3.55, .08, .42, D, a=-20, kind='kraft') for k in range(3)]
+            [hill(1.0 + k * .55, .1, c, ph=k * 1.7, base=.4, f=3, kind='kraft') for k, c in ((2, M), (1, D), (0, '#6b4a2e'))]
+        if i == 4:   # the fair
+            cut([(2.1, 4.0), (2.3, 4.0), (3.3, .8), (3.1, .8)], '#6b4a2e', kind='kraft'); cut([(2.1, 4.0), (2.3, 4.0), (1.3, .8), (1.1, .8)], '#6b4a2e', kind='kraft'); cut(ring(2.2, 4.0, 1.6, 40, j=.004), D, kind='kraft', hole=[ring(2.2, 4.0, 1.47, 40, j=.004)[::-1]]); [box(2.2, 4.0, .06, 3.0, D, a=k * 30, kind='kraft') for k in range(6)]; [disc(2.2 + 1.55 * math.cos(math.radians(15 + k * 30)), 3.88 + 1.55 * math.sin(math.radians(15 + k * 30)), .19, L if k % 2 else '#f0cf7d', n=12, kind='kraft') for k in range(12)]; hill(.95, .08, M, ph=2, kind='kraft')
+        if i == 5:   # the sea
+            disc(3.2, 5.4, .5, L, n=22, kind='kraft'); [hill(2.6 - k * .5, .09, c, ph=k * 1.9, base=.3, f=2.5, kind='kraft') for k, c in ((0, M), (1, D), (2, '#6b4a2e'))]
+            cut([(1.2, 3.1), (3.2, 3.1), (2.9, 2.5), (1.5, 2.5)], '#6b4a2e', kind='kraft'); box(2.2, 4.1, .07, 2.0, D, kind='kraft'); cut([(2.3, 3.3), (3.15, 3.35), (2.3, 5.0)], L, kind='kraft'); cut([(2.1, 3.35), (1.4, 3.4), (2.1, 4.6)], '#c7a873', kind='kraft')
+
 def rosette(x, c1, c2, c3):
     n = 34; V, F = [], []
     for ri, r in enumerate((.36, 1.0)):
@@ -200,6 +250,6 @@ def rosette(x, c1, c2, c3):
     for sg, a in ((-1, -14), (1, 12)):
         t = math.radians(a); q = [(-.24, 0), (.24, 0), (.24, -1.62), (0, -1.4), (-.24, -1.62)]; cut([(x + sg * .24 + u * math.cos(t) - v * math.sin(t), 1.6 + u * math.sin(t) + v * math.cos(t)) for u, v in q], c2, z=.04 + .03 * (sg > 0), tilt=1.5)
     cut(ring(x, 1.75, .66, 30, j=.004), c2, z=.34, tilt=0); cut(ring(x, 1.75, .57, 30, j=.004), c3, z=.37, tilt=0)
-if 'cover' in ONLY: reset(); R.seed(11); cover(); CX = 1.5 * P + .3; light(14); shoot('tour_cover', 0, 3 * P + .6, 0, H, 1500, spp=40)
+if 'cover' in ONLY: reset(); R.seed(11); cover(); CX = (N - 1) * (P + .3) / 2; light(14); shoot('tour_cover', 0, (N - 1) * (P + .3) - .3, 0, H, 3022, spp=40)
 if 'rose' in ONLY:
     reset(); R.seed(5); [rosette(1.1 + k * 2.2, *c) for k, c in enumerate((('#e8a92c', '#c8372a', '#fff0c4'), ('#b9c6cf', '#2c7a74', '#f4f6f4'), ('#c27a45', '#33507a', '#f6e4cc'), ('#e6d3a0', '#8a6a44', '#fff6e0')))]; H, CX = 3.0, 4.4; light(8); shoot('tour_rose', 0, 8.8, 0, 3.0, 1000, spp=40)

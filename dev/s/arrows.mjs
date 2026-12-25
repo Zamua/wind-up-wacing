@@ -1,7 +1,7 @@
 // up and down on the map of the races go from one photo to the next, with the keys and with a gamepad, and no arrow leads into a dead end on any menu page
 // ONLY=map (the photos) or pages (all the rest)
 // GRAPH=file writes down where every arrow leads on every page, to compare two builds (DIR=other dist)
-import fs from 'fs'; import { TOURS } from '../../src/tours.js';
+import fs from 'fs'; import { TOURS as EVERY } from '../../src/tours.js'; import { ROOMS } from '../../src/rooms.js'; const TOURS = EVERY.filter(t => t.rooms.every(r => ROOMS[r]));
 const only = k => !process.env.ONLY || process.env.ONLY === k, PADS = { ArrowUp: 12, ArrowDown: 13 };
 export default async ({ open, log }) => {
   let bad = 0; const ok = (n, a, b) => { const same = JSON.stringify(a) === JSON.stringify(b); if (!same) bad++; log(same ? 'ok ' : 'NOT', n, same ? '' : `${JSON.stringify(a)} instead of ${JSON.stringify(b)}`); }, ids = TOURS.map(t => t.id), all = {};

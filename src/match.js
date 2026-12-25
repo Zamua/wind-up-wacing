@@ -3,7 +3,7 @@ import { Session, slotsOf, PIECES } from './session.js'; import { loadRoom } fro
 import { Coop, night } from './coop.js'; import { ROOMS } from './rooms.js'; import { PRIZES, each } from './prizes.js'; import { TOURS, tour, tourWith, finished, news } from './tours.js';
 export { ROOMS };   // the places: rooms.js, where they are on the map: tours.js
 // which tour is being raced; a host with an older page does not say it
-export const tourOf = set => set.cup ? tour(set.tour) || tourWith(set.rooms[0]) : null, KINDS = ['captain', 'biscuit', 'midnight', 'picnic', 'dozer', 'sundae', 'zip', 'nickel'], NAMES = { captain: 'Captain', biscuit: 'Biscuit', midnight: 'Midnight', picnic: 'Picnic', dozer: 'Dozer', sundae: 'Sundae', zip: 'Zip', nickel: 'Nickel', gold: 'Goldie', ...each(p => p.name) }, EVERY = ['captain', ...TOURS.flatMap(t => t.rooms).map(r => ROOMS[r].prize), 'gold'];
+export const tourOf = set => set.cup ? tour(set.tour) || tourWith(set.rooms[0]) : null, KINDS = ['captain', 'biscuit', 'midnight', 'picnic', 'dozer', 'sundae', 'zip', 'nickel'], NAMES = { captain: 'Captain', biscuit: 'Biscuit', midnight: 'Midnight', picnic: 'Picnic', dozer: 'Dozer', sundae: 'Sundae', zip: 'Zip', nickel: 'Nickel', gold: 'Goldie', ...each(p => p.name) }, EVERY = ['captain', ...TOURS.flatMap(t => t.rooms).filter(r => ROOMS[r]).map(r => ROOMS[r].prize), 'gold'];
 export const PTS = [10, 8, 6, 5, 4, 3, 2, 1], TOYS = Object.keys(PIECES), SKILL = [.86, .955, 1.03], INTRO = 4.6;
 const pick = (L, n) => { L = [...L]; const o = []; while (n-- > 0 && L.length) o.push(L.splice(Math.floor(Math.random() * L.length), 1)[0]); return o; };
 // the car that first place on this track wins you, as long as you don't have it

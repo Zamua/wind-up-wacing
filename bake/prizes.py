@@ -182,11 +182,14 @@ def make(k):
     global MS
     reset(); MS={}; f,(wr,kind,rim),roof,key,nose,tail=NEW[k]; root=D.objects.new('car',None); bpy.context.scene.collection.objects.link(root); B=D.objects.new('body',None); bpy.context.scene.collection.objects.link(B); B.parent=root; f(B); W=D.objects.new('wheel',None); bpy.context.scene.collection.objects.link(W); wheel(W,wr,kind,rim); bpy.context.view_layer.update()
     return dump(B),dump(W),dict(hubs=[[x,wr,-s*.80] for x in(1.24,-1.23) for s in(1,-1)],wr=wr,roof=roof,nose=nose,tail=tail,zr=.95,key=key,lamp=[nose-.1,.62])
-if __name__=='__main__':
-    out_='/home/user/race/game/public/data/'; J={}; blob=b''; used=set()
+def write(name,new):   # the later tours have their own list of cars and their own file: bake/prizes5.py and so on
+    global NEW
+    NEW=new; out_=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../public/data/'); J={}; blob=b''; used=set()
     for k in NEW:
         b,w,rec=make(k); used|=set(b)|set(w); g={}
         for n,L in b.items(): g.setdefault(n.split('.')[0],[]).extend(L)
         j1,b1=pack(g); j2,b2=pack(w); J[k]=dict(body=j1,wheel=j2,o=len(blob),wo=len(blob)+len(b1),**rec); blob+=b1+b2
         A=np.concatenate([p for L in b.values() for p,_ in L]); print('MADE',k,sum(x['i'] for x in j1)//3,sum(x['i'] for x in j2)//3,len(b1)+len(b2),A.min(0).round(2),A.max(0).round(2),flush=True)
-    open(out_+'cars2.bin','wb').write(blob); json.dump(J,open(out_+'cars2.json','w'),separators=(',',':')); print('MADE total',len(blob),sorted(used))
+    open(out_+name+'.bin','wb').write(blob); json.dump(J,open(out_+name+'.json','w'),separators=(',',':')); print('MADE total',len(blob),sorted(used))
+
+if __name__=='__main__': write('cars2',NEW)
