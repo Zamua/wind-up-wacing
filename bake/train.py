@@ -1,6 +1,6 @@
 # 21. THE NIGHT TRAIN. Everything sways together: the plates between the two carriages slide from side to side over the rails, the door of the compartment opens and shuts, the trolley rolls. 1 unit = 3.5 cm; the train drives towards +x.
 from holikit import *
-s=Room('train',(-314,314,-43,43,62)); rnd=random.Random(21); s.meta['sky']='field'
+s=Room('train',(-314,314,-43,43,62)); rnd=random.Random(21); s.meta['sky']='field'; s.meta['apart']=1
 x0,x1,y0,y1,H=s.B; GX=8.                # half the gap between the carriages
 PL=(26.,-24.)                            # where the two plates lie when nothing sways
 TZ=21.; TB=((214,244),(154,184),(94,124)); BZ=13.6; BED=(-190.,-124.); DX=-76.; VX=-250.; PY=14.     # table tops, the tables, the bed, the sliding door, the wall to the lobby, the wall of the corridor

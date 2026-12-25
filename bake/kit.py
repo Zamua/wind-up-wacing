@@ -356,14 +356,33 @@ def sew(P,uv,vi,few=4,bend=.55,rounds=1):
         for t,k in new: size[t]=k
         if not new: break
     print('SEWN',done,'of',small,'single triangles',flush=True); return W.reshape(-1,2)
-def lmuv(s,parts,lm,size,gap=True):
+def lapped(P,uv,R=2048):
+    """triangles that lie on others in a light picture, although they are somewhere else in the room: a spiral seen from above, a wall behind a wall"""
+    U=uv.reshape(-1,3,2)*R; Q=P.reshape(-1,3,3).mean(1); own=np.full(R*R,-1,np.int32); bad=set()
+    for t in range(len(U)):
+        a,c,d=U[t]; A=(c[0]-a[0])*(d[1]-a[1])-(d[0]-a[0])*(c[1]-a[1])
+        if abs(A)<.5: continue
+        x0,y0=np.floor(U[t].min(0)).astype(int); x1,y1=np.ceil(U[t].max(0)).astype(int); X,Y=np.meshgrid(np.arange(max(0,x0),min(R,x1))+.5,np.arange(max(0,y0),min(R,y1))+.5)
+        w1=((X-a[0])*(d[1]-a[1])-(d[0]-a[0])*(Y-a[1]))/A; w2=((c[0]-a[0])*(Y-a[1])-(X-a[0])*(c[1]-a[1]))/A; k=(w1>.02)&(w2>.02)&(w1+w2<.98)
+        if not k.any(): continue
+        i=Y[k].astype(int)*R+X[k].astype(int); o=np.unique(own[i]); o=o[o>=0]
+        if len(o) and (np.linalg.norm(Q[o]-Q[t],axis=1)>1.5).any(): bad.add(t)
+        else: own[i]=t
+    return bad
+def lmuv(s,parts,lm,size,gap=True,cut=None,left=3):
     """unwrap one light layer; returns a baking object whose loops are in the same order as the triangles. gap: four texels of air between the pieces, without it the light of one piece leaks into the edges of the next as dark dotted lines (rooms baked before that was found have none, their old light only fits the old layout)"""
-    P=np.concatenate([p[0] for p in parts]); Nn=np.concatenate([p[1] for p in parts]); n=len(P); me=D.meshes.new('lm_'+lm); q=np.round(P*500).astype(np.int64); u,ix,inv=np.unique(q,axis=0,return_index=True,return_inverse=True); inv=inv.reshape(-1).astype(np.int32)
+    P=np.concatenate([p[0] for p in parts]); Nn=np.concatenate([p[1] for p in parts]); n=len(P); me=D.meshes.new('lm_'+lm); q=np.round(P*500).astype(np.int64); q=q if cut is None else np.concatenate([q,cut[:,None]],1); u,ix,inv=np.unique(q,axis=0,return_index=True,return_inverse=True); inv=inv.reshape(-1).astype(np.int32)
     me.vertices.add(len(u)); me.vertices.foreach_set('co',P[ix].astype(np.float32).ravel()); me.loops.add(n); me.loops.foreach_set('vertex_index',inv); me.polygons.add(n//3); me.polygons.foreach_set('loop_start',np.arange(0,n,3,dtype=np.int32)); me.update(calc_edges=True); o=D.objects.new('lm_'+lm,me); s.s.collection.objects.link(o); l=me.uv_layers.new(name='lm')
     if lm=='floor': x0,x1,y0,y1,_=s.B; uv=np.stack([(P[:,0]-x0)/(x1-x0),(P[:,1]-y0)/(y1-y0)],1); l.data.foreach_set('uv',uv.astype(np.float32).ravel())
     else:
         bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(60),island_margin=(1.2 if gap else 2.4)/size,margin_method='SCALED' if gap else 'ADD',correct_aspect=False); bpy.ops.object.mode_set(mode='OBJECT')
     at=me.attributes.new('custom_normal','FLOAT_VECTOR','CORNER'); at.data.foreach_set('vector',Nn.astype(np.float32).ravel()); me.update(); l=me.uv_layers['lm']; uv=np.empty(n*2,np.float32); l.data.foreach_get('uv',uv); uv=uv.reshape(-1,2)
+    if s.meta.get('apart') and lm!='floor' and left:      # what lies on something else in the picture is cut loose and gets a piece of its own
+        bad=lapped(P,uv)
+        if bad:
+            print('LAPPED',lm,len(bad),flush=True); cut=np.zeros(n,np.int64) if cut is None else cut
+            for t in bad: cut[t*3:t*3+3]=4-left
+            D.objects.remove(o); return lmuv(s,parts,lm,size,gap,cut,left-1)
     if getattr(s,'sew',False) and lm!='floor': uv=sew(P,uv,inv,rounds=int(s.sew)); l.data.foreach_set('uv',uv.astype(np.float32).ravel()); me.update()
     return o,uv
 def bake(s,o,size,spp,mats,mid):

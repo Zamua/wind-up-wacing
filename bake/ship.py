@@ -1,7 +1,7 @@
 # 24. THE CRUISE SHIP, the last evening. She rolls on a long swell, and everything that is not screwed down goes along: cars, pucks, the grand piano, and what is in the pool. Past the pool, into the ballroom, up its winding staircase round the chandelier and out through the roof, round the funnel, and home down the children's water slide. 1 unit = 3.5 cm; the bow is towards +x
 from holikit import *
 from homekit import hour
-s=Room('ship',(-204,222,-92,92,160)); rnd=random.Random(24); s.meta['sky']='sea'; s.meta['dig']=1; s.meta['zs']=[1.4,8,20,36,52,68,77.5,85]; x0,x1,y0,y1,H=s.B; hour(s,(.35,-.55,.75),'#1a2850','#33456e','#7a88b0',.30,1,20)
+s=Room('ship',(-204,222,-92,92,160)); rnd=random.Random(24); s.meta['sky']='sea'; s.meta['dig']=s.meta['apart']=1; s.meta['zs']=[1.4,8,20,36,52,68,77.5,85]; x0,x1,y0,y1,H=s.B; hour(s,(.35,-.55,.75),'#1a2850','#33456e','#7a88b0',.30,1,20)
 CX,CY=128.,0.; RR=50.; UP=76.; HX,HY,HR=2.,21.,28.; on=lambda a,r=RR:(CX+r*math.cos(math.radians(a)),CY+r*math.sin(math.radians(a)))
 WX0,WX1,WY=57.,216.,76.           # the superstructure; its roof is the upper deck
 zr=lambda a:UP*min(1,max(0,(a+20)/350.))
