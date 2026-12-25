@@ -29,7 +29,7 @@ for hs,ax,at,sg in((HN,'y',y1,-1),(HE,'x',x1,-1),(HW,'x',x0,1)):
         n=int((h1-h0)/3.4); 
         for i in range(n+1):
             u=h0+(h1-h0)*i/n; p=(at+sg*1.6,u,z1+2.4) if ax=='x' else (u,at+sg*1.6,z1+2.4); ball(s,p,.75,'bulbw',n=8,k=6,lm='none')
-        s.glow(((at+sg*3,(h0+h1)/2,z1+2) if ax=='x' else ((h0+h1)/2,at+sg*3,z1+2)),'#ffcf8a',2.2,.6)
+        s.glow(((at+sg*3,(h0+h1)/2,z1+2) if ax=='x' else ((h0+h1)/2,at+sg*3,z1+2)),'#ffcf8a',1.4,.6)
 # skirting
 for a,b in(((x0,y0+.4),(x1,y0+.4)),): s.box((0,y0+.5,1.2),(x1-x0,1,2.4),'goldp',None,.2)
 # ---- inner walls: mirrors in silver frames, and painted diamonds
@@ -42,7 +42,7 @@ def inner(a,b,h=30,gl=1,k=0,t=2.4):
             f=m+nr*sg*(t/2+.12)
             if (i+k)%3==1: q=[f-d*sg*w/2,f+d*sg*w/2]; q=q[::-1]; quad(s,[(*q[0],3.2),(*q[1],3.2),(*q[1],h-2),(*q[0],h-2)],'pa','near',A['harle%d'%((i+k)%2)])
             else: s.box((*f,h/2+.8),(w,.3,h-5),'mirr',None,.05,R); [s.box((*(f+d*e*w/2),h/2+.8),(.9,.9,h-4.2),'silver',None,.2,R) for e in(1,-1)]; [s.box((*f,z),(w+.9,.9,.9),'silver',None,.2,R) for z in(3.2,h-1.6)]
-    for e in(a,b): s.cyl((*e,h/2+.4),t*.75,h+.8,'goldp','Z','prop',18,.15); ball(s,(*e,h+3.0),2.0,'bulbp' if k%2 else 'bulbw',n=14,k=9,lm='none'); s.glow((*e,h+3),'#ff9ac8' if k%2 else '#ffcf8a',2.2,.9)
+    for e in(a,b): s.cyl((*e,h/2+.4),t*.75,h+.8,'goldp','Z','prop',18,.15); ball(s,(*e,h+3.0),2.0,'bulbp' if k%2 else 'bulbw',n=14,k=9,lm='none'); s.glow((*e,h+3),'#ff9ac8' if k%2 else '#ffcf8a',1.3,.8)
 inner((-92,49),(-12,49),30,k=0); inner((14,49),(94,49),30,k=1); inner((-100,0),(-34,0),28,k=2); inner((-8,0),(64,0),28,k=0); inner((-94,-50),(-52,-50),28,k=1); inner((-14,-50),(40,-50),28,k=0)
 # ---- the clown: in through the mouth
 CX=62.; fw=58.; fh=58.; hole=9.6; q=A['face']
@@ -89,16 +89,16 @@ o=mesh('bo',[(x,BY+(BR+.7)*math.cos(a),zc+(BR+.7)*math.sin(a)) for x in(BX0,BX1)
 for x in(BX0,BX1):
     s.tube([(x,BY+(BR+.35)*math.cos(a),zc+(BR+.35)*math.sin(a)) for a in np.linspace(0,2*math.pi,49)[:-1]],.75,'goldp',True,None,6)
     for a in np.linspace(0,2*math.pi,21)[:-1]: ball(s,(x+(.8 if x>0 else -.8),BY+(BR+.9)*math.cos(a),zc+(BR+.9)*math.sin(a)),.6,'bulbw',n=8,k=6,lm='none')
-    s.glow((x,BY,zc+BR),'#ffcf8a',3,.8)
+    s.glow((x,BY,zc+BR),'#ffcf8a',1.2,.7)
 light('AREA',(BX1+14,BY,14),5200,WARM,10,(BX0,BY,4)); light('AREA',(BX0-14,BY,16),5200,WARM,10,(BX1,BY,4)); [light('POINT',(x,BY,zc+BR-2),1500,WARM,1) for x in(BX0+16,(BX0+BX1)/2,BX1-16)]
 s.meta['barrel']=dict(x=[BX0,BX1],y=round(zc,3),z=-BY,r=BR,w=.55); s.meta['rolls']=[dict(pre='br_',y=round(zc,3),z=-BY,w=.55)]
 for x in(BX0+6,(BX0+BX1)/2,BX1-6): s.box((x,BY,zc-BR-.9),(3,18,1.6),'red2',None,.3) if False else [s.cyl((x,BY+e*8.4,1.4),1.4,4,'iron','X','prop',16,.1) for e in(1,-1)]
 # ---- a hoop to jump through
-HX=-58; hz=9.; s.tube([(HX,-25+10.6*math.cos(a),hz+10.4*math.sin(a)) for a in np.linspace(0,2*math.pi,41)[:-1]],.8,'goldp',True,None,6); [ball(s,(HX+.2,-25+11.6*math.cos(a),hz+11.4*math.sin(a)),.8,('bulbp','bulbb','bulbw')[i%3],n=9,k=6,lm='none') for i,a in enumerate(np.linspace(0,2*math.pi,25)[:-1]) if hz+11.4*math.sin(a)>.6]; s.glow((HX,-25,hz+10),'#ff9ac8',3,.8)
+HX=-58; hz=9.; s.tube([(HX,-25+10.6*math.cos(a),hz+10.4*math.sin(a)) for a in np.linspace(0,2*math.pi,41)[:-1]],.8,'goldp',True,None,6); [ball(s,(HX+.2,-25+11.6*math.cos(a),hz+11.4*math.sin(a)),.8,('bulbp','bulbb','bulbw')[i%3],n=9,k=6,lm='none') for i,a in enumerate(np.linspace(0,2*math.pi,25)[:-1]) if hz+11.4*math.sin(a)>.6]; s.glow((HX,-25,hz+10),'#ff9ac8',1.4,.7)
 for e in(1,-1): s.box((HX,-25+e*11.4,3),(2,1.6,6),'red2','prop',.3)
 # ---- lamps hanging from the ceiling, coloured paper
 for i,(x,y) in enumerate([(a,b) for b in(74,24,-25,-74) for a in(-110,-38,-6,44,104)]):
-    s.tube([(x,y,H),(x,y,H-11)],.14,'iron',res=3); ball(s,(x,y,H-13),2.6,('bulbw','bulbp','bulbw','bulbb')[i%4],n=16,k=10,lm='none'); s.glow((x,y,H-13),('#ffcf8a','#ff9ac8','#ffcf8a','#8fd0ff')[i%4],3.4,.9); light('POINT',(x,y,H-17),13000,(WARM,rgb('#ff9ac8')[:3],WARM,rgb('#9ad0ff')[:3])[i%4],2)
+    s.tube([(x,y,H),(x,y,H-11)],.14,'iron',res=3); ball(s,(x,y,H-13),2.6,('bulbw','bulbp','bulbw','bulbb')[i%4],n=16,k=10,lm='none'); s.glow((x,y,H-13),('#ffcf8a','#ff9ac8','#ffcf8a','#8fd0ff')[i%4],1.7,.8); light('POINT',(x,y,H-17),13000,(WARM,rgb('#ff9ac8')[:3],WARM,rgb('#9ad0ff')[:3])[i%4],2)
 for y in(49,0,-50): bunting(s,(-140,y,H-9),(140,y,H-9),7,40,('xred','crm','tealp','duck'))
 for k_,(x,a,z,w) in enumerate(((-60,yy1,0,0),)): pass
 booth(s,-60,-90+0,math.pi/2,18,46) if False else None
