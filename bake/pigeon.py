@@ -2,7 +2,7 @@
 # python3 pigeon.py writes public/data/bird_pigeon.bin and .json. src/open/pigeon.js moves it. Made standing on the ground with both wings stretched out flat, folding is what the bones do.
 from plume import *
 GREY,PALE,BACK,HEAD,DARK='#747e8c','#8d96a2','#8b95a2','#465262','#262a32'; GREEN,VIOLET,WINE='#158055','#74307f','#665a74'; PINK,ROSE='#df7078','#c9535d'; mir=((-1,'R'),(1,'L'))
-SH=np.array((2.5,2.9,9.9)); EL=SH+(-1.5,4.3,.2); WR=EL+(1.9,4.7,-.1); EYE=np.array((6.85,1.36,14.5)); HD=np.array((6.0,0,14.2))
+SH=np.array((2.5,2.9,9.9)); EL=SH+(-1.5,4.3,.2); WR=EL+(1.9,4.7,-.1); EYE=np.array((6.72,.90,14.5)); ER=.80; RIM=np.array((6.92,1.52,14.5)); HD=np.array((6.0,0,14.2))
 def pigeon():
     s=Bird('bird_pigeon'); s.bone('body',(-.6,0,7.6)); s.bone('n0',(3.6,0,9.2)); s.bone('n1',(4.7,0,10.9)); s.bone('n2',(5.3,0,12.4)); s.bone('head',(5.8,0,13.6)); s.bone('beak',(7.6,0,13.75)); s.bone('tail',(-6.6,0,7.9))
     flip=lambda p,sg:np.array(p,float)*(1,sg,1)
@@ -10,7 +10,7 @@ def pigeon():
     # ---- body, neck and head in one skin: a proud breast, a flat place on the back
     P=[(ell((-.8,0,7.7),(6.0,3.75,3.5),(0,-.10,0)),GREY,'body'),(ell((2.6,0,7.7),(3.9,3.6,3.75)),GREY,'body'),(ell((-5.0,0,7.6),(3.6,2.7,2.1),(0,.05,0)),GREY,'body'),(rbx((-1.6,0,9.7),(3.9,2.6,.95),.8),GREY,'body',1.2)]
     P+=[(cap((3.0,0,9.0),(4.6,0,10.8),3.25,2.55),GREY,'n0',1.4),(cap((4.6,0,10.8),(5.2,0,12.3),2.45,1.85),GREY,'n1',1.0),(cap((5.2,0,12.3),(5.7,0,13.5),1.80,1.62),GREY,'n2',.8),(ell(HD,(1.95,1.62,1.68)),HEAD,'head',.7),(ell((7.1,0,13.95),(1.15,1.10,1.05)),HEAD,'head',.6)]
-    P+=[(rbx((-1.6,0,11.9),(3.2,1.75,1.05),.7),GREY,None,.9,'cut')]+[(ell(flip(EYE+(.05,.35,0),sg),(.80,.42,.78)),'#cfc6c0',None,.2,'cut') for sg,_ in mir]
+    P+=[(rbx((-1.6,0,11.9),(3.2,1.75,1.05),.7),GREY,None,.9,'cut')]+[(ell(flip(RIM+(0,.24,0),sg),(.78,.40,.76)),'#cfc6c0',None,.2,'cut') for sg,_ in mir]
     for sg,n in mir: P+=[(ell((-.3,sg*1.9,4.6),(1.8,1.35,1.75)),GREY,'leg'+n,1.0)]
     g=s.grow(P,.60,.9,.75,2,1.1,.6)
     # ---- the beak: slim, a little hooked, with the white lumps at its root that town pigeons have
@@ -18,10 +18,10 @@ def pigeon():
     s.grow([(cap((7.5,0,13.62),(9.3,0,13.50),.42,.20),'#54515a','beak'),(rbx((8.4,0,14.12),(2.0,.8,.42),.05),'#a8453c',None,.08,'cut')],.26,.2,.45,1,1.,.12); s.ball((7.9,0,13.80),.42,'#8a2f2c','head',.6,0,(1.9,.8,.22),8,4)
     for sg,n in mir:
         # the eye turns in its place, and the black in it with it
-        e,o=flip(EYE,sg),unit((.42,sg*.90,.08)); s.ball(e,.68,'#f07a12','eye'+n,.10,0,(1,1,1),14,9); u=unit(np.cross(o,(0,0,1))); w=np.cross(u,o); a=np.linspace(0,2*np.pi,13)[:-1]
-        def disc(r,h,col,rough,kind=0): R=.68+h; z=math.sqrt(R*R-r*r); X=np.r_[[e+o*R],[e+o*z+(u*math.cos(q)+w*math.sin(q))*r for q in a]]; W=np.zeros((13,len(s.B))); W[:,s.at['eye'+n]]=1; F=np.array([(0,1+i,1+(i+1)%12) for i in range(12)]); fn=np.cross(X[1]-X[0],X[2]-X[0]); F=F if fn@o>0 else F[:,::-1]; s.put(X,unit(X-e),rgb(col),rough,W,F,kind)
-        disc(.36,.025,'#0b0809',.05,2); s.ball(e+o*.60+w*.18*(1 if w[2]>0 else -1)+u*.12,.085,'#fffaf0','eye'+n,.4,0,(1,1,1),6,4)
-        A,B_=np.meshgrid(np.linspace(0,2*np.pi,13),np.linspace(0,1.42,5),indexing='ij'); d=np.stack([np.sin(B_)*np.cos(A),np.sin(B_)*np.sin(A),np.cos(B_)],-1).reshape(-1,3)@eul(sg*.40,0,0).T; F=[f for i in range(12) for j in range(4) for f in((i*5+j,i*5+j+1,i*5+j+5),(i*5+j+1,i*5+j+6,i*5+j+5))]; W=np.zeros((len(d),len(s.B))); W[:,s.at['lid'+n]]=1; s.put(e+d*.76,d,rgb('#c2b8b4')*np.repeat(np.linspace(1,.78,5)[None],13,0).reshape(-1,1),.6,W,F)
+        e,o=flip(EYE,sg),unit((.42,sg*.90,.08)); s.ball(e,ER,'#f07a12','eye'+n,.10,0,(1,1,1),14,9); u=unit(np.cross(o,(0,0,1))); w=np.cross(u,o); a=np.linspace(0,2*np.pi,13)[:-1]
+        def disc(r,h,col,rough,kind=0): R=ER+h; z=math.sqrt(R*R-r*r); X=np.r_[[e+o*R],[e+o*z+(u*math.cos(q)+w*math.sin(q))*r for q in a]]; W=np.zeros((13,len(s.B))); W[:,s.at['eye'+n]]=1; F=np.array([(0,1+i,1+(i+1)%12) for i in range(12)]); fn=np.cross(X[1]-X[0],X[2]-X[0]); F=F if fn@o>0 else F[:,::-1]; s.put(X,unit(X-e),rgb(col),rough,W,F,kind)
+        disc(.37,.02,'#0b0809',.05,2); s.ball(e+o*(ER-.08)+w*.18*(1 if w[2]>0 else -1)+u*.12,.085,'#fffaf0','eye'+n,.4,0,(1,1,1),6,4)
+        A,B_=np.meshgrid(np.linspace(0,2*np.pi,13),np.linspace(0,1.42,5),indexing='ij'); d=np.stack([np.sin(B_)*np.cos(A),np.sin(B_)*np.sin(A),np.cos(B_)],-1).reshape(-1,3)@eul(sg*.40,0,0).T; F=[f for i in range(12) for j in range(4) for f in((i*5+j,i*5+j+1,i*5+j+5),(i*5+j+1,i*5+j+6,i*5+j+5))]; W=np.zeros((len(d),len(s.B))); W[:,s.at['lid'+n]]=1; s.put(e+d*(ER+.07),d,rgb('#c2b8b4')*np.repeat(np.linspace(1,.78,5)[None],13,0).reshape(-1,1),.6,W,F)
     # ---- pink feet, three toes ahead and one behind, with dark nails
     for sg,n in mir:
         c=np.array((-.2,sg*2.05,.36)); toes=[(sg*.05-.62,2.35),(sg*.05,2.85),(sg*.05+.62,2.35),(math.pi-sg*.2,1.55)]; tip=[c+np.array((math.cos(a)*l,math.sin(a)*l,-.10)) for a,l in toes]
@@ -33,10 +33,10 @@ def pigeon():
     def shine(X,Nn,q,C):
         z=X[:,2]; a=np.arctan2(X[:,1],X[:,0]-3.); k=np.clip((z-10.35)/1.1+.38*np.sin(a*3+1)+q.normal(0,.13,len(X)),0,1)[:,None]; c=rgb(VIOLET)*(1-k)+rgb(GREEN)*k; top=np.clip((z-12.3)/.7,0,1)[:,None]; low=np.clip((9.7-z)/.9,0,1)[:,None]; c=c*(1-top)+rgb(HEAD)*top; c=c*(1-low)+rgb(WINE)*low; return np.minimum(1,c*q.uniform(.80,1.2,(len(X),1)))
     def length(X,Nn):
-        x,y,z=X.T; L=np.where(z>12.6,.52,1.15); L=np.where((x>7.55)&(z>12.6),0,L); L=np.where(np.linalg.norm(np.c_[x,np.abs(y),z]-EYE,axis=1)<.90,0,L); L=np.where((np.abs(y)<1.75)&(x>-4.4)&(x<1.2)&(z>10),0,L); return np.where(inneck(X),0,L)
+        x,y,z=X.T; L=np.where(z>12.6,.52,1.15); L=np.where((x>7.55)&(z>12.6),0,L); L=np.where(np.linalg.norm(np.c_[x,np.abs(y),z]-RIM,axis=1)<.80,0,L); L=np.where((np.abs(y)<1.75)&(x>-4.4)&(x<1.2)&(z>10),0,L); return np.where(inneck(X),0,L)
     def comb(X,Nn): h=np.clip((X[:,2]-9)/2.5,0,1)[:,None]*(X[:,:1]>1.5); return np.array((-1.,0,-.14))*(1-h)+np.array((-.62,0,-.85))*h
     # the skin below has the same colours, for between the feathers it shows
-    v,_,Nv,C0,_=g; far=type('',(),dict(uniform=lambda s,a,b,n:np.ones(n),normal=lambda s,a,b,n:np.zeros(n)))(); eye_=np.linalg.norm(np.c_[v[:,0],np.abs(v[:,1]),v[:,2]]-EYE,axis=1)<.86; s.C[0]=np.where(eye_[:,None],C0,np.where(inneck(v)[:,None],shine(v,Nv,far,C0),grey(v,Nv,far,C0))*.8)
+    v,_,Nv,C0,_=g; far=type('',(),dict(uniform=lambda s,a,b,n:np.ones(n),normal=lambda s,a,b,n:np.zeros(n)))(); eye_=np.linalg.norm(np.c_[v[:,0],np.abs(v[:,1]),v[:,2]]-RIM,axis=1)<.78; s.C[0]=np.where(eye_[:,None],C0,np.where(inneck(v)[:,None],shine(v,Nv,far,C0),grey(v,Nv,far,C0))*.8)
     crown=lambda X,Nn:np.where(X[:,2]>12.6,length(X,Nn)*1.15,0); rest=lambda X,Nn:np.where(X[:,2]>12.6,0,length(X,Nn))
     s.tiles(g,620,rest,.95,comb,grey,3); s.tiles(g,420,crown,.46,comb,grey,4,.06); s.tiles(g,640,lambda X,Nn:np.where(inneck(X),.66,0),.56,comb,shine,5,.08,.26,(.62,.95,1.10))
     # ---- the wings
