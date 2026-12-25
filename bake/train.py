@@ -30,13 +30,13 @@ def side(y,sg,a,b,W,z0=20.,z1=50.):      # a long wall; W: windows (from, to)
 WC=[(x,x+34) for x in(-292,-240,-188,-136,-84)]; WD=[(x,x+36) for x in(26,82,138,194,250)]; WS=[(-218,-150),(-72,-26),(-300,-266)]
 side(y1+1.5,1,x0,-GX,WC); side(y1+1.5,1,GX,x1,WD); side(y0-1.5,-1,x0,-GX,WS); side(y0-1.5,-1,GX,x1,[(b-3-30,b+3) for a,b in TB]+[(264,296)])
 def ceiling(a,b,ya,yb):
-    n=16; ys=np.linspace(ya,yb,n); m=(ya+yb)/2; h=(yb-ya)/2; X,Y=np.meshgrid(np.linspace(a,b,10),ys,indexing='ij'); Z=54+8*(1-np.abs((Y-m)/h)**3); s.sheet(X[::-1],Y[::-1],Z[::-1],'cove',None,'far')
+    n=16; ys=np.linspace(ya,yb,n); m=(ya+yb)/2; h=(yb-ya)/2; X,Y=np.meshgrid(np.linspace(a,b,10),ys,indexing='ij'); Z=54+8*(1-np.abs((Y-m)/h)**3); o=mesh('ce',*grid(np.stack([X,Y,Z],-1)),None,True); o.data.polygons[0].normal.z>0 and o.data.flip_normals(); s.add(o,'cove',None,'far')      # looks down; a sheet always looks up
     for sg in(1,-1): y=m+sg*(h-3); B_(((a+b)/2,y,54.6),(b-a,.7,.9),'panel2',None,.2)
 ceiling(x0,-GX,PY,y1); ceiling(x0,-GX,y0,PY); ceiling(GX,x1,y0,y1); B_((0,0,70),(x1-x0,90,12),'livery',None,1,lm='far')
 # the ends, the walls inside
-for x,lo,hi in((x0-1.5,'livery','panel'),(x1+1.5,'panel','livery')): wall(s,0,x,y0-3,y1+3,[],lo,hi,60)
+for x,lo,hi in((x0-1.5,'livery','panel'),(x1+1.5,'panel','livery')): wall(s,0,x,y0-3,y1+3,[],lo,hi,63.5)
 HL=[(PL[1]-13,PL[1]+13,0,44),(PL[0]-13,PL[0]+13,0,44)]
-for x,lo,hi in((-GX-1.5,'panel','bellow'),(GX+1.5,'bellow','panel')): wall(s,0,x,y0-1,y1+1,HL,lo,hi,60)
+for x,lo,hi in((-GX-1.5,'panel','bellow'),(GX+1.5,'bellow','panel')): wall(s,0,x,y0-1,y1+1,HL,lo,hi,63.5)
 for x,sg in((-GX-3.2,-1),(GX+3.2,1)):
     for c in PL:
         for q in(1,-1): B_((x,c+q*13.6,22),(.8,2.2,46),'panel2','prop',.3)
@@ -98,7 +98,7 @@ def table(a,b,k):
     for (p,q) in zip(P,P[1:]):
         m=22; t=np.linspace(0,1,m); X=np.array([[p[0]+(q[0]-p[0])*e]*6 for e in t]); Y=np.array([[p[1]+(q[1]-p[1])*e]*6 for e in t]); v=np.linspace(0,1,6)[None,:]; w=np.sin(t*m*1.4+k)[:,None]*.55*v; nx,ny=(q[1]-p[1]),-(q[0]-p[0]); l=math.hypot(nx,ny); X=X-nx/l*(w+.2*v)*1; Y=Y-ny/l*(w+.2*v)*1; s.sheet(X,Y,TZ+.02-v*(6.6+.5*np.sin(t*9+k)[:,None]),'linen',None,'near',.12)
     s.lathe((c,-25.5,0),[(0,0),(6,0),(6,.8),(1.4,1.8),(1.3,TZ-3),(3.4,TZ-1.6),(0,TZ-1.6)],'brassd','prop',22)
-    x=c+(k%2-.5)*4; s.lathe((x,-38.6,TZ),[(0,0),(2.0,0),(2.0,.4),(.5,.9),(.42,4.6),(0,4.7)],'brassd','prop',18); s.lathe((x,-38.6,TZ+4.4),[(2.9,0),(1.7,3.8),(1.6,3.8),(2.8,0)],'tlamp',None,22,'none'); light('POINT',(x,-38.6,TZ+6),900,(1,.70,.46),1.2); s.glow((x,-38.6,TZ+6),'#ffb070',9,.8)
+    x=c+(k%2-.5)*4; s.lathe((x,-38.6,TZ),[(0,0),(2.0,0),(2.0,.4),(.5,.9),(.42,4.6),(0,4.7)],'brassd','prop',18); s.lathe((x,-38.6,TZ+4.4),[(2.9,0),(1.7,3.8),(1.6,3.8),(2.8,0)],'tlamp',None,22,'none'); light('POINT',(x,-38.6,TZ+6),900,(1,.70,.46),1.2); s.glow((x,-38.6,TZ+6),'#ffb070',1.2,.8)
     for q in(1,-1):
         X=c+q*9.8; s.lathe((X,-13.0,TZ+.03),[(0,.12),(2.0,.12),(2.9,.5),(3.0,.62),(1.9,.3),(0,.3)],'china',None,28); s.lathe((X+q*3.4,-13.4+q,TZ+.03),[(0,0),(.9,0),(.9,.1),(.16,.3),(.16,2.2),(1.0,2.9),(1.15,4.3),(1.05,4.3),(.9,3.0),(0,2.5)],'glass',None,16); [s.box((X+e,-12.8,TZ+.1),(.35,3.4,.12),'silver',None,.05) for e in(-3.4,3.5) if abs(e*q-3.4)>.3]
     face(s,(c+1,-41.5,TZ+5.6),5.4,7.7,math.pi/2,'menu',tilt=.12)
@@ -122,7 +122,7 @@ face(s,(GX+3.7,1,33),14,19.4,0,'po1'); B_((GX+3.3,1,33),(.5,15.6,21),'brassd',No
 for x in(-270,-206,-142,-78,-28): s.box((x,28.5,61.0),(9,4,1.0),'coved',None,.4,lm='none'); light('AREA',(x,28.5,59.6),2000,(1,.74,.46),6,(x,28.5,0))
 for x in(40,100,160,220,280): s.box((x,8,61.0),(10,5,1.0),'coved',None,.4,lm='none'); light('AREA',(x,8,59.6),3000,(1,.76,.5),7,(x,8,0))
 for x,y in((-46,-20),(-120,-22),(-196,-22),(-284,2)): s.box((x,y,60.0),(6,6,1.0),'nlamp',None,.4,lm='none'); light('AREA',(x,y,58.6),2300,(.58,.74,1.),6,(x,y,0))
-light('POINT',(-133,-40,31),420,(1,.72,.45),.8); s.lathe((-133,-42.4,29),[(0,0),(1.6,.2),(2.2,2.6),(1.2,4.2),(0,4.4)],'tlamp',None,18,'none'); s.glow((-133,-41,31),'#ffb070',7,.7)
+light('POINT',(-133,-40,31),420,(1,.72,.45),.8); s.lathe((-133,-42.4,29),[(0,0),(1.6,.2),(2.2,2.6),(1.2,4.2),(0,4.4)],'tlamp',None,18,'none'); s.glow((-133,-41,31),'#ffb070',1.,.7)
 light('AREA',(BX+6,-16,50),2600,(1,.72,.44),8,(BX+8,-18,10)); light('AREA',(-160,26,52),500,(1,.8,.6),4,(-160,28,0)); light('POINT',(0,-24,40),700,(1,.5,.35),1.5); light('POINT',(0,26,40),900,(1,.62,.4),1.5)
 [s.box((0,y,47.4),(6,2.4,1.6),'redb',None,.4,lm='none') for y in PL]
 moon(s,None,(.35,-.80,-.52),1.5,(.50,.66,1.)); [light('AREA',(x,60,54),5200,(.42,.56,1.),30,(x,20,0)) for x in(-250,-130,40,160,280)]; [light('AREA',(x,-62,50),3600,(.42,.56,1.),26,(x,-20,8)) for x in(-180,-50,120,220)]
