@@ -48,9 +48,11 @@ export class Trip {
   hold(P) { const me = P.sess.me, p = me.v.mid, N = this.side; if (P.mode !== 'roam' || N && N.up) return; for (const [D, w] of this.gates(P.id)) { const s = D.past(p, w) * w; if (s > -26 && s < 40 && into(D, w, p, -12)) { if (!this.late) { P.fadeTo = 1; P.fadeV = 3; } this.late = 1; me.c.limp = me.c.firm = .2; return; } } if (this.late) { this.late = 0; P.fadeTo = 0; } }
   // ---- every picture, once everything in it has moved
   paint(P, o, dt) {
-    if (P !== this.cur) return; if (dt) { this.watch(P, dt); this.work(P); this.hold(P); } const C = this.core.cam; let N = this.side; if (N && N.up && N.D && P.mode === 'roam') { const s = N.D.past(C.position, N.w) * N.w; if (s > 0 && s < 70 && into(N.D, N.w, C.position, -10)) { this.over(P, N); P = this.cur; N = this.side; o = { fade: P.fade, ...(P.D.look_ || {}) }; } }
+    if (P !== this.cur) return; if (dt) { this.watch(P, dt); this.work(P); this.hold(P); this.winds(P, dt); } const C = this.core.cam; let N = this.side; if (N && N.up && N.D && P.mode === 'roam') { const s = N.D.past(C.position, N.w) * N.w; if (s > 0 && s < 70 && into(N.D, N.w, C.position, -10)) { this.over(P, N); P = this.cur; N = this.side; o = { fade: P.fade, ...(P.D.look_ || {}) }; } }
     const way = N && N.up && N.D ? this.sees(P, N, dt) : null; P.sess.draw(way ? { ...o, ...way } : o);
   }
+  // black, and the next place is not there yet: a key turns, so that nobody takes it for the end
+  winds(P, dt) { this.dark = P.fade > .98 && (this.late || this.bound && !(this.side && this.side.up)) ? (this.dark || 0) + dt : 0; const on = this.dark > .9; if (on !== !!this.key) { this.key = on; document.body.classList.toggle('winds', on); } }
   sees(P, N, dt) {
     const { D, w, pane, place: B } = N, core = this.core, C = core.cam, a = P.sess.me.v, b = B.sess.me.v, A = w > 0 ? D.a : D.b, d = far(A, C.position), M = B.sess.J.meta; pane.m.visible = false; if (d > SEE || D.len && !in_t(D, w, C.position)) return null; pane.over(C, w, M.far || C.far); const on = pane.look(C, w, core.W, core.H); if (dt && (on || d < HEAR)) B.in_(() => B.beside(dt, pane.cam, D, w, P.sess.me), pane.cam); if (!on) return null;
     const s = D.past(a.mid, w) * w, r = B.ex / P.ex; if (Math.abs(s) < 9) this.shine(D, w, a.amb, b.amb, sat(s / 16 + .5), r);
@@ -72,5 +74,5 @@ export class Trip {
   made(id) { return made(id); }                  // whether there is such a place at all
   travel(id) { this.bound = id; if (!this.side || this.side.id !== id) this.bring(id, null, 1); return () => { const N = this.side; if (!N && !(this.wait > performance.now())) this.bring(id, null, 1); return !!N && N.id === id && N.up; }; }
   land(by, at) { const P = this.cur, N = this.side, B = N.place; this.bound = null; P.play.stop(); P.tws = []; P.away_(); if (N.pane) N.pane.dispose(); this.side = { id: P.id, place: P, D: null, w: 1, up: true, pane: null }; B.sess.me.a = P.sess.me.a; B.sess.camMode = P.sess.camMode; this.be(B, by); if (B.mode === 'roam') B.put(B.sess.me, at || B.spawn()); }
-  end() { this.drop(); const P = this.cur; if (P.sess) P.stop_(); else { P.gen++; P.busy = true; P.phase = 'over'; } if (this.tiny) for (const t of this.tiny) { t.depthTexture.dispose(); t.dispose(); } this.core.scene = this.home; this.map.dispose(); this.gaze.dispose(); this.hud.dispose(); song.stop(); hush(); document.body.classList.remove('racing', 'bigMap'); music('menu'); note(); }
+  end() { this.drop(); const P = this.cur; if (P.sess) P.stop_(); else { P.gen++; P.busy = true; P.phase = 'over'; } if (this.tiny) for (const t of this.tiny) { t.depthTexture.dispose(); t.dispose(); } this.core.scene = this.home; this.map.dispose(); this.gaze.dispose(); this.hud.dispose(); song.stop(); hush(); document.body.classList.remove('racing', 'bigMap', 'winds'); music('menu'); note(); }
 }

@@ -28,6 +28,8 @@ Between two places is an opening one sees and drives through, both ways, at any 
 | `park` | `under` | later: the pipe where the pond runs into the creek, r 14, with a grating the padlock key opens. |
 Written down in `src/open/doors.js`, add yours as soon as both sides stand: `{ id, a: [place, x, y, z, heading], b: [place, x, y, z, heading], box: [left, right, bottom, top] or r and c, open: L => true }`. In bake coordinates; a heading is a quarter turn, 0 east, 1 north, 2 west, 3 south. An opening in the middle of a tunnel also says how far it is from the mouth to there, `len: 309`: only who is in the tunnel gets it to see, and it comes before all others then. `a` is where one leaves the first place and which way, `b` the same spot in the next one. `L` is what is remembered (`log.js`), so `open: L => !!L.f.duck`. A shut opening needs something in the way that one sees. `dev/s/portal.mjs` drives through a made-up one. `dev/s/doors.mjs` drives through those on the list, there and back (`ONLY=gully LOOK=1`).
 
+Another way than an opening: name the place in `next()`, so that its files are fetched early. If it takes longer than the black, a wind-up key turns in the middle of the picture (`winds` in `trip.js`).
+
 ## What a place is in code
 A class that extends `Place` (`src/open/place.js`), in a folder of its own, with one line in `src/open/places.js`. Your street, `src/open/street/`, is the example. `Place` extends `Tale` (`src/tale/`), so driving, scenes, bubbles, the horn, clowns, winding and races are there. It has its own `Session`, physics, scene and actors. `S` in scenes is the place.
 ```js
