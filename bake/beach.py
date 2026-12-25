@@ -156,8 +156,8 @@ def boat(cx,cy,cz,l,w,h,rz,m,roll=.16):
         for q in range(k): t=(q/(k-1)-.5)*2; b=t*hw; c=h*(abs(t)**2.4)+(h*.45*max(0,u-.7)**2*8)*1.0; b,c=b*math.cos(roll)-c*math.sin(roll),b*math.sin(roll)+c*math.cos(roll); a=(u-.5)*l; row.append((cx+a*C-b*S_,cy+a*S_+b*C,cz+c))
         G.append(row)
     G=np.array(G); o=mesh('bt',*grid(G),None,True); s.add(o,'white','prop'); mid=G.mean(1,keepdims=True); IN=mid+(G-mid)*np.array([.93,.93,1])+np.array([0,0,.55]); o=mesh('bt',*grid(IN[::-1]),None,True); s.add(o,m,None); [s.add(mesh('tr',[tuple(q+np.array([d*C,d*S_,0])) for q in G[0]],[tuple(range(k))[::(1 if d else -1)]],None,False),m if d else 'white',None) for d in(0,.8)]; s.tube([tuple(G[i][0]) for i in range(n)],.7,m); s.tube([tuple(G[i][-1]) for i in range(n)],.7,m)
-    for i in(4,8): p,q=G[i][1],G[i][-2]; c=(p+q)/2; s.box((c[0],c[1],c[2]+.9),(4.4,np.linalg.norm(p-q)-2.2,.8),'pine',None,.2,(roll,0,rz))
-boat(bx_,by_,z-1.4,62,23,12,.25,'hutb'); [limb(s,[(bx_-14,by_+4+q*3,z+9),(bx_+26,by_+10+q*3,z+15)],[.6,.55],'pine',7,2) for q in(0,)]
+    for i in(4,8): p,q=G[i][1],G[i][-2]; c=(p+q)/2; s.box((c[0],c[1],c[2]+.9),(4.4,np.linalg.norm(p-q)-4.4,.8),'pine',None,.2,(roll,0,rz))
+boat(bx_,by_,z-.2,62,23,12,.25,'hutb'); [limb(s,[(bx_-14,by_+4+q*3,z+9),(bx_+26,by_+10+q*3,z+15)],[.6,.55],'pine',7,2) for q in(0,)]
 s.box((bx_,by_,z+5),(44,15,10),None,'prop',0,(0,0,.25),'phys')
 # rocks in the shallows, grass on the dunes, shells, kelp, a starfish
 for x,y,k in((-170,86,9),(-160,98,13),(-178,72,6),(168,82,10),(178,96,14),(160,104,8),(-140,112,7)): ball(s,(x,y,L.at(x,min(y,y1-1))+k*.2),k,'rocks',(1.2,.9,.72),'prop',11,k=8)

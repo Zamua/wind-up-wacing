@@ -32,7 +32,7 @@ for q in(1,-1): [B_((x,q*87,19),(1.4,1.4,23),'hullw',None,.2) for x in range(-19
 def ring_(x,y,z,rz,r=9): 
     C,S_=math.cos(rz),math.sin(rz); P=np.array([[(x+C*1.9*math.sin(b)-S_*(r+2.2*math.cos(b))*math.cos(a),y+S_*1.9*math.sin(b)+C*(r+2.2*math.cos(b))*math.cos(a),z+(r+2.2*math.cos(b))*math.sin(a)) for b in np.linspace(0,2*math.pi,11)] for a in np.linspace(0,2*math.pi,33)])
     for k in range(4): o=mesh('lb',*grid(P[k*8:k*8+9]),None,True); out_(o); s.add(o,'lifeo' if k%2 else 'white',None)
-for x,q in((-140,1),(-30,1),(36,-1),(-90,-1),(-170,-1)): ring_(x,q*83.6,19,q*math.pi/2)
+for x,q in((-140,1),(-30,1),(36,-1),(-90,-1),(-187,-1)): ring_(x,q*83.6,19,q*math.pi/2)
 for x,q in((-140,1),(-90,-1)): signbox(s,(x+22,q*84.6,19),15,12,-q*math.pi/2,'buoy',back=False,t=.8)
 # ---- the ballroom: windows all along, one wide door towards the pool
 DO=(-67.,-33.,0.,46.); win=[(-22+k*25,-3+k*25,13,54) for k in range(4)]; wall(s,0,WX0+1.5,-WY,WY,[DO]+win,'hullw','ivory',72.4,3,lm='near')
@@ -131,7 +131,7 @@ signbox(s,(WX0+1.2,50,UP+37),40,10.5,0,'nosplash',back=False,t=1.4); [B_((WX0+1.
 # ---- the lido: beds, a bar, strings of bulbs, boats in their davits
 def lounger(x,y,rz,m,z=0):
     C,S_=math.cos(rz),math.sin(rz); P=lambda a,b,c:(x+a*C-b*S_,y+a*S_+b*C,z+c); [limb(s,[P(-26,b,9),P(10,b,9),P(27,b,21)],[.8,.8,.8],'teak',7,3) for b in(-8.4,8.4)]; [limb(s,[P(a,b,0),P(a,b,9)],[.8,.8],'teak',7,2) for a in(-22,8) for b in(-8.4,8.4)]; t=np.linspace(0,1,14); G=np.array([[P(-26+53*q,b,10.3+max(0,(q-.68)/.32)*11.5+.25*math.sin(q*30)) for b in(-8,-7.7,0,7.7,8)] for q in t]); G[:,(0,4),2]-=1.6; s.add(mesh('lo',*grid(G),None,True),m,None); s.add(mesh('lo',*grid(G[::-1]-np.array([0,0,.5])),None,True),m,None); s.box(P(0,0,7),(54,18,8),None,'prop',0,(0,0,rz),'phys')
-for x,y,m,rz in((-34,72,'canvasw',0),(-150,70,'xblue',math.pi),(-10,-74,'canvasw',math.pi),(-150,-74,'xblue',math.pi),(-96,-74,'canvasw',0)): lounger(x,y,rz,m)
+for x,y,m,rz in((-34,72,'canvasw',0),(-118,70,'xblue',math.pi),(-10,-74,'canvasw',math.pi),(-150,-74,'xblue',math.pi),(-96,-74,'canvasw',0)): lounger(x,y,rz,m)
 B_((-179,62,16),(26,40,32),'mwood','prop',.6); B_((-179,62,33),(30,44,2),'brassm','prop',.4); 
 for k in range(6): s.lathe((-172-(k%2)*9,46+k*6,34),[(0,0),(1.3,0),(1.3,6),(.5,8.4),(.45,10.6),(0,10.6)],('xred','xgreen','xblue')[k%3],None,12)
 [s.tube([(-179+a*13,62+b*20,32),(-179+a*13,62+b*20,66)],.9,'pine',False,'prop',8) for a in(1,-1) for b in(1,-1)]
