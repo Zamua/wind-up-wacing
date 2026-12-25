@@ -14,7 +14,7 @@ export const trips = {
   stamp: r => Math.max(0, ...Object.values(r.over), ...Object.values(r.games).map(o => o.t)),
 };
 // how far along: steps count most, then whom you helped and what you found
-export const far = t => Object.values(t.k).reduce((n, k) => n + 20 * (k + 1), 0) + 5 * Object.values(t.f).filter(Boolean).length + 5 * (t.open.length + t.found.length + t.birds.length) + t.seen.length + t.have.length;
+export const far = t => Object.values(t.k).reduce((n, k) => n + 20 * (k + 1), 0) + 5 * Object.values(t.f).filter(Boolean).length + 5 * (t.open.length + t.found.length + t.birds.length) + t.seen.length + t.have.length + (t.cogs || []).length + Object.values(t.up || {}).reduce((n, v) => n + v, 0);
 export const best = r => Object.entries(r.games).sort(([g, a], [h, b]) => b.hi - a.hi || b.t - a.t || (g < h ? -1 : 1))[0] || null;
 // the trip t into the record h, at stamp now. h itself when there is nothing new
 export const pack = (t, h, now) => { t.hi = Math.max(t.hi || 0, far(t)); const { g, hi, fog, gone, ...s } = J(t), was = h && h.games[g], same = was && was.hi === hi && canon(was.s) === canon(s), mine = { v: 1, over: gsetAdd({}, (gone || []).filter(q => q !== g), now), games: { [g]: { hi, t: same ? was.t : now, s, fog: fogs({}, fog) } } }; if (h) for (const q in mine.over) if (q in h.over) mine.over[q] = h.over[q]; const r = h ? trips.merge(h, mine) : trips.from(mine); return h && canon(r) === canon(h) ? h : r; };

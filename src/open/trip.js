@@ -2,7 +2,7 @@
 // Every place has a scene, a physics and a session of its own (place.js). cur: where you are. side: the place behind the nearest opening. It comes into being while you drive about: fetched, built a little with each picture, its pictures poured into the graphics card in strips, everything drawn once where nobody sees it. From then on it lives beside you whenever one can look in.
 // You go over when the camera goes through the opening, not the car: the car drives the last bit on a piece of ground that both places have, 40 units of it.
 import * as T from 'three'; import { Hud } from '../tale/hud.js'; import { Look } from '../look.js'; import { song } from '../tale/sound.js'; import { hush, music } from '../audio.js'; import { loadBeside, leaveRoom, fetchAhead } from '../load.js'; import { Pane } from '../gfx/pane.js';
-import { Map_ } from './map.js'; import { DOORS, gate } from './doors.js'; import { PLACES } from './places.js'; import { log, note, anew, live } from './log.js';
+import { Map_ } from './map.js'; import { DOORS, gate } from './doors.js'; import { PLACES } from './places.js'; import { log, note, anew, live } from './log.js'; import { tune } from './tune.js';
 const NEAR = 620, SEE = 900, HEAR = 170, WORK = 2.5, ALL = new T.Vector4(0, 0, 0, 1), v3 = p => new T.Vector3(p.x, p.y, p.z), sat = x => Math.min(1, Math.max(0, x)), far = (A, p) => Math.hypot(A[0] - p.x, A[2] - p.z);
 // Some openings lie deep in a tunnel (doors.js, len). in_t: is that point in the tunnel, and not on the road above it? way: how far one still has to drive, which is by way of the tunnel's mouth, however close the opening lies under the wheels. Once in there no other opening comes before it
 const in_t = (D, w, p) => Math.abs(D.past(p, w)) < D.len && D.within(p, -1.5, w), into = (D, w, p, e) => D.len ? in_t(D, w, p) : D.within(p, e, w);
@@ -10,8 +10,8 @@ const way = ([D, w, , A], p) => { const F = w > 0 ? D.n : D.m; return !D.len ? f
 const SAME = ['steer', 'ground', 'air', 'wind', 'level', 'boost', 'boostK', 'drift', 'driftT', 'slipA', 'speed', 'surf', 'flip', 'limp', 'firm', 'firmly', 'slick', 'sticky', 'calm', 'runup', 'pace', 'tow', 'vyOld', 'ghost', 'over'];   // of a car (sim/car.js), besides where it is and how it moves
 const made = id => PLACES[id] && !!__ASSETS[`data/${PLACES[id].D.room}.json`];   // a place nobody has built yet: its door is shut, or one would wait in front of it for ever
 export class Trip {
-  static DOORS = DOORS; static PLACES = PLACES; static gate = gate;   // for the tests
-  constructor(app, core, kit, ui) { Object.assign(this, { app, core, kit, ui, W: 2, cur: null, side: null, bound: null, late: 0, t: 0 }); this.home = core.scene; this.hud = new Hud(null); this.gaze = new Look(core.r.domElement); this.map = new Map_(this.hud, () => this.cur.big(), k => this.cur ? this.cur.pick(k) : false); }
+  static DOORS = DOORS; static PLACES = PLACES; static gate = gate; static tune = tune;   // for the tests
+  constructor(app, core, kit, ui) { Object.assign(this, { app, core, kit, ui, W: 2, cur: null, side: null, bound: null, late: 0, t: 0 }); this.home = core.scene; this.hud = new Hud(null); this.gaze = new Look(core.r.domElement); this.map = new Map_(this.hud, () => this.cur.big(), k => this.cur ? this.cur.pick(k) : false, () => this.cur.tune_()); }
   // open(): go on where you were. open('square', 3): that place at that step. open(3): the same in the street. open(0): all over again
   async begin(id, k) { live.on = this; if (typeof id === 'number') { k = id; id = 'button'; } if (id === 'button' && k === 0) anew(); const L = log(), on = id === undefined; if (on) id = PLACES[L.at] ? L.at : 'button'; const P = this.cur = this.hud.T = this.app.match = new PLACES[id](this); await P.begin(k ?? L.k[id] ?? 0, on); }
   // that is where you are now

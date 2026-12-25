@@ -76,6 +76,13 @@ What you carry lies on your roof. Carrying never slows you down (user). What you
 | `ball`, a tennis ball | scaffolding at the building site, used up | the dog | |
 The square has a bottle cap of its own for the crow; call it `lid`, it is used up there.
 
+## Cogs and what they buy
+User, 2026-12-25: "the openworld should have some kind of progression system to increase speed and stuff of the car". Loose brass cogs lie in every place but `night` (`cogs.js`, `WHERE`), a race won is worth 5, a lost toy that is home again 4. They buy speed, pickup, tires and boost, five steps each (`tune.js`), on a page behind one more pocket (tap, or U). Only in the open world, every other race is as it was.
+- Saved are only the loose ones and the steps (`cogs`, `up`), the rest is counted from `found` and the `won_` flags. A new place with a race: add it to `WON`. A new place: ten or twelve cogs in `WHERE`, only ever added at the end.
+- `dev/s/reach.mjs` says where a car gets to, for a map of dead ends and high spots. Put them there, a few on the way, none where something stands or drives. `PART=take ID=park node dev/play.mjs dev/s/cogs.mjs ...` picks up every one.
+- **A car may be 27% faster than 44** and out of a drift faster still. `UP=5` before any page test drives with every upgrade: use it for chases, jumps and doors.
+- Tires win back what wet, smooth and soft ground takes away. More grip than on a dry road makes the car roll over at these speeds. After any change to what a step gives: `node dev/tune.mjs` (a wide floor, thumb to one side and the other, 1 s).
+
 ## Locked spots
 User: "i like the backtracking stuff, locked up stuff throughout that needs to be opened with items or something from later". Two or three in every place, seen on the way, plainly shut, and plainly showing what they want: a drawn bubble with the item. Plain toy logic: a padlock wants a key, a dark hole a light, a high ledge an umbrella, somebody hungry some bread. No gadgets.
 - **Behind each sits one lost toy.** Its LOST poster (a drawing, no words but LOST) hangs in another place. Once you have let it out it goes home, a heart is drawn on the poster, and it is there at the end. So a prize is always somebody, never points.

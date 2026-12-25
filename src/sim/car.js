@@ -16,7 +16,7 @@ const TURN = .6;   // how much of the turning of a turning floor a car takes on
 const LEVELS = [.55, 1.35, 2.4];                                   // seconds of good sliding for each click of the spring
 export class Car {
   constructor(R, world, kind, dims, id, opt = {}) {
-    this.R = R; this.world = world; this.kind = kind; this.id = id; this.h = { acc: 1, top: 1, turn: 1, slide: 1, wind: 1, mass: 1, soft: 1, ...(HANDLING[kind] || {}) }; this.remote = !!opt.remote; this.surfOf = opt.surfOf || (() => 'wood');
+    this.R = R; this.world = world; this.kind = kind; this.id = id; this.h = { acc: 1, top: 1, turn: 1, slide: 1, wind: 1, mass: 1, soft: 1, grip: 0, off: 1, ...(HANDLING[kind] || {}) }; this.remote = !!opt.remote; this.surfOf = opt.surfOf || (() => 'wood');
     const m = this.m = this.h.mass, half = (dims.nose - dims.tail) / 2, mid = (dims.nose + dims.tail) / 2, top = dims.roof; this.half = half; this.dims = dims;
     this.body = world.createRigidBody(R.RigidBodyDesc.dynamic().setCanSleep(false).setCcdEnabled(true).setLinearDamping(0).setAngularDamping(.4).setAdditionalMassProperties(m, V(0, -.30, 0), V(.55 * m, 1.75 * m, 1.55 * m), { x: 0, y: 0, z: 0, w: 1 }));
     const grp = (2 << 16) | 0xffff, mk = d => { const c = world.createCollider(d.setDensity(0).setFriction(.12).setRestitution(.28).setCollisionGroups(grp).setActiveEvents(R.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(60), this.body); return c; };
@@ -73,11 +73,11 @@ export class Car {
     if (nG) {
       this.surf = this.wheels.reduce((a, w) => w.on ? w.surf : a, this.surf); if (TRODDEN[this.surf] && Math.abs(this.lat) < (this.w_ || 0) / 2 + .5) this.surf = TRODDEN[this.surf]; const S = SURF[this.surf] || SURF.wood; const share = nG / 4, vmax = 44 * this.h.top * (1 + .07 * (this.tow || 0)) * (this.pace || 1) * (boosting ? 1 + .30 * this.boostK : 1) * (1 - .6 * (this.offK || 0)), ff = norm(flat(f, n)), rr = norm(cross(ff, n));
       let a = 0; if (inp.gas > 0) a += inp.gas * (vf < vmax ? 27 * this.h.acc * (1 - Math.pow(Math.max(0, vf) / vmax, 2.2)) : -7 * (vf / vmax - 1) * 4); if (boosting) a += 24 * this.boostK * sat((vmax - vf) / 6 + .1);
-      if (dead) a += clamp(-vf * 25, -62, 62) * inp.brake; else if (inp.brake > 0) a += vf > 1 ? -36 * inp.brake * Math.min(1, S.mu + .1) : vf > -12 ? -15 * inp.brake : 0; if (!inp.gas && !inp.brake) a -= clamp(vf, -1, 1) * 3.2; a -= vf * (.06 + S.drag); if (vf > vmax) a -= (vf - vmax) * 1.4; if (inp.drift && !this.drift) a -= clamp(vf, -1, 1) * 14;
+      if (dead) a += clamp(-vf * 25, -62, 62) * inp.brake; else if (inp.brake > 0) a += vf > 1 ? -36 * inp.brake * Math.min(1, S.mu + .1) : vf > -12 ? -15 * inp.brake : 0; if (!inp.gas && !inp.brake) a -= clamp(vf, -1, 1) * 3.2; a -= vf * (.06 + S.drag * this.h.off); if (vf > vmax) a -= (vf - vmax) * 1.4; if (inp.drift && !this.drift) a -= clamp(vf, -1, 1) * 14;
       this.imp(mul(ff, a * m * share * dt), add(this.body.worldCom(), u, -.10));
       for (let i = 0; i < 4; i++) {
         const w = this.wheels[i]; if (!w.on) continue; const front = i < 2, cs = Math.cos(front ? ang : 0), sn = Math.sin(front ? ang : 0), wr = norm(flat(add(mul(r, cs), f, -sn), w.n)), com = this.body.worldCom(), vp = add(w.gv ? sub(this.v, w.gv) : this.belt ? sub(this.v, this.belt) : this.v, cross(this.w, sub(w.p, com))), vl = dot(vp, wr);
-        let mu = 1.72 * S.mu * (dead ? 1.5 : 1) * (this.slick > 0 ? this.slip || .3 : 1), cs2 = 17; if (!front) { mu *= 1.10; if (this.drift) { mu *= .50; cs2 = 9; } else if (inp.drift) mu *= .55; } else if (this.drift) mu *= .94; if (this.boost > 0 && !this.drift) mu *= 1.15;
+        let mu = 1.72 * (S.mu < 1 ? lerp(S.mu, 1, this.h.grip) : S.mu) * (dead ? 1.5 : 1) * (this.slick > 0 ? this.slip || .3 : 1), cs2 = 17; if (!front) { mu *= 1.10; if (this.drift) { mu *= .50; cs2 = 9; } else if (inp.drift) mu *= .55; } else if (this.drift) mu *= .94; if (this.boost > 0 && !this.drift) mu *= 1.15;
         const load = lerp(m * G / 4, w.N, .35), F = clamp(-vl * cs2 * m / 4 * 4, -mu * load, mu * load); w.slip = Math.abs(vl); this.imp(mul(wr, F * dt), add(w.p, u, .42 + .0 * w.x));
       }
       // help from the hand that holds the toy
