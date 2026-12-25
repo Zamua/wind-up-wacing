@@ -59,7 +59,6 @@ s.tube([(c[0],c[1]-17.6,top+3.4),(c[0],c[1]+17.6,top+3.4)],.9,'railt',res=8)
 for k in range(0,len(li),4):
     i=li[k]; q=P[i]-U[i]*.9
     for e in(1,-1): ball(s,tuple(q+R[i]*e*(Wd[i]/2+.9)),.62,('bulbw','bulbr')[k//4%2],n=8,k=6,lm='none')
-s.glow((c[0],c[1],top),'#ff8a5a',4,1.0)
 # ---- the station: a roof over the start, a platform on either side, the name in lamps
 for yy in(-98-12.6,-98+12.6): s.box((-22,yy,2.6),(104,8.6,5.2),'duckb','wood',.2); s.box((-22,yy+(4.4 if yy<-98 else -4.4),5.3),(104,.6,.5),'goldp',None,.1)
 for x in(-70,-38,-6,26):
@@ -76,7 +75,6 @@ nb=0
 for i in range(0,N,13):
     if St[i]=='loop': continue
     for e in((1,) if i in OUT else (1,-1)): ball(s,tuple(P[i]+R[i]*e*(Wd[i]/2+.72)+U[i]*2.5),.52,'bulbw' if e>0 else 'bulbb',n=12,k=7,lm='none')
-    if i%26==0: s.glow(tuple(P[i]+U[i]*2.6+R[i]*(Wd[i]/2)),'#ffcf8a',1.1,.6)
     if i%52==0: light('POINT',tuple(P[i]+U[i]*13+R[i]*3),5600,WARM,1.6)
 # arches of lamps over the way at the top of the chain and over the hops
 def arch(i,h=17,m='railt'):
