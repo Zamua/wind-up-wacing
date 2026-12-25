@@ -24,13 +24,15 @@ Road at z 0 along y 0 (100 wide each way), pavement at z 6. South of it the park
 - **The lift** (`cradle.js`) never comes down on anybody: it stops, rings and nudges you out.
 - **The clown** in the toy store window winds you once you have won, and until you have met anybody the spring doesn't run down below the second lamp.
 
+- **The race** (`dodge.js`, course in `bake/square.py`): two laps of 2616, a good minute each. Under the three tables, where whoever sits there stretches a leg across the way now and then (6 to 7 s apart, one sees it coming, one side stays free), over a bench, up a cardboard ramp onto the rim of the fountain, off it with a jump across the course itself, a hop, between the ropes in front of the cinema with a puddle on the short side. The computer drivers mind the shoes (`mind`). The lady keeps to the pavement meanwhile. New course: `node dev/catch.mjs square`, `node dev/ways.mjs square`.
+
 ## Locked spots
 Cellar window (candle, octopus), cage (key, dachshund), canopy (umbrella, ape): `lost_()` in `place.js`, their scenes `cellar`, `cage` and `sign` in `acts.js`. The ape waits beside the ramp and jumps onto your umbrella once you go over the edge (`along`): 3.4 more sink until you are down.
 
 The pigeon's perch: (1840, 420) in front of the cinema, `ROOST` and `LOOP` in `day.js`.
 
 ## Code
-`day.js` (places, tracks, lap), `place.js` (who is there, which scene comes next, `after_<name>`), `acts.js` (scenes), `crow.js`, `folk.js` (people: `Person`, with legs that step where they stand, two levels of detail), `traffic.js`, `cradle.js`, `glide.js`, `sweep.js`, `water.js` (the fountain), `bits.js` (small shapes), `lost.js`, `sound.js` (`qsfx`, and `qloop` for whatever lasts).
+`day.js` (places, tracks, lap), `dodge.js` (what is in the way in the race), `place.js` (who is there, which scene comes next, `after_<name>`), `acts.js` (scenes), `crow.js` (moves like the town pigeon, `../pigeon.js`, shape: `bake/crow.py`), `folk.js` (people: `Person`, `grip` closes a hand round a bottle, with legs that step where they stand, two levels of detail), `traffic.js`, `cradle.js`, `glide.js`, `sweep.js`, `water.js` (the fountain), `bits.js` (small shapes), `lost.js`, `sound.js` (`qsfx`, and `qloop` for whatever lasts).
 
 ## Tests (`node dev/play.mjs dev/s/<name>.mjs 951x585 /tmp/x_`)
 - `shops`: plays it all by itself, `AT=` and `TO_=` for a part, `FILM=glide,race,chase,lift` for pictures. It also says whether a shader was made on the way.
