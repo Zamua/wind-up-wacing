@@ -16,15 +16,21 @@ const face = () => {
   for (const [a, b, c] of T_) { const I = []; for (let i = 0; i <= N; i++) for (let j = 0; j <= N - i; j++) { const s = i / N, t = j / N; I[i * 10 + j] = at(a[0] + (b[0] - a[0]) * s + (c[0] - a[0]) * t, a[1] + (b[1] - a[1]) * s + (c[1] - a[1]) * t); } for (let i = 0; i < N; i++) for (let j = 0; j < N - i; j++) { x.push(I[i * 10 + j], I[i * 10 + 10 + j], I[i * 10 + j + 1]); if (j < N - i - 1) x.push(I[i * 10 + 10 + j], I[i * 10 + 11 + j], I[i * 10 + j + 1]); } }
   return shape(p, x);
 };
-export class Lid extends Thing { constructor(S) { super(S.core, S.sess.rv, lid(), PUMP.x, PUMP.z + 1.2 * PUMP.R, -PUMP.y, 0, { lift: 2 }); } }
 const REST = P(-31.5, 389, 26), IN = P(PUMP.x, PUMP.y, PUMP.z + 1.6), RIM = PUMP.z + 1.2 * PUMP.R;
+export class Lid extends Thing {
+  constructor(S) { super(S.core, S.sess.rv, lid(), PUMP.x, RIM, -PUMP.y, 0, { lift: 2 }); }
+  // on its way to the boards beside the pumpkin, 1: there it lies
+  off(k) { const m = this.m, q = ease(k); m.position.set(lerp(PUMP.x, REST.x, q), lerp(RIM, REST.y + 1.75, k * k) + Math.sin(k * PI) * 7, lerp(-PUMP.y, REST.z, q)); m.rotation.set(.0, .8 * k, .13 * k, 'YXZ'); this.light(); }
+}
+// the gate of the garden next door, where the bake has left a gap for it
+export const gardenGate = (S, open) => { const g = S.sess.J.meta.garden; return new Door(S, g[0], g[1], g[2], open, { side: 1, w: g[3] - .8, h: 40, n: 4, cols: ['#e9e4d6', '#f1ecdf'], rail: '#dcd6c6', gap: .7 }); };
 // ---- the hose: a thin high arc that comes down right in front of the pot. What falls on an umbrella stays on it
 const G = 26, D_ = .6, DOWN = [481.3, -222.2];
 export class Shut {
   constructor(S) {
     this.S = S; const M = S.sess.J.meta, g = M.garden, core = S.core; this.L = []; this.things = [];
     // the gate, with a garden behind it
-    this.gate = new Door(S, g[0], g[1], g[2], false, { side: 1, w: g[3] - .8, h: 40, n: 4, cols: ['#e9e4d6', '#f1ecdf'], rail: '#dcd6c6', gap: .7 }); S.extra.push(this.gate);
+    this.gate = gardenGate(S, false); S.extra.push(this.gate);
     S.lock({ id: 'garden', at: P(g[0], g[1] - 5, g[2]), from: P(g[0], g[1] + 2, g[2]), item: 'key', toy: 'mouse', near: 24, up: 20, home: [[573, 387], [569, 362], [562, 330], [556, 262], [470, 214], [380, 176], [300, 168]].map(q => [q[0], -q[1]]), open: padlock(this.gate, { cam: [50, 9, -15], at: [6, 13, 1], to: [46, 8.4, -14], fov: 48, near: 24 }), was: () => this.gate.done() });
     // the pot
     this.from = V(M.hose[0], M.hose[2], -M.hose[1]); this.down = W(...DOWN, S.turf.y(DOWN[0], -DOWN[1])); this.brolly = new Brolly(S); this.n = 0; const a = M.pot[3] * PI / 180, pot = d => { const x = M.pot[0] + d * Math.cos(a), y = M.pot[1] + d * Math.sin(a); return P(x, y, S.ground(x, -y, M.pot[2] + 1), a); }; this.pot = pot;
@@ -34,7 +40,7 @@ export class Shut {
     this.jack = this.sits(S.lock({ id: 'pumpkin', at: P(PUMP.x, PUMP.y, PUMP.z), item: 'candle', toy: 'penguin', near: 20, up: 17, see: 60, home: [[-10, 356], [20, 356], [30, 330], [30, 280], [40, 220], [120, 168]].map(q => [q[0], -q[1]]), open: OPEN.pumpkin, was: () => { this.lit = 1; this.off(1); } }), IN);
   }
   sits(L, p) { if (!L.free) { const t = this.S.locks.toy(L, p); t.p.set(p.x, p.y, p.z); t.yaw = p.yaw || 0; } return L; }
-  off(k) { const m = this.lid.m, q = ease(k); m.position.set(lerp(PUMP.x, REST.x, q), lerp(RIM, REST.y + 1.75, k * k) + Math.sin(k * PI) * 7, lerp(-PUMP.y, REST.z, q)); m.rotation.set(.0, .8 * k, .13 * k, 'YXZ'); this.lid.light(); }
+  off(k) { this.lid.off(k); }
   // where a drop comes down that leaves the hose now
   drop() {
     const D = this.S.sess.dust, a = this.from, b = this.down, me = this.S.sess.me.v, x = b.x + (Math.random() - .5) * 3.4, z = b.z + (Math.random() - .5) * 3.4, up = 21 + Math.random() * 2.4; let t = 0, y = a.y, v = up; const dome = this.brolly.k > .6 && Math.hypot(x - me.mid.x, z - me.mid.z) < 5.1 ? me.obj.position.y + me.d.roof + 6.6 : -99, low = Math.max(dome, b.y); while (t < 3 && (v > 0 || y > low)) { v = v * Math.exp(-D_ / 60) - G / 60; y += v / 60; t += 1 / 60; }
