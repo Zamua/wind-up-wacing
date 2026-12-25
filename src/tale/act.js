@@ -5,7 +5,7 @@ const TAU = Math.PI * 2;
 export const CAR = { up: [8, .75], low: [6, .8], brow: [5, .8], gx: [3.2, .85], gy: [3.6, .85], glow: [4, 1], core: [5, .8], bob: [3.4, .26], pitch: [2.9, .30], roll: [2.9, .26], sq: [4.2, .30], winkL: [8, .8], winkR: [8, .8], p0: [7, 1], p1: [7, 1], p2: [7, 1], p3: [9, 1], vib: [6, 1], beam: [4, 1] };
 export const FACE = { up: .06, low: .12, brow: 0, gx: 0, gy: 0, glow: 1, core: .48, bob: 0, pitch: 0, roll: 0, sq: 0, winkL: 0, winkR: 0, p0: 0, p1: 0, p2: 0, p3: 0, vib: 0, beam: 1 };
 const HAND = {}; for (const h of 'rl') Object.assign(HAND, { [h + 'x']: [3.0, .72], [h + 'y']: [3.0, .72], [h + 'z']: [3.0, .72], [h + 'a']: [3.2, .78], [h + 'b']: [3.2, .78], [h + 't']: [0, 0], [h + 'h']: [0, 0], [h + 'g']: [5, .9] });
-export const PUP = { up: [1.9, .26], fx: [1.7, .42], sx: [1.7, .38], hy: [2.4, .55], hp: [2.4, .5], hr: [2.4, .42], gx: [6, .9], gy: [6, .9], lid: [8, .95], brow: [5, .8], bl: [5, .7], smile: [4, .95], mo: [6, .9], lidA: [2.8, .40], crank: [0, 0], ox: [4, .9], oz: [4, .9], oy: [0, 0], bt: [4.2, .28], bs: [6, 1], show: [0, 0], fill: [0, 0], ...HAND };
+export const PUP = { up: [1.9, .26], fx: [1.7, .42], sx: [1.7, .38], hy: [2.4, .55], hp: [2.4, .5], hr: [2.4, .42], gx: [6, .9], gy: [6, .9], lid: [8, .95], brow: [5, .8], bl: [5, .7], smile: [4, .95], mo: [6, .9], lidA: [2.8, .40], crank: [0, 0], ox: [4, .9], oz: [4, .9], oy: [0, 0], bt: [4.2, .28], bs: [6, 1], show: [0, 0], fill: [0, 0], cl: [3.4, .95], cq: [0, 0], ...HAND };
 export class Act {
   constructor(spr, base) { this.spr = spr; this.v = { ...base }; this.g = { ...base }; this.d = {}; for (const k in spr) this.d[k] = 0; this.q = []; this.blinkT = 1 + Math.random() * 3; this.t = 0; }
   set(o) { Object.assign(this.g, o); return this; }
