@@ -88,7 +88,7 @@ export class Car {
       const rollW = sub(this.w, mul(n, yaw)); this.body.applyTorqueImpulse(mul(rollW, -1.6 * m * dt), true); this.imp(mul(n, -Math.min(22, sp * sp * .011) * m * dt * share), com0(this));
       if (nG >= 3 && sp < .25 && !inp.gas && !inp.brake) this.body.applyImpulse(mul(flat(vg, n), -m * .2), true);
     } else {   // in the air: come down on your wheels, and let the player nose it about
-      const up = this.air < .5 ? this.n : V(0, 1, 0), ax = cross(u, up); this.body.applyTorqueImpulse(mul(ax, 9 * m * dt), true); this.body.applyTorqueImpulse(mul(this.w, -1.9 * m * dt), true); this.body.applyTorqueImpulse(add(mul(V(0, 1, 0), -inp.steer * 2.6 * m * dt), r, (inp.gas - inp.brake * 1.6) * -.0 * m * dt), true);
+      const up = this.air < .5 ? this.n : this.stick || V(0, 1, 0), ax = cross(u, up); this.body.applyTorqueImpulse(mul(ax, 9 * m * dt), true); this.body.applyTorqueImpulse(mul(this.w, -1.9 * m * dt), true); this.body.applyTorqueImpulse(add(mul(V(0, 1, 0), -inp.steer * 2.6 * m * dt), r, (inp.gas - inp.brake * 1.6) * -.0 * m * dt), true);
     }
     if (this.world_ && this.world_.climbs && !this.remote) this.climb(dt, inp);
     this.flip = (u.y < .25 && sp < 5 && nG < 3) || (nG < 2 && sp < 1.2 && this.air > .6) ? this.flip + dt : 0;

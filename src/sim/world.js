@@ -1,6 +1,6 @@
 // The physical room: what you drive on, what you bump into, and the loose things that fly.
 import { V, add, sub, mul, dot, len, norm, basis, rot, qmul, qconj, clamp, lerp, sat } from './math.js';
-import { Track } from './track.js'; import { Car, G, SURF } from './car.js'; import { machines } from './machines.js'; import './far.js'; import './night.js'; import './street.js'; import './holiday.js';
+import { Track } from './track.js'; import { Car, G, SURF } from './car.js'; import { machines } from './machines.js'; import './far.js'; import './night.js'; import './street.js'; import './holiday.js'; import './town.js';
 export const DT = 1 / 120, LINE = .3;   // LINE: the middle of the car may stand this far outside the middle of the tape for nothing
 export const NUDGE = { side: 2.2, yaw: .22, rest: 1.2 };   // how much sideways speed and turning a bump may give a car at once, and the seconds until it may again, once they are apart
 export const PROPS = { // half sizes in units, mass, how it is drawn
@@ -17,7 +17,13 @@ export class World {
       const base = meta.base || 0; this.fixed(R.ColliderDesc.cuboid(wx, 5, wz).setTranslation(cx + ox, base - 5.05 - (base ? 0 : 1.95), cz + oz), meta.baseSurf || 'wood');   // base: the lowest floor of a room on two levels
     } this.base = J.meta.base || 0; this.bases = J.parts ? J.parts.map(p => p.meta.base || 0) : null; this.drops = J.parts ? J.parts.map(p => p.drop || 0) : null;   // drops: how far below the course nobody needs to fall any further
     if (!opt.bare) for (const p of J.props) this.prop(p); if (!opt.slow) w.step();   // without a first step no ray hits anything
+    if (J.meta.stick) this.hugs = Float32Array.from({ length: this.track.n }, (_, i) => { const y = this.track.U[i].y, k = sat((.985 - y) / .185); return this.track.St[i] === 'loop' ? 0 : k * k * (3 - 2 * k); });   // walls that hold a car like a magnet
     this.surfOf = c => this.surf.get(c.handle) || 'prop'; this.mach = opt.bare ? null : machines(this);   // balls, sweepers, water and claws
+  }
+  // where the road leans, down is towards the road. c.stick: which way is up there
+  hug(c, dt) {
+    const T = this.track, i = c.idx, k = i >= 0 && c.p ? this.hugs[i] : 0; c.stick = null; if (!k) return; const d = sub(c.p, T.P[i]), u = T.U[i], h = dot(d, u); if (h > 9 || h < -3 || Math.abs(dot(d, T.R[i])) > T.W[i] / 2 + 9) return;
+    c.stick = u; const g = G * 1.15; c.push(V(-u.x * g * k * dt, (G - u.y * g) * k * dt, -u.z * g * k * dt));
   }
   corners(c) { return [new Float32Array(this.buf.slice(c.p, c.p + c.v * 12)), new Uint32Array(this.buf.slice(c.x, c.x + c.i * 4))]; }
   mesh(v, x, s) { const F = this.R.TriMeshFlags; return this.fixed(this.R.ColliderDesc.trimesh(v, x, F ? F.FIX_INTERNAL_EDGES | F.DELETE_DEGENERATE_TRIANGLES | F.DELETE_DUPLICATE_TRIANGLES : undefined), s); }
@@ -73,7 +79,7 @@ export class World {
     if (dt > 0 && this.mach && this.mach.mindful && this.mach.mindful(c, f, dt)) return false;   // a road with nothing under it
     if (dt > 0 && c.idx >= 0) this.hold(c, f, dt);
     const st = T.St[c.idx], air = st === 'air', under = f.h < -1.7 && (st === 'card' || st === 'plastic' || st === 'soft' || st === 'bone' || st === 'belt' || st === 'plate') && Math.abs(f.lat) < f.w / 2, low = f.h < -4.5 || under, fell = c.fell = low && c.ground > 0 ? c.fell === 2 || air ? 2 : 1 : c.fell && !(f.h > -1 && c.ground >= 3) ? c.fell : 0, wide = Math.abs(f.lat) > f.w / 2 + (st === 'ice' ? 30 : 11), bad = c.ground >= 2 && (fell || wide) || f.d > 32; c.lost = bad ? c.lost + dt : Math.max(0, c.lost - dt * 2);   // fell: under the course, until it is back up on it. Whoever dropped short of a jump cannot get there from below, so nobody has to push against the underside for long
-    if (!bad && c.ground >= 3 && !air && Math.abs(f.lat) < f.w / 2 + (['tape', 'ttape'].includes(st) ? LINE : -.5) && c.u.y > .3) c.safe = c.prog; c.wrong = c.speed > 6 && dot(c.f, T.T[c.idx]) < -.3 ? (c.wrong || 0) + dt : 0;
+    if (!bad && c.ground >= 3 && !air && Math.abs(f.lat) < f.w / 2 + (['tape', 'ttape'].includes(st) ? LINE : -.5) && (c.u.y > .3 || c.stick && dot(c.u, c.stick) > .5)) c.safe = c.prog; c.wrong = c.speed > 6 && dot(c.f, T.T[c.idx]) < -.3 ? (c.wrong || 0) + dt : 0;
     const look = this.hunt && Math.hypot(c.p.x - this.hunt.x, c.p.z - this.hunt.z) < 55; if (look && (bad || c.cut)) c.helped = true;   // a free run: time to look around, but no record
     if (c.wantBack) { const q = c.wantBack; c.wantBack = null; return this.rescue(c, q); } if (c.hurt > 0) { if (!this.gifts) c.hurt -= dt; c.cut = null; c.out = c.offK = 0; c.lost = Math.min(c.lost, .6); } else if (dt > 0) { const deep = this.drops && this.drops[T.G[c.idx]]; if (deep && f.h < -deep) return this.rescue(c, 'fell'); const why = this.lines(c, f, dt, st, low); if (why && !look) return this.rescue(c, why); }
     if (c.lost > (look ? 14 : fell ? fell > 1 ? .4 : .9 : 2.2) || c.flip > 1.1 || c.p.y < (this.bases ? this.bases[T.G[c.idx]] : this.base) - 4 || this.unstick(c, dt)) return this.rescue(c); return false;
@@ -139,7 +145,7 @@ export class World {
     for (const [a, b, d, m] of deep) { const u = a.n, f = sub(m, mul(u, dot(m, u))), l = len(f); if (l < .5) continue; const h = mul(f, 1 / l), e = this.here(a), r = this.roam ? a.r : e.T.R[e.i], t = this.roam ? a.f : e.T.T[e.i], hr = dot(h, r), hf = dot(h, t), p = a.body.linvel(), q = b.body.linvel(), df = dot(sub(p, q), t) * hf, va = Math.max(0, dot(p, r) * hr) + (hf > 0 ? Math.max(0, df) : 0), vb = Math.max(0, -dot(q, r) * hr) + (hf < 0 ? Math.max(0, df) : 0), go = Math.min(.12, (d - .02) * .5), A = (va + .5) / (va + vb + 1); a.body.setTranslation(add(a.body.translation(), h, -go * A), true); b.body.setTranslation(add(b.body.translation(), h, go * (1 - A)), true); const c = dot(sub(p, q), h); if (c > 0) { const o = va > vb ? a : b; if (!o.remote) o.body.setLinvel(add(o.body.linvel(), h, (o === a ? -1 : 1) * Math.min(c, 6) * .3), true); } }
   }
   step() {
-    const dt = DT; this.t += dt; for (const p of this.pieces) p.tick && p.tick(this, dt); if (this.mach) { for (const c of this.cars) if (c.p) c.read(); this.mach.tick(dt, this.now ?? this.t); } if (this.gifts) this.gifts.tick(dt, this.clock ?? this.t); if (this.roam) this.roam.tick(dt); for (const c of this.cars) if (c.ride && !c.remote) (c.ride.by || this.gifts).drive(c, dt); else if (!c.remote) { c.step(dt); this.ways(c); c.locate_ = this.on(c, () => this.locate(c, dt)); if (c.ghost > 0) { c.ghost -= dt; } } else c.follow && c.follow(dt);
+    const dt = DT; this.t += dt; for (const p of this.pieces) p.tick && p.tick(this, dt); if (this.mach) { for (const c of this.cars) if (c.p) c.read(); this.mach.tick(dt, this.now ?? this.t); } if (this.gifts) this.gifts.tick(dt, this.clock ?? this.t); if (this.roam) this.roam.tick(dt); for (const c of this.cars) if (c.ride && !c.remote) (c.ride.by || this.gifts).drive(c, dt); else if (!c.remote) { if (this.hugs) this.hug(c, dt); c.step(dt); this.ways(c); c.locate_ = this.on(c, () => this.locate(c, dt)); if (c.ghost > 0) { c.ghost -= dt; } } else c.follow && c.follow(dt);
     if ((this.k_ = (this.k_ | 0) + 1) % 12 === 0) for (const c of this.cars) { if (c.remote || !c.p) continue; let tow = 0; for (const o of this.cars) if (o !== c && o.p) { const d = sub(o.p, c.p), x = dot(d, c.f); if (x > 3 && x < 15 && Math.abs(dot(d, c.r)) < 1.5 && Math.abs(d.y) < 3 && c.speed > 24) tow = 1; } c.tow = clamp((c.tow || 0) + (tow ? .12 : -.2), 0, 1); }
     const near = this.pairs(dt); this.w.step(this.q); if (near.length) this.soften(near, dt); this.q.drainContactForceEvents(e => { const f = e.totalForceMagnitude(); if (f < 90) return; const a = this.surf.get(e.collider1()), b = this.surf.get(e.collider2()); this.hits.push([f * dt, a, b, e]); if (this.hits.length > 24) this.hits.shift(); });
   }
