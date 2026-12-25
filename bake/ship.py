@@ -48,9 +48,9 @@ for q in(1,-1): [curtain(s,x,q*(WY-6),5,8,64,'velv','x',seed=int(x)) for w in sw
 A0,A1=258.,345.; RI,RO=40.,60.2
 def slab():
     Z1,Z0=UP-.06,UP-3.6; V_=[]; F=[]; th=np.arange(0,360.1,3.); K=len(th); inh=lambda a:A0<=a%360<A1
-    def rect(a): c,q=math.cos(math.radians(a)),math.sin(math.radians(a)); t=min((WX1+4-CX)/c if c>1e-6 else (WX0-1-CX)/c if c<-1e-6 else 1e9,(80/abs(q)) if abs(q)>1e-6 else 1e9); return (CX+c*t,CY+q*t)
+    def rect(a): c,q=math.cos(math.radians(a)),math.sin(math.radians(a)); t=min((WX1+4-CX)/c if c>1e-6 else (WX0-3-CX)/c if c<-1e-6 else 1e9,(80/abs(q)) if abs(q)>1e-6 else 1e9); return (CX+c*t,CY+q*t)
     # the corners of the rectangle must be corners of the mesh too
-    cor=[math.degrees(math.atan2(y,x))%360 for x,y in((WX1+4-CX,80),(WX0-1-CX,80),(WX0-1-CX,-80),(WX1+4-CX,-80))]; th=np.array(sorted(set([round(a,3) for a in np.arange(0,360,3.)]+[round(a,3) for a in cor]+[A0,A1]))); th=np.append(th,th[0]+360); K=len(th)
+    cor=[math.degrees(math.atan2(y,x))%360 for x,y in((WX1+4-CX,80),(WX0-3-CX,80),(WX0-3-CX,-80),(WX1+4-CX,-80))]; th=np.array(sorted(set([round(a,3) for a in np.arange(0,360,3.)]+[round(a,3) for a in cor]+[A0,A1]))); th=np.append(th,th[0]+360); K=len(th)
     rings=[lambda a:on(a,.001),lambda a:on(a,20),lambda a:on(a,RI),lambda a:on(a,RO),lambda a:tuple(np.array(on(a,RO))*.55+np.array(rect(a))*.45),rect]; R_=len(rings)
     for z in(Z1,Z0):
         for a in th: V_+=[(*r_(a),z) for r_ in rings]
@@ -84,7 +84,7 @@ s.tube([(CX,CY,72),(CX,CY,58)],.8,'brassm',False,None,8)
 for k,(r,z,n) in enumerate(((19,56,20),(14,47,16),(9,39,12),(4.4,32.5,7))):
     s.lathe((CX,CY,z),[(r-.7,0),(r+.7,0),(r+.9,.8),(r+.7,1.6),(r-.7,1.6),(r-.7,0)],'brassm',None,40); [s.tube([(CX,CY,z+(7.6 if k else 5)),(CX+math.cos(a)*r,CY+math.sin(a)*r,z+1)],.25,'brassm',False,None,5) for a in np.linspace(0,6.283,5)[:-1]]
     for q in range(n): a=q*2*math.pi/n; c=(CX+math.cos(a)*r,CY+math.sin(a)*r); s.lathe((*c,z+1.6),[(.55,0),(.8,.4),(.55,1.0),(.95,2.2),(.6,3.6),(0,4.6)],'chand',None,8,'none'); s.lathe((*c,z-3.4),[(0,0),(.55,1.3),(.28,3.4)],'crysp',None,5)
-light('POINT',(CX,CY,50),60000,(1,.80,.50),14); light('POINT',(CX,CY,30),26000,(1,.80,.50),8); s.glow((CX,CY,46),'#ffcf88',30,.45)
+light('POINT',(CX,CY,50),60000,(1,.80,.50),14); light('POINT',(CX,CY,30),26000,(1,.80,.50),8); s.glow((CX,CY,46),'#ffcf88',1.4,.6)
 # tables, the band's stage, the last evening's programme
 def table(x,y,k):
     s.lathe((x,y,0),[(0,0),(10.4,0),(10.0,12),(10.8,25),(11.4,26),(0,26)],'cloths','prop',26); s.lathe((x,y,26),[(0,0),(.8,0),(.4,.5),(.4,5),(1.7,7),(2.2,10),(1.9,10),(0,7.4)],'pearl',None,14); s.lathe((x+3,y-4,26),[(0,.2),(3.2,.2),(3.6,.7),(0,.5)],'white',None,18); s.lathe((x-4,y+3,26),[(0,0),(1.5,0),(1.5,6),(.6,8),(.5,10),(0,10)],'xgreen',None,12)
