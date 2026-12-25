@@ -15,6 +15,21 @@ export class Bridge {
   tick(dt) { if (!dt || !this.down || this.a === this.lie && !this.v) return; this.v -= Math.cos(this.a) * 2.6 * dt; this.a += this.v * dt; if (this.a <= this.lie) { this.a = this.lie; if (this.v < -.35) { sfx('thud', { ...this.S.near(this.A), v: Math.min(1, -this.v * .8) }); const B = V(this.A.x, this.A.y + 1, this.A.z - this.L * .95); this.S.puff(B, 14, 1.4); this.v *= -.24; } else this.v = 0; } this.set(); }
   dispose() { this.t.dispose(); try { this.S.sess.w.w.removeRigidBody(this.b); } catch { } }
 }
+// Two of the ramps in the sandbox are hollow, and whoever comes from the side ends up in the dark below. So their sides are boarded up. [foot x, y, top x, y, half as wide]
+const HOLLOW = [[1116, -933, 1116, -885.5, 9.2], [1206, -1005, 1251.5, -1005, 8.2]], TOP = 17.6;
+export class Skirts {
+  constructor(S) {
+    this.t = HOLLOW.map(([x0, y0, x1, y1, w], k) => {
+      const L = Math.hypot(x1 - x0, y1 - y0), yaw = Math.atan2(y1 - y0, x1 - x0), c = Math.cos(yaw), s = Math.sin(yaw), z0 = S.ground(x0, -y0, 30), P = [], n = 7, b = L / n;
+      for (const e of [1, -1]) for (let i = 0; i < n; i++) {
+        const u = b * (i + .5), x = x0 + c * u - s * e * (w + 1.6), y = y0 + s * u + c * e * (w + 1.6), low = S.ground(x, -y, 12.6) ?? z0, top = lerp(z0, TOP, (u - b * .35) / L) - .5; if (top - low < .9) continue; const h = top - low + 2, m = top - h / 2, X = x0 + c * u - s * e * w, Y = y0 + s * u + c * e * w;
+        P.push(bx(b - .35, h + ((i * 7 + k) % 3) * .12, .9, u, m, -e * w, (i + k) % 3 ? '#a87a4a' : WOOD, .75)); S.sess.w.fixed(R.ColliderDesc.cuboid(b / 2, h / 2, .5).setTranslation(X, m, -Y).setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }), 'wood');
+      }
+      return new Thing(S.core, S.sess.rv, P, x0, 0, -y0, yaw, { lift: z0 + 5 });
+    });
+  }
+  tick() { } dispose() { this.t.forEach(t => t.dispose()); }
+}
 // a red and white pole across the gate
 export class Barrier {
   constructor(S, open) {
