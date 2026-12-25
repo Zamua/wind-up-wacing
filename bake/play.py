@@ -65,7 +65,9 @@ for k in range(1,10):   # rings where the pieces meet
 s.cyl((hx,hy,DZ/2),2,DZ,'steel','Z','prop',18,.1); d=(Vector(pts[-1])-Vector(pts[-2])).normalized(); c=Vector(pts[-1]); a=d.cross(Vector((0,0,1))).normalized(); b=a.cross(d); s.tube([tuple(c+a*12*math.cos(t)+b*12*math.sin(t)) for t in np.linspace(0,2*np.pi,30,endpoint=False)],1.3,'chuteY',True,None,8)
 # ---- the sandpit
 sx0,sx1,sy0,sy1=27,134,-2,86; X,Y=np.meshgrid(np.linspace(sx0+1,sx1-1,90),np.linspace(sy0+1,sy1-1,76),indexing='ij')
-SP=s.P[[i for i in range(len(s.P)) if s.St[i]=='sand' and s.P[i][2]>-.5 or i in own]][:,:2]; dd=np.min(np.hypot(X[...,None]-SP[None,None,:,0],Y[...,None]-SP[None,None,:,1]),-1); hill=np.clip((dd-8.5)/9,0,1); Z=1.55+hill*(1.6+fbm(X*.07,Y*.07,4,3)*5.5+1.2)-.10*np.exp(-((dd-3.2)/.8)**2); ed=np.minimum(np.minimum(X-sx0,sx1-X),np.minimum(Y-sy0,sy1-Y)); Z=1.4+(Z-1.4)*np.clip(ed/6,0,1); s.sheet(X,Y,Z,'sand','rug')
+SP=s.P[[i for i in range(len(s.P)) if s.St[i]=='sand' and s.P[i][2]>-.5 or i in own]][:,:2]; dd=np.min(np.hypot(X[...,None]-SP[None,None,:,0],Y[...,None]-SP[None,None,:,1]),-1); hill=np.clip((dd-8.5)/9,0,1); Z=1.55+hill*(1.6+fbm(X*.07,Y*.07,4,3)*5.5+1.2)-.10*np.exp(-((dd-3.2)/.8)**2); ed=np.minimum(np.minimum(X-sx0,sx1-X),np.minimum(Y-sy0,sy1-Y)); Z=1.4+(Z-1.4)*np.clip(ed/6,0,1); Zs=Z.copy()   # its outermost row dips into the grass: no slit where they meet
+for e in(0,-1): Zs[e]=np.minimum(Zs[e],1.3); Zs[:,e]=np.minimum(Zs[:,e],1.3)
+s.sheet(X,Y,Zs,'sand','rug')
 zf=lambda x,y: float(Z[int(np.clip((x-sx0-1)/(sx1-sx0-2)*89,0,89)),int(np.clip((y-sy0-1)/(sy1-sy0-2)*75,0,75))])
 for (c,d_) in((((sx0+sx1)/2,sy1,2),(sx1-sx0+4,4,5)),((sx1,17,2),(4,36,5)),((sx1,72,2),(4,30,5)),((sx0,42,2),(4,90,5)),((29.7,sy0,2),(7.4,4,5)),((93.9,sy0,2),(82.2,4,5))): s.box(c,d_,'timber','prop',.5)
 # the castle: a gate to drive through, four towers, a wall with teeth, a moat of footprints
