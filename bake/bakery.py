@@ -44,14 +44,14 @@ def sack(x,y,z,rz,k,w=15,d=9,h=21,full=1.,m='page'):      # stands, prints in fr
 def lying(x,y,z,rz,l=20,w=13,h=7): Q=seat(s,x,y,z,rz); n=18; loft([[Q(l*t,math.cos(p)*w/2*a,h*.5+math.sin(p)*h/2*b) for p in np.linspace(0,2*math.pi,n,endpoint=False)] for t,a,b in((-.5,.9,.12),(-.47,.92,.4),(-.38,1,.9),(0,1.03,1.02),(.38,1,.9),(.47,.92,.4),(.5,.9,.12))],'sackm'); s.box(Q(0,0,h/2),(l,w,h),None,'prop',0,(0,0,rz),lm='phys')
 for k,(x,y) in enumerate(((-146,17.5),(-129,17.0),(-112,17.4),(-60,17.2),(-43,17.6))): sack(x,y-.0+7,10.2,-HP,k%3,14,9,18)
 # flour on the wood, the sheet of dough that the pin rolls out, rings where the dough rises (what breathes is drawn by src/gfx/townmovers.js)
-def blot(x,y,z,a,b,m,seed,lm='near',jag=.14,h=.03):
+def blot(x,y,z,a,b,m,seed,lm='near',jag=.14,h=.012):
     q=random.Random(seed); ph=[q.uniform(0,6.3) for _ in range(4)]; n=56; P=[(x+a*math.cos(t)*(1+jag*(.5*math.sin(2*t+ph[0])+.35*math.sin(3*t+ph[1])+.3*math.sin(5*t+ph[2])+.16*math.sin(11*t+ph[3]))),y+b*math.sin(t)*(1+jag*(.5*math.sin(2*t+ph[0])+.35*math.sin(3*t+ph[1])+.3*math.sin(5*t+ph[2])+.16*math.sin(11*t+ph[3]))),z+h) for t in np.linspace(0,2*math.pi,n,endpoint=False)]
     o=mesh('bl',P,[tuple(range(n))],None,False); 
     if o.data.polygons[0].normal.z<0: o.data.flip_normals()
     return s.add(o,m,None,lm)
 DOMES=[(-118,40,10.5,2.5),(-95,31,10.5,2.5),(-71,41,10.5,2.5)]
-blot(PX,OY,TZ,26,14.5,'dough',3,h=.05,jag=.10); 
-for k,(x,y,a,h) in enumerate(DOMES): blot(x,y,TZ,a+3.4,a+3.2,'flour',k+5,h=.03,jag=.12)
+blot(PX,OY,TZ,26,14.5,'dough',3,jag=.10); 
+for k,(x,y,a,h) in enumerate(DOMES): blot(x,y,TZ,a+1.1,a+1.1,'flour',k+5,jag=.05)      # they never overlap and lie under the tape: two in one plane bake black
 for k,(x,y,a,b) in enumerate(((-50,62,14,7),(-100,64,20,8),(-140,64,7,9),(-40,82,9,3))): blot(x,y,TZ,a,b,'flour',k+20)
 # in the middle of the bench: scales, jars, a bowl of eggs, the board with cutters, loaves
 s.lathe((-60,66,TZ),[(0,0),(7,0),(7,1),(5,2),(4,9),(5,12),(0,12)],'enam','prop',28); s.lathe((-60,66,TZ+12.4),[(0,0),(3,.1),(8,1.6),(8.4,2.4),(7.8,2.2),(2.8,.7),(0,.6)],'steelb','prop',32); s.cyl((-60,60.2,TZ+6),4.6,1.4,'enam','Y',None,30,.3)
