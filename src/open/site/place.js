@@ -29,7 +29,7 @@ export class Site extends Place {
   after_miss(snap) { const me = this.sess.me, b = this.bus; if (snap || flat(me.v.mid, P(-664, 484)) > 60) this.put(me, P(-664, 484, 0, 0)); if (b.st === 'stand') b.go('off'); b.open = b.want = 0; this.stop_l.set('red'); this.guard.mode('road'); this.W0 = Math.max(1.6, this.W); this.far_ = -664; this.to(6); this.roam(); this.mood(me, 'firm'); }
   after_hop() { const t = this.trip, ready = this.ready; this.held = null; this.sess.me.c.ride = null; if (!t.constructor.PLACES.night) { this.to(7); this.bus.at(-455, { open: 1, want: 1 }); this.outside_(); this.stop_l.set('green'); this.put(this.sess.me, P(-520, 436, KH, 0)); this.W = 2; return this.roam(); } if (!ready()) { this.fade = this.fadeTo = 1; return this.scene((function* () { yield () => ready(); })(), 'hop'); } this.to(7); t.land('bus'); }
   // the bus back is there again for the next time
-  after_home() { const ready = this.ready; this.held = null; this.sess.me.c.ride = null; if (!ready()) { this.fade = this.fadeTo = 1; return this.scene((function* () { yield () => ready(); })(), 'home'); } this.bus.at(STOP, { open: 1, want: 1 }); this.outside_(); this.trip.land('bus', CORNER); }
+  after_home() { const ready = this.ready; this.held = null; this.sess.me.c.ride = null; if (!ready()) { this.fade = this.fadeTo = 1; return this.scene((function* () { yield () => ready(); })(), 'home'); } this.bus.at(STOP, { open: 1, want: 1 }); this.outside_(); const t = this.trip; t.land('bus', CORNER); t.cur.settle_(); t.cur.roam(); }
   // the next place gets ready while one is still on the way there
   ride(to = 'night') { const t = this.trip; return this.ready = t.constructor.PLACES[to] ? t.travel(to) : () => true; }
   // ---- things that happen
