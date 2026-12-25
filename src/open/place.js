@@ -13,8 +13,13 @@ export class Place extends Tale {
   to(k) { this.k = k; this.mark(); }
   flag(n, v) { const f = log().f; if (v !== undefined && f[n] !== v) { f[n] = v; note(); } return f[n] || 0; }
   have(k) { return log().have.includes(k); }
-  gain(k) { const L = log(); if (this.have(k)) L.have = L.have.filter(q => q !== k); L.have.push(k); note(); this.map.carry(k); }   // it is yours and lies on your roof
-  lose(k) { const L = log(); if (this.have(k)) { L.have = L.have.filter(q => q !== k); note(); } this.map.carry(L.have.at(-1) || null); }
+  gain(k) { const L = log(), had = this.have(k); L.have = [...L.have.filter(q => q !== k), k]; note(); this.map.carry(k); if (!had) this.map.pock.came(k, this.seen_); }   // it is yours and lies on your roof
+  lose(k) { const L = log(), had = this.have(k); if (had) { L.have = L.have.filter(q => q !== k); note(); } if (had) this.map.pock.gone(k, this.seen_); this.map.carry(L.have.at(-1) || null); }
+  get seen_() { return !this.busy && (this.mode === 'roam' || this.mode === 'scene') && this.trip.cur === this; }
+  // something you own goes on the roof. Where the candle has to be there (roof_), it stays
+  pick(k) { if (this.roof_ || this.paused || this.mode !== 'roam' || !this.have(k)) return false; this.gain(k); this.top.pop(); this.sess.me.a.hit({ sq: .5 }); return true; }
+  // somebody near you wants this: if you have it, it hops onto the roof by itself. Once for each visit, so that you may still choose something else
+  wants(k) { const t = this.sess.t, A = this.asked ||= {}, was = A[k]; A[k] = t; if (was > t - 3 || this.map.has === k || !this.pick(k)) return; this.map.pock.show(1800); this.hop(this.sess.me, .5); sfx('tick', { v: .5 }); }
   // ---- into being
   // whatever makes, moves or takes away something that is drawn does so with the place's own scene in front, and with the camera it is seen by
   in_(f, cam) { const c = this.core, was = [c.scene, c.cam, c.near, c.lm, c.cut, c.dark]; c.scene = this.stage_; c.dark = !!this.constructor.D.candle; if (cam) c.cam = cam; try { return f(); } finally { [c.scene, c.cam, c.near, c.lm, c.cut, c.dark] = was; } }
@@ -113,7 +118,7 @@ export class Place extends Tale {
     this.map.world(el.firstElementChild, L, me.v.mid, Math.atan2(-me.v.f.z, me.v.f.x), q => { this.resume(); pick(q); }); el.addEventListener('click', e => { if (e.target.id === 'shut') this.resume(); });
   }
   resume() { document.body.classList.remove('bigMap'); super.resume(); }
-  press(k) { if (k === 'map') return this.big(); super.press(k); }
+  press(k) { if (k === 'map') return this.big(); if (this.mode === 'roam' && !this.paused && !this.busy) { if (k === 'pock') return this.map.pock.isOpen ? this.map.pock.fold() : this.map.pock.show(); if (k >= '1' && k <= '6') return this.map.pock.num(+k); } super.press(k); }
   far(at) { if (this.mode === 'scene' || this.mode === 'race') return 0; const C = this.core.cam, v = V(at.x, at.y + 4, at.z).applyMatrix4(C.matrixWorldInverse), d = -v.z, w = Math.tan(C.fov * Math.PI / 360) * C.aspect; return d < -14 || Math.abs(v.x) > w * Math.max(0, d) + 14 ? 2 : d > 120 ? 1 : 0; }   // 2: out of sight, 1: far away
   // ---- every picture
   // once everybody is where they are, and before it is drawn (D.tick in the rooms)

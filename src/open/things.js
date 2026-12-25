@@ -35,12 +35,13 @@ export class Item {
   get flies() { const F = this.from; return !!this.air || !!(F && F.d && F.t < F.d); }
   dispose() { this.t.dispose(); }
 }
-// What you carry, on your roof. It belongs to you and not to a place, so every place has one of these and shows what the badge beside the map shows. A place that has roof_ sees to it by itself
+// What you carry, on your roof. It belongs to you and not to a place, so every place has one of these and shows what stands up in your pockets (pockets.js). A place that has roof_ sees to it by itself
 export class Top {
-  constructor(S) { this.S = S; this.k = null; this.t = null; }
-  tick() {
+  constructor(S) { this.S = S; this.k = null; this.t = null; this.u = 1; }
+  pop() { this.u = 0; }   // it hops up there
+  tick(dt = 0) {
     const S = this.S, me = S.sess.me, k = !S.roof_ && SHAPE[S.map.has] ? S.map.has : null; if (k !== this.k) { this.k = k; if (this.t) this.t.dispose(); this.t = k && new Thing(S.core, S.sess.rv, SHAPE[k](), 0, -50, 0, 0, { lift: 1.2 }); } if (!this.t) return;
-    const m = this.t.m; m.visible = me.v.obj.visible && !(k === 'umbrella' && S.unrolled()) && !(S.items || []).some(i => i.kind === k && i.on === me && (i.flies || i.t.m.visible)); if (!m.visible) return; const [p, q, s] = top(me, k); m.position.copy(p); m.quaternion.copy(q); m.scale.setScalar(s); this.t.light();
+    const m = this.t.m; m.visible = me.v.obj.visible && !(k === 'umbrella' && S.unrolled()) && !(S.items || []).some(i => i.kind === k && i.on === me && (i.flies || i.t.m.visible)); if (!m.visible) return; const [p, q, s] = top(me, k); this.u = Math.min(1, this.u + dt * 3.4); m.position.copy(p).addScaledVector(me.v.u, Math.sin(this.u * PI) * 3); m.quaternion.copy(q); m.scale.setScalar(s * Math.min(1, .3 + this.u * 1.4)); this.t.light();
   }
   dispose() { if (this.t) this.t.dispose(); this.t = null; }
 }

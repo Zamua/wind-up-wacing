@@ -11,7 +11,7 @@ const SAME = ['steer', 'ground', 'air', 'wind', 'level', 'boost', 'boostK', 'dri
 const made = id => PLACES[id] && !!__ASSETS[`data/${PLACES[id].D.room}.json`];   // a place nobody has built yet: its door is shut, or one would wait in front of it for ever
 export class Trip {
   static DOORS = DOORS; static PLACES = PLACES; static gate = gate;   // for the tests
-  constructor(app, core, kit, ui) { Object.assign(this, { app, core, kit, ui, W: 2, cur: null, side: null, bound: null, late: 0, t: 0 }); this.home = core.scene; this.hud = new Hud(null); this.gaze = new Look(core.r.domElement); this.map = new Map_(this.hud, () => this.cur.big()); }
+  constructor(app, core, kit, ui) { Object.assign(this, { app, core, kit, ui, W: 2, cur: null, side: null, bound: null, late: 0, t: 0 }); this.home = core.scene; this.hud = new Hud(null); this.gaze = new Look(core.r.domElement); this.map = new Map_(this.hud, () => this.cur.big(), k => this.cur ? this.cur.pick(k) : false); }
   // open(): go on where you were. open('square', 3): that place at that step. open(3): the same in the street. open(0): all over again
   async begin(id, k) { if (typeof id === 'number') { k = id; id = 'button'; } if (id === 'button' && k === 0) anew(); const L = log(), on = id === undefined; if (on) id = PLACES[L.at] ? L.at : 'button'; const P = this.cur = this.hud.T = this.app.match = new PLACES[id](this); await P.begin(k ?? L.k[id] ?? 0, on); }
   // that is where you are now

@@ -1,12 +1,11 @@
 // The drawn map, a sheet for each place: blank paper where nobody has been, pencil for what was seen from high up, crayon for where you have been. Drawn by bake/hoodmap.py, rubbed through here with a scribble at a time.
-import { picture } from '../load.js'; import { log, note } from './log.js'; import { pict } from './things.js'; import { ICON } from '../tale/hud.js'; import { sfx } from '../audio.js';
+import { picture } from '../load.js'; import { log, note } from './log.js'; import { Pockets } from './pockets.js'; import { ICON } from '../tale/hud.js'; import { sfx } from '../audio.js';
 // what part of the world a sheet shows: west, north, how wide, how high (AREA in bake/draw_<id>.py). Its pictures are img/hood_<id>_paper.webp and so on
 export const AREA = { button: [-700, 560, 1700, 1120], square: [560, 977, 1840, 1212], park: [870, -150, 1260, 1160], under: [-1060, 300, 1570, 645], site: [-1090, 640, 1390, 1010] }, SAME = { night: 'button' };   // SAME: the same part of the world at another time
 // a place that counts from its own middle: where that lies in the world. Its AREA is written the way it counts itself
 const MID = { site: [-1000, 475], under: [350, -900] }, mid = id => MID[id] || [0, 0];
 const K = .62, CE = 20, NAMES = ['paper', 'pencil', 'crayon'], mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-const CSS = `#fog{left:var(--l);top:calc(var(--t) + 54px);width:132px;height:104px;display:none;transform:rotate(-1.6deg);filter:drop-shadow(0 4px 9px rgba(0,0,0,.42))}#tale.roam~#fog{display:block}#fog{position:fixed;z-index:7;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;transition:opacity .15s}#fog::after{content:'';position:absolute;inset:-8px}.bigMap #fog,.bigMap #pock{opacity:0;pointer-events:none}body:not(.touch) #fog{left:auto;right:calc(var(--r) + 4px);top:calc(var(--t) + 2px);width:204px;height:158px}#fog canvas{width:100%;height:100%;display:block}
-#pock{position:fixed;z-index:7;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;left:calc(var(--l) + 116px);top:calc(var(--t) + 128px);width:46px;height:46px;border-radius:50%;background:#fbeecf;border:3px solid #a8741c;display:none;align-items:center;justify-content:center;box-shadow:0 3px 9px rgba(0,0,0,.4)}#tale.roam~#pock.on{display:flex;animation:taleIn .34s cubic-bezier(.3,1.9,.5,1)}#pock::after{content:'';position:absolute;inset:-7px;border-radius:50%}#pock.pile{box-shadow:4px 3px 0 -2.5px #fbeecf,4px 3px 0 .5px #a8741c,0 3px 9px rgba(0,0,0,.4)}#pock svg{width:33px;height:33px}body:not(.touch) #pock{left:auto;right:calc(var(--r) + 184px);top:calc(var(--t) + 132px);width:56px;height:56px}body:not(.touch) #pock svg{width:40px;height:40px}
+const CSS = `#fog{left:var(--l);top:calc(var(--t) + 54px);width:132px;height:104px;display:none;transform:rotate(-1.6deg);filter:drop-shadow(0 4px 9px rgba(0,0,0,.42))}#tale.roam~#fog{display:block}#fog{position:fixed;z-index:7;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;transition:opacity .15s}#fog::after{content:'';position:absolute;inset:-8px}.bigMap #fog{opacity:0;pointer-events:none}body:not(.touch) #fog{left:auto;right:calc(var(--r) + 4px);top:calc(var(--t) + 2px);width:204px;height:158px}#fog canvas{width:100%;height:100%;display:block}
 #hood{flex-direction:column;gap:10px;cursor:pointer}#hood .hoodS{position:relative;aspect-ratio:1054/694;width:min(100%,calc((100vh - var(--t) - var(--b) - 58px)*1.5187));filter:drop-shadow(0 14px 34px rgba(0,0,0,.6));transform:rotate(-.6deg)}#hood canvas{width:100%;height:100%;display:block}
 #hood .hoodT{position:absolute;pointer-events:none}#hood .hoodT svg{width:100%;height:100%;overflow:visible}#hood .row{display:flex;align-items:center;gap:14px;cursor:default}#hood h2{margin:0 8px 0 0;font-size:22px}#hood .hoodP{position:absolute;width:44px;height:44px;margin:-22px;border-radius:50%;background:#fff6dc;border:3px solid #c22f22;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(0,0,0,.35);animation:hoodMk 1.3s ease-in-out infinite}#hood .hoodP svg{width:31px;height:31px}#hood .hoodC{position:absolute;width:40px;height:40px;margin:-20px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}@keyframes hoodMk{50%{transform:scale(1.12)}}#hood .hoodS.all{filter:none}#hood .hoodS.all canvas{position:absolute;filter:drop-shadow(0 7px 14px rgba(0,0,0,.5))}#hood button.hoodP{width:56px;height:56px;margin:-28px;padding:0;cursor:pointer}#hood button.hoodP svg{width:42px;height:42px}`;
 const art = {}, images = (id, big = '') => art[id + big] ||= Promise.all(NAMES.map(n => { const u = `img/hood_${id === 'button' ? '' : id + '_'}${n}${big}.webp`; return (__ASSETS[u] ? picture(u) : Promise.reject()).catch(() => { delete art[id + big]; return null; }); }));
@@ -29,18 +28,18 @@ class Sheet {
 }
 const arrow = yaw => `<svg viewBox="-12 -12 24 24" style="transform:rotate(${-yaw}rad)"><path d="M9.4 0L-6.4 6.4L-3.4 0L-6.4-6.4z" fill="#c22f22" stroke="#fff6dc" stroke-width="4" stroke-linejoin="round" paint-order="stroke"/></svg>`;
 export class Map_ {
-  constructor(hud, open) {
-    if (!document.getElementById('fogCss')) { const s = document.createElement('style'); s.id = 'fogCss'; s.textContent = CSS; document.head.append(s); } this.all = {}; this.s = null; this.t = 0; this.pic = {}; this.has = null;
-    const e = this.e = document.createElement('div'); e.id = 'fog'; this.c = mk(2, 2); e.append(this.c); hud.el.after(e); let d = null; e.addEventListener('pointerdown', q => { d = [q.pointerId, q.clientX, q.clientY]; }); e.addEventListener('pointerup', q => { if (d && d[0] === q.pointerId && Math.hypot(q.clientX - d[1], q.clientY - d[2]) < 16) open(); d = null; }); this.p = document.createElement('div'); this.p.id = 'pock'; e.after(this.p); this.p.addEventListener('pointerdown', q => { q.stopPropagation(); this.next(); });
+  constructor(hud, open, pick) {
+    if (!document.getElementById('fogCss')) { const s = document.createElement('style'); s.id = 'fogCss'; s.textContent = CSS; document.head.append(s); } this.all = {}; this.s = null; this.t = 0; this.pic = {};
+    const e = this.e = document.createElement('div'); e.id = 'fog'; this.c = mk(2, 2); e.append(this.c); hud.el.after(e); let d = null; e.addEventListener('pointerdown', q => { d = [q.pointerId, q.clientX, q.clientY]; }); e.addEventListener('pointerup', q => { if (d && d[0] === q.pointerId && Math.hypot(q.clientX - d[1], q.clientY - d[2]) < 16) open(); d = null; }); this.pock = new Pockets(e, pick);
   }
   // the sheet of that place comes to the top. A place without one has no map
   go(id) { id = SAME[id] || id; if (this.s && this.s.dirty) this.s.store(); this.s = AREA[id] ? this.all[id] ||= new Sheet(id) : null; this.e.style.visibility = this.s ? '' : 'hidden'; this.t = 0; }
   // seen from high up: the pencil runs over it from here outwards
   high(x, y, r = 330) { const s = this.s; if (!s || !s.img) return; for (let q = 0; q < r; q += 34) { const n = Math.max(1, Math.round(q * 6.28 / 44)); for (let i = 0; i < n; i++) { const a = i / n * 6.28 + q, u = x + Math.cos(a) * q, v = y + Math.sin(a) * q; if (s.mark(u, v, 30, 1)) s.todo.push([u, v, 34, 'pencil']); } } s.store(); }
   known(x, y) { const s = this.s; return s ? s.f[Math.floor((s.Y1 - y) / CE) * s.NX + Math.floor((x - s.X0) / CE)] || 0 : 0; }
-  carry(k) { this.p.classList.toggle('pile', log().have.length > 1); if (this.has === k) return; this.has = k; this.p.classList.toggle('on', !!k); this.p.innerHTML = k ? ICON(pict(k)) : ''; }
-  // a tap on what you carry: the next thing goes on the roof
-  next() { const h = log().have; if (h.length < 2) return; h.unshift(h.pop()); note(); this.carry(h.at(-1)); this.p.animate([{ transform: 'rotate(-24deg) scale(.7)' }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.3,1.9,.5,1)' }); sfx('tick', { v: .5 }); }
+  // what lies on the roof (pockets.js)
+  get has() { return this.pock.has; }
+  carry(k) { this.pock.carry(k); }
   // p: where you are, yaw: where to. marks: [icon, x, z, only] what is worth finding. only: not on the edge when it is further off
   tick(dt, p, yaw, marks) {
     const s = this.s; if (!s || !s.img) return; const { X0, Y1, W, H } = s, x = p.x, y = -p.z; s.rub(); if (!s.last || Math.hypot(s.last[0] - x, s.last[1] - y) > 13) { s.last = [x, y]; if (s.mark(x, y, 58, 2)) { s.stamp(x, y, 64, 'crayon'); s.dirty = true; } }
@@ -71,5 +70,5 @@ export class Map_ {
     const c = document.createElement('div'); c.className = 'hoodC'; c.style.left = X(p.x); c.style.top = Y(-p.z); c.innerHTML = arrow(yaw); el.append(c);
   }
   icon(k) { let i = this.pic[k]; if (!i) { i = this.pic[k] = new Image(); i.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(ICON(k).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" ')); } return i.complete ? i : null; }
-  dispose() { if (this.s && this.s.dirty) this.s.store(); this.e.remove(); this.p.remove(); }
+  dispose() { if (this.s && this.s.dirty) this.s.store(); this.e.remove(); this.pock.dispose(); }
 }

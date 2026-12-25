@@ -21,7 +21,7 @@ export class Birds {
   // what the horn would do here
   think(can) {
     const S = this.S, p = S.sess.me.v.mid; for (const B of this.L) {
-      const d = flat(p, B.b.p), lv = Math.abs(p.y - B.b.p.y) < 14, near = d < 25 && lv, over = () => this.over(B); if (!friends()) { const has = S.have('bread'); S.hud.bubble('p' + B.id, d < 48 && lv && !(has && near) ? 'bread' : null, over); if (d < 48 && lv) B.met = 1; if (has && near) can.push(['perch', 'bread', over, 2, () => S.scene(this.meet(B), 'perch')]); continue; }
+      const d = flat(p, B.b.p), lv = Math.abs(p.y - B.b.p.y) < 14, near = d < 25 && lv, over = () => this.over(B); if (!friends()) { const has = S.have('bread'); S.hud.bubble('p' + B.id, d < 48 && lv && !(has && near) ? 'bread' : null, over); if (d < 48 && lv) { B.met = 1; if (has) S.wants('bread'); } if (has && near) can.push(['perch', 'bread', over, 2, () => S.scene(this.meet(B), 'perch')]); continue; }
       if (d < 48 && lv && this.learn(B)) { B.b.coo(); this.stop(B); S.hud.bubble('p' + B.id, 'heart', over, { t: 1.8 }); tsfx('found', { v: .5 }); } if (near) can.push(['perch', 'bird', over, 2, () => this.ask(B)]);
     }
   }
@@ -44,7 +44,7 @@ export class Birds {
   *meet(B) {
     const S = this.S, me = S.sess.me, b = B.b, c = { ...B.home, yaw: B.yaw }; S.mood(me, 'curious'); S.cam(c, [31, 9, -30], [8.5, 5, 0], 44, { e2: [28, 8, -28], d: 5 }); S.go(me, [rel(c, 19, 0, -2), rel(c, 17, 0, 0)], 12, { through: true }); yield* this.here(B, me); b.look(me.v.mid); yield .9; yield* S.spin(me, B.yaw + PI, .4); S.honk(me, .5); yield .3; b.startle(.7); yield 1.2; b.look(me.v.mid); yield .4;
     // the crust goes from your roof to its feet
-    const old = (S.items || []).find(i => i.kind === 'bread'), it = old || (this.crust = new Item(S, 'bread', me.v.obj.position)), f = rel(c, 9.6, 0, 0); if (!old) it.to(me); S.map.carry(null); S.mood(me, 'happy'); me.a.hit({ pitch: 1.2, sq: .6 }); it.toss({ x: f.x, y: this.floor(B, f.x, f.z) + .35, z: f.z }, 5, .6); sfx('tick', { v: .5 }); yield .8; b.look(null);
+    const old = (S.items || []).find(i => i.kind === 'bread'), it = old || (this.crust = new Item(S, 'bread', me.v.obj.position)), f = rel(c, 9.6, 0, 0); if (!old) it.to(me); S.map.carry(null); S.map.pock.nib('bread'); S.mood(me, 'happy'); me.a.hit({ pitch: 1.2, sq: .6 }); it.toss({ x: f.x, y: this.floor(B, f.x, f.z) + .35, z: f.z }, 5, .6); sfx('tick', { v: .5 }); yield .8; b.look(null);
     S.cam(c, [30, 7, -27], [8.5, 5.2, 0], 44, { e2: [28, 6.4, -25], d: 6 }); for (let i = 0; i < 2; i++) { b.peck(2); yield .5; it.toss({ x: f.x + (Math.random() - .5), y: it.p.y, z: f.z + (Math.random() - .5) }, .8, .18); S.glint(b.bill, [2.2, 1.8, 1.0], 1); yield .55; } b.set({ up: 1.4 }); yield .5; S.hud.bubble('p' + B.id, 'heart', () => this.over(B), { t: 1.8 }); b.coo(); S.hop(me, .8); yield 2.7; it.to(me, .5); S.map.carry('bread'); yield .7; this.learn(B); yield* this.round(B, true);
   }
   // up its wing and onto its back

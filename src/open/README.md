@@ -60,7 +60,7 @@ export class Square extends Place {
 - In your files only. If you need something in `place.js`, `map.js`, `things.js`, `locks.js`, `birds.js`, `doors.js`, `tale/`, `session.js`: ask the lead, or commit it yourself if it is small and changes nothing for the others.
 
 ## Items
-What you carry lies on your roof. Carrying never slows you down (user). What you have you keep, unless it says "used up"; the roof shows the last one, a tap on its badge shows the next. `S.have(k)`, `S.gain(k)`, `S.lose(k)`. Shapes in `things.js`.
+What you carry lies on your roof. Carrying never slows you down (user). What you have you keep, unless it says "used up"; nothing is counted and nothing runs out (user). The roof shows one thing, all of them are in the pockets beside the pause button (`pockets.js`): one pocket while driving, a tap, I or a number opens the row, a tap on a thing puts it on the roof. The row opens by itself for `gain` and `lose`; in a scene where somebody has a bite of something you keep, say `S.map.pock.nib('bread')`. Whoever wants something says `S.wants('bread')` in `think()` while you are near (locks and pigeons do): then it hops onto the roof by itself. `S.have(k)`, `S.gain(k)`, `S.lose(k)`. Shapes in `things.js`.
 | item | where from | first use | opens elsewhere |
 |---|---|---|---|
 | `acorn` | gnomes in the street, used up. Later any number under the park's oak | the squirrel | a squirrel that sits in the way in `square` or `site`, if you want one |
@@ -86,7 +86,6 @@ User: "i like the backtracking stuff, locked up stuff throughout that needs to b
   - `under`: a tin goldfish on wheels (`fish`) behind the rat in the pipe in the south wall (bread, x -40, y -170), its poster wants a place in the park, by the pond. A soldier with a parachute (`chute`) on the ledge in the warm shaft (umbrella, x 120, y 223, z 66), its poster hangs in `site`, inside of the fence left of the gate.
   - Where their posters hang: street: `owl`, `hen`, `octopus` on the lamps of the south side at x -300, 110, 540, `kite` on the gnomes' fence. Park: `robot` and `ape` left and right of the gate, `mouse` on the notice board, `fish` on the board at the landing. The rest in the square and at the building site.
 - A door with a padlock is `padlock.js`: `new Door(...)`, and `open: padlock(door)` in `this.lock({...})`. What a scene makes and has to take away again goes into `S.junk`, a function; it is called at the end and also after a skip.
-- The badge beside the map shows what lies on the roof, a tap on it takes the next item.
 
 Who stands still for seven seconds is looked at from in front (`admire` in `place.js`), from beside when a wall or a car is in the way, or not at all. A place with somebody else to show gives its own `shots`, as `night` does.
 
