@@ -114,7 +114,7 @@ export class Place extends Tale {
   live_all(dt) { const me = this.sess.me; if (this.turf) this.turf.tick(); if (!this.paused && this.leaves) this.leaves.tick(dt, me, this.outside(me.v.mid)); this.live(dt); this.locks.tick(this.paused ? 0 : dt); this.birds.tick(this.paused ? 0 : dt); if (this.held) this.carry(me, ...this.held()); this.top.tick(dt); if (this.mode === 'roam') this.map.tick(dt, me.v.mid, Math.atan2(-me.v.f.z, me.v.f.x), this.marks_()); }
   live() { }
   outside() { return true; }   // where leaves fall
-  face(o, dt) { super.face(o, dt); if (!this.D.dark) o.v.lamps = 0; }   // D.dark: a place where one needs lamps
+  face(o, dt) { super.face(o, dt); if (!this.D.dark) o.v.lamps = this.trip.inside(this, o.v.mid) ? 1 : 0; }   // D.dark: a place where one needs lamps
   look(dt, C, K) { super.look(dt, C, K); if (!this.turf) return; const q = this.turf.land, g = this.turf.y(C.position.x, C.position.z) + .7 + (q.wl === undefined ? 0 : 2.5 * Math.min(1, Math.max(0, q.free(C.position.x, -C.position.z) / 4))); if (C.position.y < g) { C.position.y = g; C.updateMatrixWorld(); } }
   paint(o, dt) { this.trip.paint(this, o, dt); }
   // ---- and away again

@@ -4,6 +4,9 @@
 import * as T from 'three'; import { Hud } from '../tale/hud.js'; import { Look } from '../look.js'; import { song } from '../tale/sound.js'; import { hush, music } from '../audio.js'; import { loadBeside, leaveRoom, fetchAhead } from '../load.js'; import { Pane } from '../gfx/pane.js';
 import { Map_ } from './map.js'; import { DOORS, gate } from './doors.js'; import { PLACES } from './places.js'; import { log, note, anew } from './log.js';
 const NEAR = 620, SEE = 900, HEAR = 170, WORK = 2.5, ALL = new T.Vector4(0, 0, 0, 1), v3 = p => new T.Vector3(p.x, p.y, p.z), sat = x => Math.min(1, Math.max(0, x)), far = (A, p) => Math.hypot(A[0] - p.x, A[2] - p.z);
+// Some openings lie deep in a tunnel (doors.js, len). in_t: is that point in the tunnel, and not on the road above it? way: how far one still has to drive, which is by way of the tunnel's mouth, however close the opening lies under the wheels. Once in there no other opening comes before it
+const in_t = (D, w, p) => Math.abs(D.past(p, w)) < D.len && D.within(p, -1.5, w), into = (D, w, p, e) => D.len ? in_t(D, w, p) : D.within(p, e, w);
+const way = ([D, w, , A], p) => { const F = w > 0 ? D.n : D.m; return !D.len ? far(A, p) : in_t(D, w, p) ? far(A, p) / 9 : D.len + far([A[0] - F[0] * w * D.len, 0, A[2] - F[1] * w * D.len], p); };
 const SAME = ['steer', 'ground', 'air', 'wind', 'level', 'boost', 'boostK', 'drift', 'driftT', 'slipA', 'speed', 'surf', 'flip', 'limp', 'firm', 'firmly', 'slick', 'sticky', 'calm', 'runup', 'pace', 'tow', 'vyOld', 'ghost', 'over'];   // of a car (sim/car.js), besides where it is and how it moves
 const made = id => PLACES[id] && !!__ASSETS[`data/${PLACES[id].D.room}.json`];   // a place nobody has built yet: its door is shut, or one would wait in front of it for ever
 export class Trip {
@@ -14,14 +17,16 @@ export class Trip {
   // that is where you are now
   here(P, by) { const L = log(); L.at = P.id; if (by) L.by = by; this.t = 0; this.far = false; note(); }
   last(id) { const q = log().pos; return q && q[0] === id ? { x: q[1], y: q[2], z: q[3], yaw: q[4] } : null; }
-  gates(id) { const L = log(), G = []; for (const D of DOORS) { if (!D.open(L)) continue; if (D.from === id && made(D.to)) G.push([D, 1, D.to, D.a]); if (D.to === id && made(D.from)) G.push([D, -1, D.from, D.b]); } return G; }
-  near(P, r) { const p = P.sess.me.v.mid; return this.gates(P.id).some(g => far(g[3], p) < r); }
+  gates(id) { const L = log(), G = []; for (const D of DOORS) { if (!D.open(L)) continue; if (D.from === id && made(D.to)) G.push([D, 1, D.to, D.a]); if (D.to === id && !D.once && made(D.from)) G.push([D, -1, D.from, D.b]); } return G; }
+  // in the tunnel of one of the openings, where one needs lamps by day too
+  inside(P, p) { return DOORS.some(D => D.len && (D.from === P.id && in_t(D, 1, p) || D.to === P.id && in_t(D, -1, p))); }
+  near(P, r) { const p = P.sess.me.v.mid; return this.gates(P.id).some(g => way(g, p) < r); }
   // ---- the place next door
   watch(P, dt) {
     this.t += dt; if (!this.far && this.t > 4) { this.far = true; for (const g of this.gates(P.id)) fetchAhead(PLACES[g[2]].D.room); }   // its files lie ready before anybody comes near
     const s = P.sess.me.c.spots, q = s && s[s.length - 1]; if (q && q !== this.q_) { this.q_ = q; const r = v => Math.round(v * 100) / 100; log().pos = [P.id, r(q.p.x), r(q.p.y), r(q.p.z), r(Math.atan2(-q.f.z, q.f.x))]; } if ((this.nT = (this.nT || 0) + dt) > 8) { this.nT = 0; note(); }
-    if (this.bound || P.mode === 'race' || this.wait > performance.now()) return; const p = P.sess.me.v.mid, N = this.side; let b = null, d = NEAR; for (const g of this.gates(P.id)) { const e = far(g[3], p); if (e < d) { d = e; b = g; } } if (!b) return; const [D, w, id] = b; if (N && N.D === D) return;
-    if (N && N.id === id) { if (N.up) { N.D = D; N.w = w; this.join(N); } return; } if (N && N.D && far(N.w > 0 ? N.D.a : N.D.b, p) < d * 1.4 + 60) return; this.bring(id, D, w);
+    if (this.bound || P.mode === 'race' || this.wait > performance.now()) return; const p = P.sess.me.v.mid, N = this.side; let b = null, d = NEAR; for (const g of this.gates(P.id)) { const e = way(g, p); if (e < d) { d = e; b = g; } } if (!b) return; const [D, w, id] = b; if (N && N.D === D) return;
+    if (N && N.id === id) { if (N.up) { N.D = D; N.w = w; this.join(N); } return; } if (N && N.D && (D.len && in_t(D, w, p) ? N.D.len && in_t(N.D, N.w, p) : way([N.D, N.w, 0, N.w > 0 ? N.D.a : N.D.b], p) < d * 1.4 + 60)) return; this.bring(id, D, w);
   }
   drop() { const N = this.side; this.side = null; if (!N) return false; if (N.pane) N.pane.dispose(); if (N.place.sess) N.place.stop_(); else N.place.gen++; return true; }
   async bring(id, D, w) {
@@ -40,14 +45,14 @@ export class Trip {
   }
   join(N) { if (N.pane) N.pane.dispose(); N.pane = new Pane(N.D); this.cur.stage_.add(N.pane.m); N.place.stage_.add(N.pane.veil); N.place.sess.me.a = this.cur.sess.me.a; N.pane.veil.material.uniforms.k.value = N.place.ex / this.cur.ex; }
   // somebody is faster than their telephone: the last few steps before an opening take a moment
-  hold(P) { const me = P.sess.me, p = me.v.mid, N = this.side; if (P.mode !== 'roam' || N && N.up) return; for (const [D, w] of this.gates(P.id)) { const s = D.past(p, w) * w; if (s > -26 && s < 40 && D.within(p, -12, w)) { if (!this.late) { P.fadeTo = 1; P.fadeV = 3; } this.late = 1; me.c.limp = me.c.firm = .2; return; } } if (this.late) { this.late = 0; P.fadeTo = 0; } }
+  hold(P) { const me = P.sess.me, p = me.v.mid, N = this.side; if (P.mode !== 'roam' || N && N.up) return; for (const [D, w] of this.gates(P.id)) { const s = D.past(p, w) * w; if (s > -26 && s < 40 && into(D, w, p, -12)) { if (!this.late) { P.fadeTo = 1; P.fadeV = 3; } this.late = 1; me.c.limp = me.c.firm = .2; return; } } if (this.late) { this.late = 0; P.fadeTo = 0; } }
   // ---- every picture, once everything in it has moved
   paint(P, o, dt) {
-    if (P !== this.cur) return; if (dt) { this.watch(P, dt); this.work(P); this.hold(P); } const C = this.core.cam; let N = this.side; if (N && N.up && N.D && P.mode === 'roam') { const s = N.D.past(C.position, N.w) * N.w; if (s > 0 && s < 70 && N.D.within(C.position, -10, N.w)) { this.over(P, N); P = this.cur; N = this.side; o = { fade: P.fade, ...(P.D.look_ || {}) }; } }
+    if (P !== this.cur) return; if (dt) { this.watch(P, dt); this.work(P); this.hold(P); } const C = this.core.cam; let N = this.side; if (N && N.up && N.D && P.mode === 'roam') { const s = N.D.past(C.position, N.w) * N.w; if (s > 0 && s < 70 && into(N.D, N.w, C.position, -10)) { this.over(P, N); P = this.cur; N = this.side; o = { fade: P.fade, ...(P.D.look_ || {}) }; } }
     const way = N && N.up && N.D ? this.sees(P, N, dt) : null; P.sess.draw(way ? { ...o, ...way } : o);
   }
   sees(P, N, dt) {
-    const { D, w, pane, place: B } = N, core = this.core, C = core.cam, a = P.sess.me.v, b = B.sess.me.v, A = w > 0 ? D.a : D.b, d = far(A, C.position), M = B.sess.J.meta; pane.m.visible = false; if (d > SEE) return null; pane.over(C, w, M.far || C.far); const on = pane.look(C, w, core.W, core.H); if (dt && (on || d < HEAR)) B.in_(() => B.beside(dt, pane.cam, D, w, P.sess.me), pane.cam); if (!on) return null;
+    const { D, w, pane, place: B } = N, core = this.core, C = core.cam, a = P.sess.me.v, b = B.sess.me.v, A = w > 0 ? D.a : D.b, d = far(A, C.position), M = B.sess.J.meta; pane.m.visible = false; if (d > SEE || D.len && !in_t(D, w, C.position)) return null; pane.over(C, w, M.far || C.far); const on = pane.look(C, w, core.W, core.H); if (dt && (on || d < HEAR)) B.in_(() => B.beside(dt, pane.cam, D, w, P.sess.me), pane.cam); if (!on) return null;
     const s = D.past(a.mid, w) * w, r = B.ex / P.ex; if (Math.abs(s) < 9) this.shine(D, w, a.amb, b.amb, sat(s / 16 + .5), r);
     const LA = P.sess.lights(), LB = B.in_(() => B.sess.lights(), pane.cam), lampAt = s > 0 ? 1 : 0; B.stage_.updateMatrixWorld(); return { lamp: lampAt ? LB[0] : LA[0], way: { own: true, at: 0, lampAt, clip: null, veil: pane.veil, through: { k: 1, cam: pane.cam, rect: pane.rect, crop: true, clip: ALL, mist: 0 }, enter: k => { const X = k ? B : P; core.scene = X.stage_; X.sess.rv.on(); core.setCars(k ? LB : LA); } } };
   }
