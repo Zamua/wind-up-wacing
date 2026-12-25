@@ -1,5 +1,5 @@
 // What moves in the four places in town (the rules are in src/sim/town.js). Drawn from the race clock, like everything in movers.js.
-import * as T from 'three'; import { Movers } from './movers.js'; import { box, cyl, ball } from './pieces.js';
+import * as T from 'three'; import { Movers } from './movers.js'; import { box, cyl, ball } from './pieces.js'; import { COMMON } from './shader.js';
 const V = (x, y, z) => new T.Vector3(x, y, z), TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
 const lathe = (p, n = 32) => new T.LatheGeometry(p.map(a => new T.Vector2(...a)), n);
 const M = Movers.prototype;
@@ -34,12 +34,11 @@ M.library = function (B) {
   }, S = [shelf(0), shelf(1)];
   // the page bends as it goes over: rows of points from the fold to the edge
   const nu = 14, nv = 4, geo = new T.PlaneGeometry(1, 1, nu, nv), page = side => { const o = this.mesh([[geo.clone(), side ? '#f0e6cc' : '#f3ead2', .8]]); return o; }, P = [page(0)], base = P[0].geometry.attributes.position, N = P[0].geometry.attributes.normal, uv = []; for (let i = 0; i < base.count; i++) uv.push([base.getX(i) + .5, base.getY(i)]); P[0].frustumCulled = false; P[0].material.side = T.DoubleSide;
-  const ink = this.mesh([...[0, 1, 2, 3, 4].map(k => [box(.02, .02, .02), '#3a2a1a', .8])]); ink.visible = false;
   const birds = B.M.birds.map((c, k) => { const g = this.group(), col = SPINE[[0, 2, 1][k]], w = s => { const o = this.mesh([[box(5.6, .22, 4.0, 0, .3, s * 2.0), col, .5], [box(5.2, .7, 3.7, 0, -.1, s * 1.9), '#efe4c8', .85]], g); return o; }; return { g, c, k, w: [w(1), w(-1)], s: this.mesh([[box(5.6, .3, .6, 0, .3, 0), col, .5]], g) }; }), q = V(0, 0, 0), n1 = V(0, 0, 0);
   this.f.push((t, dt, hall = 0, lead = 0) => {
     const c = (B.bt ?? 0) + lead; S.forEach((o, k) => { o.position.set(B.shelf(k, c), a.h / 2 + .3, a.z); o.lit(q.set(o.position.x, 14, a.z + 30), hall); });
     const p = B.page(c), th = Math.PI * p.a, bend = Math.sin(Math.PI * p.k) * .9 * (p.k > 0 && p.k < 1 ? 1 : 0) * p.dir; let y = 0, z = 0; const col = []; for (let i = 0; i <= nu; i++) { const u = i / nu, an = th + bend * (u - .35); if (i) { z += Math.cos(an) * b.w / nu; y += Math.sin(an) * b.w / nu; } col.push([z, y, an]); }
-    for (let i = 0; i < base.count; i++) { const [u, v] = uv[i], e = col[Math.round(u * nu)], flat = Math.max(0, 1.18 * Math.max(0, (Math.abs(e[0]) / (b.w + 1.2) - .40) / .60) ** 2); base.setXYZ(i, b.x + v * b.l, b.y + .07 + Math.max(e[1], 0) - flat * (1 - Math.min(1, Math.abs(e[1]) / 3)), b.z + e[0]); const s = Math.sin(e[2]) > 0 || true ? 1 : -1; N.setXYZ(i, 0, Math.abs(Math.cos(e[2])) * s, -Math.sin(e[2]) * Math.sign(Math.cos(e[2]) || 1)); } base.needsUpdate = N.needsUpdate = true; P[0].lit(q.set(b.x, 6, b.z), hall);
+    for (let i = 0; i < base.count; i++) { const [u, v] = uv[i], e = col[Math.round(u * nu)], flat = Math.max(0, 1.18 * Math.max(0, (Math.abs(e[0]) / (b.w + 1.2) - .40) / .60) ** 2); base.setXYZ(i, b.x + v * b.l, b.y + .07 + Math.max(e[1], 0) - flat * (1 - Math.min(1, Math.abs(e[1]) / 3)), b.z + e[0]); N.setXYZ(i, 0, Math.cos(e[2]), -Math.sin(e[2])); } base.needsUpdate = N.needsUpdate = true; P[0].lit(q.set(b.x, 6, b.z), hall);
     birds.forEach(({ g, c: [x, y, z], k, w, s }) => { const v = .23 + k * .05, A = t * v + k * 2.2, R = 26 + k * 7, f = Math.sin(t * (5.2 + k)) * (.55 + .35 * Math.sin(t * .8 + k * 3)); n1.set(x + Math.cos(A) * R, y + Math.sin(t * .9 + k) * 5 + Math.sin(t * (5.2 + k) - 1) * .5, z + Math.sin(A) * R * .7); g.position.copy(n1); g.rotation.set(0, -A - Math.PI / 2, 0); w[0].rotation.x = -f - .15; w[1].rotation.x = f + .15; for (const o of [...w, s]) o.lit(n1, hall); });
   });
 };
@@ -58,5 +57,45 @@ M.bakery = function (B) {
     const u = B.rise(c); tr.position.set(tx, m.dy + .05 - (th + .3) * (1 - u), tz); tr.visible = u > .09; const s = B.pin(c); pin.position.copy(s.p); pin.rotation.x = s.roll; pin.lit(q.set(s.p.x, s.p.y + 4, s.p.z), hall);
     lanes.forEach((a, k) => { const r = B.belt(k, c), o = ((r.d % gap) + gap) % gap; for (let i = 0; i < n; i++) { const x = b.x1 - i * gap - o, on = x > b.x0 + 2.4; for (const g of [a.go[i], a.back[i], a.bars[i]]) { g.position.set(x, b.y + .05, a.z); g.visible = on; } a.go[i].visible = on && r.v > 0; a.back[i].visible = on && r.v <= 0; a.go[i].rotation.y = Math.PI; if (once) for (const g of [a.go[i], a.back[i], a.bars[i]]) g.lit(q.set(x, b.y + 5, a.z), hall); } });
     W.rotation.y = t * 1.7; if (once) { tr.lit(q.set(tx, m.dy + 4, tz), hall); wires.lit(q.set(m.whisk[0], m.whisk[1] - 8, m.whisk[2] + 14), hall); h0 = hall; }
+  });
+};
+// ---- the swimming pool: the water from above and from below, light that dances on the tiles, the mat on the waves, ropes of floats, a duck, bubbles from the jet and behind whoever drives down there
+const RINGS = 8, NET = `float net(vec2 c, float t){ vec2 q=c; float a=0.; for(int i=0;i<3;i++){ q+=vec2(cos(t*.7+q.y*1.7),sin(t*.8+q.x*1.7))*.62; a+=1./(length(vec2(sin(q.x+t*.3),cos(q.y)))*5.+.35); } return pow(a*.34,2.3); }`,
+  PVS = `varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`,
+  PFS = `varying vec3 vP; uniform vec4 uRing[${RINGS}]; uniform vec4 uMat; ${NET}
+void main(){ vec3 e=vP-uEye; float far=length(e); vec3 v=-e/far; vec2 p=vP.xz; float t=uT, fine=1.-smoothstep(.4,1.6,max(length(dFdx(p)),length(dFdy(p))));
+#ifdef FLOOR
+ float n=net(p*.16,t*.9)*fine+.06*(1.-fine); gl_FragColor=vec4(vec3(.62,1.,.92)*n*.34*exp(-far*.006),1.);
+#else
+ vec2 g=vec2(cos(p.x*.23+p.y*.11+t*1.1)+.6*cos(p.x*.51-p.y*.37-t*1.6),cos(p.y*.27-p.x*.13+t*1.2)+.6*cos(p.y*.55+p.x*.31-t*1.5))*.030*(.4+.6*fine);
+ for(int i=0;i<${RINGS};i++){ vec4 R=uRing[i]; if(R.w<=0.||R.z<0.) continue; vec2 d=p-R.xy; float r=length(d)+.01, s=r-R.z*11.; if(s>1.5||s<-16.) continue; g+=d/r*cos(s*1.4)*R.w*.42*exp(-R.z*.9)*exp(s*.18)*smoothstep(1.5,0.,s)/(1.+r*.05); }
+ vec3 n=normalize(vec3(-g.x,1.,-g.y)); float w=net(p*.13+g*3.,t*.8)*fine;
+ if(uEye.y>vP.y){ float nv=max(dot(n,v),.02), F=.03+.97*pow(1.-nv,5.); F=min(F,.8); vec3 R=reflect(-v,n); R.y=abs(R.y)+.02; vec3 re=envAt(vP,normalize(R),.12), h=normalize(v+uMoon); float gl=pow(max(dot(n,h),0.),700.)*1.5; float a=.30*(1.-F)+F; gl_FragColor=vec4((vec3(.045,.42,.44)*.30*(1.-F)+re*F+vec3(.5,1.,.95)*w*.10+gl)/a,a); }
+ else { float nv=abs(dot(n,v)), F=smoothstep(.72,.45,nv); gl_FragColor=vec4(mix(vec3(.10,.30,.36),vec3(.03,.30,.33),F)+vec3(.6,1.,.95)*w*.30,mix(.30,.93,F)); }
+#endif
+}`;
+M.pool = function (B) {
+  const m = B.M, core = this.core, [x0, x1, z0, z1] = m.box, q = V(0, 0, 0), J = this.J, R = Array.from({ length: RINGS }, () => new T.Vector4(0, 0, 0, 0));
+  const sheet = (y, floor) => { const g = new T.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, y, (z0 + z1) / 2), mt = new T.ShaderMaterial({ vertexShader: PVS, fragmentShader: COMMON + PFS, transparent: true, depthWrite: false, side: T.DoubleSide, blending: floor ? T.AdditiveBlending : T.NormalBlending, defines: { LMR: J.lmr.toFixed(3), LMP: J.lmp.toFixed(4), ...(floor ? { FLOOR: 1 } : {}) } }); mt.uniforms = { ...core.U, uRing: { value: R }, uMat: { value: new T.Vector4(0, 0, 0, 0) } }; const o = new T.Mesh(g, mt); o.matrixAutoUpdate = false; o.renderOrder = floor ? 1 : 3; o.userData.nosh = o.userData.norefl = 1; this.g.add(o); this.geos.push(g); this.plain.push(mt); return o; };
+  sheet(m.wl, false); sheet(.16, true);
+  // the mat: slats of foam, striped, with a seam where they bend
+  const C = m.mat, seg = Array.from({ length: C.n }, (_, k) => this.mesh([[soft(B.L - .06, 1.5, C.w, .35), k % 2 ? '#ee7a4a' : '#2f9fb8', .8], ...[1, -1].map(s => [box(B.L - .1, .06, .5, 0, .78, s * (C.w / 2 - 1.2)), '#f4f0e2', .7]), [box(1.4, .06, 2.4, -.8, .78, 0), '#f4f0e2', .7]]));
+  const rope = z => { const L = [[cyl(.12, x1 - x0, (x0 + x1) / 2, 0, 0, 'x'), '#e8e4d4', .8]]; for (let i = 0, x = x0 + 2.6; x < x1 - 2; x += 3.2, i++) L.push([cyl(1.05, 1.9, x, 0, 0, 'x'), (i / 5 | 0) % 2 ? '#f2f0e6' : '#d23a2a', .35]); const o = this.mesh(L); o.position.set(0, m.wl + .1, z); return o; }, ropes = [rope(-2), rope(66)];
+  const d = m.duck, Y = '#ffc928', duck = this.mesh([[ball(d[2], 0, d[2] * .42, 0, 1.25, .78, 1), Y, .3], [ball(d[2] * .62, d[2] * .85, d[2] * 1.42, 0), Y, .3], [ball(d[2] * .34, -d[2] * 1.18, d[2] * .78, 0, 1.2, .8, .7), Y, .3], ...[1, -1].map(s => [ball(d[2] * .5, -d[2] * .1, d[2] * .6, s * d[2] * .82, 1.3, .7, .4), '#f0b41c', .35]), [new T.ConeGeometry(d[2] * .26, d[2] * .6, 14).scale(1, 1, .7).rotateZ(-Math.PI / 2 - .1).translate(d[2] * 1.62, d[2] * 1.36, 0), '#ee7a1e', .35], ...[1, -1].map(s => [ball(d[2] * .1, d[2] * 1.28, d[2] * 1.62, s * d[2] * .36), '#17191c', .1])]);
+  // bubbles: one ball, many times
+  const N = 70, bm = core.mat({}, { INST: 1 }); bm.uniforms.uPbr.value.set(.08, 0, 0); const S = this.lit(N, new T.SphereGeometry(1, 8, 6), bm), bub = Array.from({ length: N }, () => ({ y: -99 })), M4 = new T.Matrix4(); let bi = 0, h0 = -1, seen = null, inside = false; for (let i = 0; i < N; i++) S.A.iTint.setXYZW(i, .75, 1, .97, 1); S.A.iTint.needsUpdate = true; S.o.userData.nosh = 1;
+  const puff = (x, y, z, v, r) => { const b = bub[bi = (bi + 1) % N]; Object.assign(b, { x, y, z, v, r, a: Math.random() * 9 }); }, HZ = core.U.uHaze.value, HS = core.U.uHazeS.value, old = [HZ.clone(), HS.clone()];
+  this.f.push((t, dt, hall = 0, lead = 0) => {
+    const c = (B.bt ?? 0) + lead, once = Math.abs(h0 - hall) > .01; h0 = hall; if (once) for (let i = 0; i < N; i++) S.light(i, q.set(-5, 16, 0), hall);
+    seg.forEach((o, k) => { const s = B.piece(k, c); o.position.copy(s.p); o.rotation.z = s.r; if (once) o.lit(q.set(s.p.x, C.y + 6, C.z), hall); });
+    ropes.forEach((o, k) => { o.position.y = m.wl + .1 + Math.sin(t * 1.1 + k * 2) * .22; if (once) o.lit(q.set(0, m.wl + 5, o.position.z), hall); });
+    const a = t * .07, dx = d[0] + Math.cos(a) * 26, dz = -28 + Math.sin(a) * 11; duck.position.set(dx, d[1] + Math.sin(t * 1.3) * .5 - .6, dz); duck.rotation.set(Math.sin(t * 1.1) * .06, -a - Math.PI / 2 + Math.sin(t * .4) * .3, Math.sin(t * 1.3 + 1) * .05); duck.lit(q.set(dx, d[1] + 8, dz), hall);
+    // rings where somebody went through the surface
+    if (B.rings) for (; B.rings.length;) { const r = B.rings.shift(); R.sort((p, u) => u.z - p.z)[0].set(r.x, r.z, 0, r.k); for (let i = 0; i < 12; i++) puff(r.x + (Math.random() - .5) * 5, m.wl - 2 - Math.random() * 7, r.z + (Math.random() - .5) * 5, 7 + Math.random() * 5, .15 + Math.random() * .3); } for (const r of R) if (r.w > 0 && (r.z += dt) > 5) r.w = 0;
+    if (B.blow(c) > .3) for (let i = 0; i < 2; i++) { const u = Math.random(); puff(m.jet.x + (Math.random() - .5) * 6, 2 + Math.random() * 7, m.jet.z - 1 - u * m.jet.l * .8, 5, .15 + Math.random() * .35); const b = bub[bi]; b.w = -30 * (1 - u); }
+    for (const k of B.w.cars) if (k.sunk && k.p && Math.random() < dt * 9) puff(k.p.x - (k.f?.x || 0) * 2, k.p.y + .6, k.p.z - (k.f?.z || 0) * 2, 7, .12 + Math.random() * .2);
+    for (let i = 0; i < N; i++) { const b = bub[i]; if (b.y > -50) { b.y += b.v * dt; b.a += dt * 6; if (b.w) { b.z += b.w * dt; b.w *= 1 - 1.5 * dt; } if (b.y > m.wl - .2) { b.y = -99; b.w = 0; } } S.o.setMatrixAt(i, M4.makeScale(b.r || .1, (b.r || .1) * .9, b.r || .1).setPosition((b.x || 0) + Math.sin(b.a || 0) * .25, b.y, b.z || 0)); } S.o.instanceMatrix.needsUpdate = true;
+    // under water one sees less far, and all of it blue
+    const e = core.U.uEye.value, now = e.y < m.wl && e.x > x0 && e.x < x1 && e.z > z0 && e.z < z1; if (now !== inside) { inside = now; if (now) { old[0].copy(HZ); old[1].copy(HS); HZ.set(.018, .20, .23, .0085); HS.set(.018, .20, .23); } else { HZ.copy(old[0]); HS.copy(old[1]); } }
   });
 };

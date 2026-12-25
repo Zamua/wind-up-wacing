@@ -3,6 +3,8 @@ import { V, add, sub, mul, dot, len, norm, cross, clamp, sat, lerp } from './mat
 const G_ = 26, TAU = Math.PI * 2, mod = (a, n) => ((a % n) + n) % n, ss = (a, b, x) => { const k = sat((x - a) / (b - a)); return k * k * (3 - 2 * k); };
 const spot = (T, p, r = 4) => { let b = 0, bd = 1e9; for (let i = 0; i < T.n; i++) { const d = Math.hypot(T.P[i].x - p[0], T.P[i].z - p[2]) + Math.abs(T.P[i].y - p[1]) * 2; if (d < bd) { bd = d; b = i; } } return bd < r * 3 ? T.S[b] : null; };   // how far along the course a place is
 const ahead = (T, a, b) => { let d = (b - a) % T.len; if (d > T.len / 2) d -= T.len; if (d < -T.len / 2) d += T.len; return d; };
+const SOLID = (4 << 16) | 0xffff;      // wheels stand on it, and it takes them along
+const ride = (w, k, surf) => { const h = k.b.collider(0).handle; w.surf.set(h, surf); w.moving.set(h, { w: 0, v: () => k.v }); return k; };
 // c.lug: when a car last touched something heavy that moves. That costs speed, not the direction (as in far.js)
 const steady = (c, t, dt) => {
   if (!(c.lug <= t && c.lug > t - .2)) { c.lugv = len(c.v); return; } const w = c.body.angvel(), y = dot(w, c.u), k = clamp(y, -1.7, 1.7) - y; if (k) c.body.setAngvel(add(w, c.u, k), true);
@@ -64,8 +66,8 @@ class Bakery extends Machine {
   constructor(w, M) {
     super(w, M); const R = this.R, T = w.track;
     const lump = (nx, nz, f) => { const P = [], I = []; for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) P.push(...f(i / nx, j / nz)); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const a = i * (nz + 1) + j, b = a + nz + 1; I.push(a, a + 1, b, b, a + 1, b + 1); } return R.ColliderDesc.trimesh(new Float32Array(P), new Uint32Array(I)); };
-    this.dome = M.domes.map(([, , a, h]) => this.body(lump(9, 22, (u, v) => { const r = u * a, q = v * TAU; return [Math.cos(q) * r, swell(r, a, h), -Math.sin(q) * r]; }), { f: .9, r: .1 }));
-    const [, , l, wd, h] = M.trough; this.tr = this.body(lump(20, 4, (u, v) => [(u - .5) * l, swell(Math.abs(u - .5) * l, l / 2, h), (v - .5) * wd]), { f: .9, r: .1 });
+    this.dome = M.domes.map(([, , a, h]) => ride(w, this.body(lump(9, 22, (u, v) => { const r = u * a, q = v * TAU; return [Math.cos(q) * r, swell(r, a, h), -Math.sin(q) * r]; }), { f: .9, r: 0, g: SOLID }), 'cloth'));
+    const [, , l, wd, h] = M.trough; this.tr = ride(w, this.body(lump(20, 4, (u, v) => [(u - .5) * l, swell(Math.abs(u - .5) * l, l / 2, h), (v - .5) * wd]), { f: .9, r: 0, g: SOLID }), 'cloth');
     const p = M.pin; this.pn = this.body(R.ColliderDesc.capsule(p.l / 2 - p.r, p.r).setRotation({ x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 }), { g: UNSEEN | 2, f: .2, r: .2 });
     this.sp = spot(T, [p.x, p.y, p.z], 12); this.so = spot(T, [M.belt.x1, M.belt.y, M.belt.z], 12); this.st = spot(T, [M.trough[0], M.dy, M.trough[1]], 9);
   }
@@ -97,3 +99,31 @@ class Bakery extends Machine {
   }
 }
 KINDS.bakery = Bakery;
+// ---- the swimming pool: under water a car weighs little and everything takes its time; a mat rides on the waves; a jet by the wall pushes across; the diving board throws
+class Pool extends Machine {
+  constructor(w, M) {
+    super(w, M); const m = M.mat, T = w.track; this.L = (m.x1 - m.x0) / m.n; this.seg = Array.from({ length: m.n }, () => ride(w, this.body(this.R.ColliderDesc.cuboid(this.L / 2 + .12, .8, m.w / 2), { f: .9, r: 0, g: SOLID }), 'cloth'));
+    this.sj = spot(T, [M.jet.x, 0, 52], 12);
+  }
+  // the wave under the mat: it runs the way the race does, and both ends lie still
+  wave(x, t) { const m = this.M.mat, u = sat((x - m.x0) / (m.x1 - m.x0)); return m.a * Math.sin(Math.PI * u) ** .7 * Math.sin(TAU * (x / m.len + t / m.per)); }
+  piece(k, t) { const m = this.M.mat, a = m.x0 + k * this.L, b = a + this.L, ha = this.wave(a, t), hb = this.wave(b, t), r = Math.atan2(hb - ha, this.L); return { p: V((a + b) / 2 + Math.sin(r) * .8, m.y + (ha + hb) / 2 - Math.cos(r) * .8, m.z), r, q: { x: 0, y: 0, z: Math.sin(r / 2), w: Math.cos(r / 2) } }; }
+  blow(t) { const u = mod(t / this.M.jet.per, 1); return ss(.0, .10, u) - ss(.42, .56, u); }
+  wet(p) { const [a, b, c, d] = this.M.box; return p.y < this.M.wl && p.x > a && p.x < b && p.z > c && p.z < d; }
+  tick(dt, t) {
+    const M = this.M, B = M.board, J = M.jet; this.bt = t; for (let k = 0; k < this.seg.length; k++) { const q = this.piece(k, t); this.move(this.seg[k], q.p, q.q, dt); } const j = this.blow(t); if (j > .5) this.once('jet', Math.floor(t / J.per), () => this.say('jet', V(J.x, J.y, J.z - 8), .8));
+    for (const c of this.w.cars) {
+      if (!c.p) continue; const wet = this.wet(c.p), was = c.sunk; c.sunk = wet; if (wet !== !!was && was !== undefined) { this.say(wet ? 'plunge' : 'splash', c.p, clamp(Math.abs(c.v.y) / 24 + .25, .3, 1)); (this.rings ||= []).push({ t, x: c.p.x, z: c.p.z, k: clamp(Math.abs(c.v.y) / 20, .3, 1) }); if (wet) c.events.push(['wet']); }
+      if (c.remote || c.ride) continue;
+      if (wet) {
+        const d = sat((M.wl - c.p.y) / 3), v = c.v; c.push(V(-v.x * .30 * d * dt, (G_ * .60 - v.y * (v.y < 0 ? 1.5 : .5)) * d * dt, -v.z * .30 * d * dt)); const w = c.body.angvel(); c.body.setAngvel(V(w.x * (1 - 1.4 * dt), w.y * (1 - .3 * dt), w.z * (1 - 1.4 * dt)), true);
+        if (j > 0 && Math.abs(c.p.x - J.x) < 6 && c.p.y < 14 && c.p.z > J.z - J.l) { c.push(V(0, 0, -34 * j * (1 - Math.abs(c.p.x - J.x) / 7) * dt)); if (!(c.blown > t - 1.5 && c.blown <= t)) { c.blown = t; this.say('bubbles', c.p, .7); } }
+      }
+      if (c.ground > 0 && Math.abs(c.p.z - B.z) < B.w && c.p.x > B.x0 && c.p.x < B.x0 + 9 && c.p.y > B.y - 1 && c.speed > 10 && !(c.sprung > t - 2 && c.sprung <= t)) { c.sprung = t; this.flex = t; c.push(V(0, 4.2, 0)); c.events.push(['boing']); this.say('board', c.p, .9); }
+    }
+  }
+  busy(p) { const m = this.M.mat, B = this.M.board; return p.y > 26 && (p.x > m.x0 - 6 && p.x < m.x1 + 6 && Math.abs(p.z - m.z) < 10 || p.x < 128 && p.x > 40 && Math.abs(p.z - B.z) < 14); }
+  hums(e) { const b = this.M.box, x = clamp(e.x, b[0], b[1]), z = clamp(e.z, b[2], b[3]); return [['pool', V(x, this.M.wl, z), .8, 1]]; }
+  mind(c, b) { const T = this.w.track, t = this.bt || 0, d = ahead(T, c.s, this.sj), v = Math.max(9, c.speed); if (d < -7 || d > 30) return null; const i = T.idx(this.sj); return { aim: this.blow(t + Math.max(0, d) / v) > .2 ? -4 * Math.sign(-T.R[i].z) : 0 }; }
+}
+KINDS.pool = Pool;
