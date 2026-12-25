@@ -40,7 +40,7 @@ export class Top {
   constructor(S) { this.S = S; this.k = null; this.t = null; }
   tick() {
     const S = this.S, me = S.sess.me, k = !S.roof_ && SHAPE[S.map.has] ? S.map.has : null; if (k !== this.k) { this.k = k; if (this.t) this.t.dispose(); this.t = k && new Thing(S.core, S.sess.rv, SHAPE[k](), 0, -50, 0, 0, { lift: 1.2 }); } if (!this.t) return;
-    const m = this.t.m; m.visible = me.v.obj.visible && !(S.items || []).some(i => i.kind === k && i.on === me && (i.flies || i.t.m.visible)); if (!m.visible) return; const [p, q, s] = top(me, k); m.position.copy(p); m.quaternion.copy(q); m.scale.setScalar(s); this.t.light();
+    const m = this.t.m; m.visible = me.v.obj.visible && !(k === 'umbrella' && S.unrolled()) && !(S.items || []).some(i => i.kind === k && i.on === me && (i.flies || i.t.m.visible)); if (!m.visible) return; const [p, q, s] = top(me, k); m.position.copy(p); m.quaternion.copy(q); m.scale.setScalar(s); this.t.light();
   }
   dispose() { if (this.t) this.t.dispose(); this.t = null; }
 }

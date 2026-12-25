@@ -66,6 +66,7 @@ export class Place extends Tale {
   // under an umbrella (glide.js): off an edge, into warm air, through a tree
   flies(on, down) { if (on) return; const me = this.sess.me; this.mood(me, down ? 'happy' : 'startled'); this.later(1.2, () => this.mode === 'roam' && !this.glide.on && this.mood(me, 'awake')); }
   warm() { const me = this.sess.me; me.a.hit({ bob: 1.2 }); this.mood(me, 'startled'); this.later(.8, () => this.mood(me, 'happy')); }
+  unrolled() { return [this.glide, this.shut && this.shut.brolly, this.shut && this.shut.top].some(u => u && u.k > .05); }     // the umbrella is open, so it doesn't lie on the roof
   leafy(p, n = 3) { const D = this.sess.dust, C = [[.62, .22, .05], [.70, .40, .06], [.45, .10, .04]]; for (let i = 0; i < n; i++) D.add(p.x + (Math.random() - .5) * 8, p.y + (Math.random() - .3) * 6, p.z + (Math.random() - .5) * 8, (Math.random() - .5) * 16, 4 + Math.random() * 8, (Math.random() - .5) * 16, .5 + Math.random() * .5, 1.8, C[Math.random() * 3 | 0], .95, 2, .9); if (!(this.lfT > this.sess.t)) { this.lfT = this.sess.t + .16; qsfx('leaf', { ...this.near(p), v: .5 }); } }
   lock(o) { return this.locks.add(o); }                           // a locked spot (locks.js)
   poster(toy, at, yaw, w) { return this.locks.poster(toy, at, yaw, w); }
