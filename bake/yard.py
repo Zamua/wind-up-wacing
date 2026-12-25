@@ -12,7 +12,7 @@ s.build('plastic'); s.startline()
 x0,x1,y0,y1,H=s.B
 def slab(x0,x1,y0,y1,z,m,lm='floor',col='wood',n=20): X,Y=np.meshgrid(np.linspace(x0,x1,n),np.linspace(y0,y1,n),indexing='ij'); return s.sheet(X,Y,X*0+z,m,col,lm)
 slab(x0,x1,-56,y1,0,'lawn','floor','grass',28); slab(x0,x1,y0,-56,0,'paving','floor','tile'); [s.box(((a+b)/2,-55.6,.05),(b-a,1.6,.7),'concrete',None,.2,lm='near') for a,b in((-150,-127),(-107,95.6),(119,150))]
-for idx in s.segs(('lawn',)): s.sweep(idx,lambda w:[(w/2+.2,.035),(-w/2-.2,.035)],'mown',None,False,lm='share')
+for idx in s.segs(('lawn',)): s.sweep(idx,lambda w:[(-w/2-.2,.035),(w/2+.2,.035)],'mown',None,False,lm='share')
 # ---- the house
 s.box((0,-112,H/2),(320,4,H),'siding','prop',0,lm='far')
 for z in range(4,112,6): s.box((0,-109.8,z),(300,.8,5.7),'siding',None,0,(.09,0,0),lm='far') 
