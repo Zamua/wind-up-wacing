@@ -5,7 +5,12 @@ oneway(s,([(-197,104,34,16,'pipe'),(-184,102,31,16,'pipe'),(-172,99,28,16,'pipe'
 X0,X1,Y0,Y1,ZT=-84,116,-90,120,58; PX=(-34,16,66); PY=(-30,20,70); SP_=27
 for idx in s.segs(('pipe',)): pipe(s,idx,14.5,'concr',wet=3.4,ribs=24)
 for idx in s.segs(('pipeb',)): pipe(s,idx,13.4,'sewer',wet=0,ribs=30,ribm='sewerd')
-for idx in s.segs(('plank',)): s.sweep(idx,lambda w:[(x,x*x/27.5+.02) for x in np.linspace(-w/2,w/2,11)]+[(x,x*x/27.5-.9) for x in np.linspace(w/2,-w/2,11)],'timber','wood')
+def trough(idx):      # as round as the pipe where it meets one, flat where it lies on a floor: a curved end stands up like a step on both sides
+    n=len(s.P); fl=lambda i:s.St[i%n] in('wet','ledge'); L=np.r_[0,np.cumsum([math.dist(s.P[a],s.P[b]) for a,b in zip(idx,idx[1:])])]; a,b=fl(idx[0]-1),fl(idx[-1]+1) or fl(idx[-1]); ease=lambda d:(lambda q:q*q*(3-2*q))(min(1,max(0,d-1)/15)); it=iter([idx[0],*idx]); k={}
+    def prof(w):
+        i=next(it); j=idx.index(i) if isinstance(idx,list) else i-idx[0]; e=min(ease(L[j]) if a else 1,ease(L[-1]-L[j]) if b else 1); X=np.linspace(-w/2,w/2,11); return [(x,x*x/27.5*e+.02) for x in X]+[(x,x*x/27.5*e-.9) for x in X[::-1]]
+    s.sweep(idx,prof,'timber','wood')
+for idx in s.segs(('plank',)): trough(list(idx))
 s.startline('near')
 # ---- the hall: water for a floor, brick above it
 flatp(s,X0,X1,Y0,Y1,0,'stream','floor','tile',30); MATS['stream'].update(surf='tile',ns=.5)

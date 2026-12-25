@@ -65,7 +65,7 @@ for x,y in((-154,40),(-150,46),(-157,47)): s.prop('can',x,y,0,r.uniform(0,6))
 s.box((134,104,5),(48,30,10),'timber','prop',.4); s.box((134,104,13),(46,28,8),'pine','prop',.4,(0,0,0)); oz=[(134+(a-6)*3.4+(l%2)*1.7,104+(b-3.5)*3.4+(l%2)*1.7,18.0+l*2.7) for l in range(4) for a in range(l,13-l) for b in range(l,8-l)]; [ball(s,p,1.75,'orange',n=12) for p in oz]
 s.box((160,40,8),(30,20,.8),'polyR','prop',.2); [s.box((160+a,40+b,12),(c,d,9),'polyR','prop',.1) for a,b,c,d in((0,10,31,1),(0,-10,31,1),(15,0,1,20),(-15,0,1,20))]; s.tube([(145,40,16),(146,40,26),(160,40,31),(174,40,26),(175,40,16)],.8,'black'); s.box((160,40,3.6),(29,19,8),'polyR','prop',.3)
 # ---- the machine that mops the floor all night
-mx,my,mr=-88,23,.12
+mx,my,mr=-88,28.6,.12
 C,Sn=math.cos(mr),math.sin(mr); Q=lambda a,b,c:(mx+a*C-b*Sn,my+a*Sn+b*C,c)
 
 s.box(Q(0,0,8.5),(40,24,11),'mach','prop',2.4,(0,0,mr)); s.box(Q(-3,0,19),(31,21,12),'conv','prop',2.4,(0,0,mr)); s.box(Q(13,0,27),(5,20,5),'black','prop',1,(0,0,mr)); s.cyl(Q(15,0,3.2),10.5,2.6,'polyB','Z','prop',36,.2); s.cyl(Q(15,0,1.4),10,2.6,'bristle' if 'bristle' in MATS else 'black','Z',None,36,.1); s.box(Q(-23,0,3),(3,29,4),'black','prop',.4,(0,0,mr)); s.cyl(Q(-12,0,26),1.2,5,'steel','Z',None,16,.1); ball(s,Q(-12,0,30.5),2.4,lampm(s,'amber','#ff9a1e',12,7),(1,1,1.2),lm='none'); s.glow(Q(-12,0,31),'#ff9a1e',3.2,1.,'bulb'); light('POINT',Q(-12,0,35),26000,(1.,.5,.10),1.4)

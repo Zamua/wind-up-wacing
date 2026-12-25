@@ -8,7 +8,8 @@ const LINE = ['tape', 'ttape', 'tent', 'lawn', 'pave', 'wood'];
 const touch = g => { let b = null; for (const y of [-.45, -.2, .1, .5]) for (const x of [-.9, -.5, 0, .5, .9]) { const o = add(add(add(c.p, c.r, x), c.u, y), c.f, .5), h = w.w.castRay(new R.Ray(o, c.f), 3.2, true, undefined, (1 << 16) | 4); if (h && (!b || h.timeOfImpact < b.t)) { const q = add(o, c.f, h.timeOfImpact), d = sub(q, g.p); b = { t: h.timeOfImpact, o: `${w.surf.get(h.collider.handle) || '?'} ${q.x.toFixed(1)},${(-q.z).toFixed(1)},${q.y.toFixed(1)} (${dot(d, g.r).toFixed(1)} of ${(g.w / 2).toFixed(1)}, up ${dot(d, g.u).toFixed(1)})` }; } } return b ? b.o : ''; };
 let hitAt = '';
 // lane: 0 the middle, 1 the wheels just inside the edge, over 1 the car stands on the line (only where a line is all there is)
-const side = (s, l) => { const g = T.at(wrap(s)), k = Math.abs(l), tape = LINE.includes(g.st), h = g.w / 2; return Math.sign(l) * (k > 1 && tape ? h - .4 : Math.min(k, 1) * (h - 1.35)); };
+const side = (s, l) => { const g = T.at(wrap(s)), k = Math.abs(l), tape = LINE.includes(g.st), h = g.w / 2; if (/^(pipe|bowl|half)/.test(g.st)) return l * Math.min(3, h * .4);   // in a pipe the edges are its walls
+  return Math.sign(l) * (k > 1 && tape ? h - .4 : Math.min(k, 1) * (h - 1.35)); };
 const put = (s, l, v) => { const g = T.at(wrap(s)), d = norm(g.t); c.place(add(add(g.p, g.r, side(s, l)), g.u, .1), d, g.u); c.body.setLinvel(mul(d, v), true); c.alt = null; c.prog = s; c.idx = g.i; c.s = wrap(s); c.safe = s; c.lost = c.off = 0; c.ghost = 0; w.tidy(); c.events.length = 0; };
 const H = []; let tries = 0; const lanes = (process.env.LANES || '-1.2,-1,-.75,-.4,0,.4,.75,1,1.2').split(',').map(Number);
 for (const v of (process.env.V || '8,24,44').split(',').map(Number)) for (const l of lanes) { let s = a + 2, still = 0, hist = [], t = 0; tries++; put(s, l, v); const lim = b - 4;

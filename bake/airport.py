@@ -25,7 +25,7 @@ def ringsweep(prof,m,col,lm='near',keep=None):
     o=mesh('rs',V_,F,None,True); 
     if hasattr(o.data,'shade_smooth_by_angle'): o.data.shade_smooth_by_angle(angle=.6)
     bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context='VERTS'); bm.to_mesh(o.data); bm.free(); return s.add(o,m,col,lm)
-out=lambda i:not(CN-1<=RP[i][1] and 93<=math.degrees(math.atan2(RP[i][1]-CN,RP[i][0]-CX))<147)       # the rim is open where the belt leaves
+out=lambda i:not(CN-1<=RP[i][1] and 93<=math.degrees(math.atan2(RP[i][1]-CN,RP[i][0]-CX))<147 or RP[i][1]<CS and 188<math.degrees(math.atan2(RP[i][1]-CS,RP[i][0]-CX))%360<219)       # the rim is open where the belt leaves and where the road comes in
 ringsweep([(-9.2,CZ),(9.2,CZ)][::-1],None,'belt','phys'); ringsweep([(-9.2,CZ-.9),(9.2,CZ-.9)],'beltm',None)
 ringsweep([(9.0,CZ-1),(9.0,CZ+.55),(9.3,CZ+.8),(10.0,CZ+.8),(10.5,CZ+.4),(10.5,CZ-1.2),(10.1,CZ-1.6),(10.1,1.4),(9.5,1.2),(9.5,0)],'steelb','prop',keep=out)
 ringsweep([(-18,CZ+6.4),(-13.6,CZ+5.6),(-10.6,CZ+1.2),(-10.0,CZ+.8),(-9.3,CZ+.8),(-9.0,CZ+.55),(-9.0,CZ-1)],'railm','prop')
@@ -137,6 +137,7 @@ def trolley(x,y,rz,load=()):
     z=4.7
     for d,k,st in load: case_(*P(0,0,0)[:2],z,d,rz+.05*k,k,st); z+=d[2]+.1
 trolley(-196,-141,.12,(((18,11.5,6.4),5,1),((15,10,5.4),3,0))); trolley(-160,-40,.35,(((17,11,6),6,4),)); trolley(-206,-34,-1.2)
+s.box((-145.6,-79.2,3.3),(9,9,6.8),'cardb' if 'cardb' in MATS else 'card','paper',.2,(0,0,-.41))      # the rim is round and the road's end is straight: without this a slow car on the right puts its nose into the gap
 # what holds up the road to the carousel: suitcases, of course
 for i,(xy,w) in enumerate((((-201.5,-75),0),((-188.5,-64.3),1),((-172,-62.2),2),((-157,-67.3),3))):
     i_=s.near(*xy); z=s.P[i_][2]-.75-abs(s.R[i_][2])*7.6-abs(s.T[i_][2])*4.2; z-=1.5*(i>1); d=(15,10,max(1.4,z if i<2 else z/2)); rz=math.atan2(s.T[i_][1],s.T[i_][0])+math.pi/2; b=.06
@@ -163,7 +164,7 @@ s.box((-166,y1-.6,31.2),(17,1.6,2.4),'skiny',None,.2); [s.box((-166+q*7.8,y1-.6,
 signbox((-120,y1-1.2,34),36,9.4,-math.pi/2,'staff',back=False); signbox((-70,y1-1.2,34),34,8.6,-math.pi/2,'oversize',back=False); signbox((WB-1.2,116,33),36,9,math.pi,'toapron',back=False)
 # very large bags: a case for a double bass, a trunk, one enormous suitcase
 case_(-84,138,0,(36,11,27),.06,1,0); case_(-52,139,0,(21,9,29),-.1,7,2); limb([(-30,140,2),(-30,140,10),(-30,140.4,20),(-30,141,27),(-30,141.4,38),(-30,141.6,47)],[(10,4.6),(11.5,5),(7,4.4),(8.4,4.4),(3,2.6),(3.6,2.4)],'dark',18,5,up=(0,1,0),col='prop'); [s.box((-30+q*10,136.5,14+a),(1.4,1,2),'brassd',None,.2) for q in(1,-1) for a in(-6,6)]
-crate(-120,137,0,20,.15,1); crate(-122,138,15.2,14,-.2,2); crate(-143,140,0,15,.3,0)
+crate(-120,139.6,0,20,.15,1); crate(-122,140.2,15.2,14,-.2,2); crate(-143,140,0,15,.3,0)
 # a cage of things that missed their flight, in the middle of the loop
 CG=(-176,-118,80,103)
 for i,(x,y,z,d,rz,k,st) in enumerate(((-168,92,0,(16,10,6),.2,0,1),(-168,92,6.1,(14,9,5.4),-.3,1,2),(-167,92.4,11.6,(13,9,5),.5,3,3),(-150,90,0,(17,11,6.4),1.3,4,4),(-150,90,6.5,(14,9.6,5.6),1.0,2,0),(-134,94,0,(15,10,6),-.5,5,5),(-133,85,0,(12,6,16),.8,6,1),(-120,91,0,(16,10.6,6.2),.1,7,2),(-120,91,6.3,(13,9,5),.4,0,None),(-158,84,0,(11,5.6,15),-.4,3,4))): case_(x,y,z,d,rz,k,st)
