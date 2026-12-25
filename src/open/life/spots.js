@@ -1,0 +1,37 @@
+// Sounds that belong to a place, and one draught that carries leaves. None of it plays by itself, see sound.js.
+import { V, clamp, T } from '../beast.js'; import { Leaves } from '../leaves.js'; import { lsfx, far } from './sound.js';
+const E = new T.Euler(), Q = new T.Quaternion(), R = Math.random, NOTE = n => 261.6 * 2 ** (n / 12);
+// somebody behind a window practises. There is one place where it always goes wrong. Whoever honks makes them stop for a while; whoever stays below the window and keeps quiet hears it come right in the end
+const PIECE = [[0, 4], [1, 7], [2, 12], [3, 11], [4, 9], [5, 7], [6, 5], [7, 4], [8, 2], [9, 5], [10, 9], [11, 7], [12, 4], [14, 0]], BASS = [[0, -12], [2, -5], [4, -7], [6, -12], [8, -10], [10, -5], [12, -12], [14, -12]], END = [[15, 4], [15.5, 7], [16, 12]];
+export class Piano {
+  constructor(S, at) { this.S = S; this.p = V(at[0], at[2], -at[1]); this.wait = 1.5; this.i = 0; this.L = null; this.good = 0; }
+  begin() { const S = this.S, ok = this.good >= 2 || S.flag('piano') && R() < .5, L = []; for (const [t, n] of PIECE) { if (!ok && t === 10) { L.push([t, 8], [t + .05, 9.0]); break; } L.push([t, n]); } if (!ok) L.push([11.6, 9], [12.5, 8], [14, 9]); for (const q of BASS) if (ok || q[0] < 10) L.push(q); if (ok) L.push(...END); this.ok = ok; this.L = L.sort((a, b) => a[0] - b[0]); this.t = -.2; this.b = ok ? .235 : .27 + R() * .03; }
+  honk(p) { if (this.L && p.distanceTo(this.p) < 300) { const q = far(this.S, this.p, 340, .5); for (const n of [0, 1, 6]) lsfx('piano', { ...q, k: NOTE(n), wet: .6 }); this.L = null; this.wait = 7; this.good = 0; } }
+  tick(dt) { if (!dt) return; const S = this.S, m = S.sess.me.v.mid, d = m.distanceTo(this.p); if (!this.L) { if ((this.wait -= dt) < 0) { if (d < 330) this.begin(); else this.wait = 1; } return; } this.t += dt / this.b; while (this.L.length && this.L[0][0] <= this.t) { const [, n] = this.L.shift(), q = far(S, this.p, 340, n < 0 ? .3 : .5); lsfx('piano', { ...q, k: NOTE(n), wet: .6 }); } if (!this.L.length) { const near = d < 250 && S.mode === 'roam'; if (this.ok) { this.good = 0; if (near) { S.flag('piano', 1); S.mood(S.sess.me, 'happy'); S.hop(S.sess.me, .5); S.later(1, () => S.mode === 'roam' && S.mood(S.sess.me, 'awake')); } this.wait = 9; } else { this.good = near ? this.good + 1 : 0; this.wait = 2 + R() * 1.5; } this.L = null; } }
+}
+// now and then a note from there: kind, every so many seconds, how loud, how far it carries. shy: silent while somebody is close by or loud
+export class Spots {
+  constructor(S, L) { this.S = S; this.L = L.map(o => ({ ...o, p: o.at ? V(o.at[0], o.at[2] ?? 20, -o.at[1]) : null, t: R() * (o.every || 4), n: 0, quiet: 0, tune: R() * 4 | 0, k: o.k || .92 + R() * .16 })); }
+  honk(p) { for (const o of this.L) if (o.shy && (!o.p || o.p.distanceTo(p) < 220)) o.quiet = 3 + R() * 4; else if (o.what === 'bark' && (!o.p || o.p.distanceTo(p) < (o.far || 300))) o.t = .5 + R() * .5; }
+  tick(dt) {
+    if (!dt) return; const S = this.S, m = S.sess.me.v.mid, v = Math.abs(S.sess.me.c.speed); for (const o of this.L) {
+      if (o.quiet > 0) { o.quiet -= dt; continue; } if ((o.t -= dt) > 0) continue; const d = o.p ? o.p.distanceTo(m) : 0, r = o.far || 180; o.t = (o.every || 4) * (.55 + R() * .9); if (d > r) continue; if (o.shy && d < 26 && v > 2) { o.quiet = 2 + R() * 2; continue; } const q = o.p ? S.near(o.p) : { pan: Math.sin(S.sess.t * .7 + o.k * 9) * .7 }, l = (o.v || .5) * clamp((1 - d / r) * 1.5, 0, 1);
+      if (o.what === 'song') { if (R() < .3) o.tune++; lsfx('song', { pan: q.pan, v: l, n: o.tune, k: o.k, wet: .5 }); } else if (o.what === 'chime') { const c = [0, 2, 4, 7, 9]; for (let i = 0; i < 2 + R() * 4; i++) lsfx('chime', { pan: q.pan, v: l * (.5 + R() * .5), k: NOTE(24 + c[R() * 5 | 0]), in: i * (.12 + R() * .2), wet: .5 }); } else lsfx(o.what, { pan: q.pan, v: l, k: o.k, wet: .4 });
+    }
+  }
+}
+// a small whirlwind that picks up the leaves and wanders on. In the middle of it a small car dances
+export class Whirl {
+  constructor(S, o) { this.S = S; this.P = o.path.map(P_ => P_.map(([x, y]) => V(x, 0, -y))); this.t = 6; this.on = null; const L = this.lv = new Leaves(S.core, S.turf, S.sess.rv.tex); this.L = L.L.map((_, i) => { L.add(0, 0, 0, 0, 0, 0, 0, 0); return { a: i * 2.4, h: R(), r: R(), w: 2.6 + R() * 2.2, s: .5 + R() * .75, up: .16 + R() * .2, x: R() * 6, z: R() * 6 }; }); L.L.forEach(q => { q.t = 9; q.d = 0; }); L.o.visible = false; }
+  begin() { const m = this.S.sess.me.v.mid, d = P => Math.min(...P.map(q => Math.hypot(q.x - m.x, q.z - m.z))), P = this.P.reduce((a, b) => d(b) < d(a) ? b : a); if (d(P) > 230) { this.t = 4; return; } const a = Math.hypot(P[0].x - m.x, P[0].z - m.z) > Math.hypot(P.at(-1).x - m.x, P.at(-1).z - m.z) ? P : [...P].reverse(); this.on = { P: a, i: 0, p: a[0].clone(), t: 0, hit: 0, k: 0, far: 0 }; }
+  tick(dt) {
+    if (!dt) return; const S = this.S, lv = this.lv; if (!this.on) { if ((this.t -= dt) < 0 && S.mode === 'roam') this.begin(); return; } const o = this.on, D = S.sess.dust, me = S.sess.me, m = me.v.mid; let g = o.P[o.i + 1]; o.t += dt; if (S.mode !== 'roam') g = null; o.k = clamp(o.k + (g ? dt : -dt * .8), 0, 1); if (!g && !o.k) { this.on = null; lv.o.visible = false; this.t = 12 + R() * 20; return; }
+    if (g) { const dx = g.x - o.p.x, dz = g.z - o.p.z, l = Math.hypot(dx, dz), v = 15 + 5 * Math.sin(o.t * 1.3), w = Math.sin(o.t * 1.9) * .7; if (l < 3) o.i++; else { o.p.x += (dx / l + dz / l * w) * v * dt; o.p.z += (dz / l - dx / l * w) * v * dt; } } o.p.y += (S.ground(o.p.x, o.p.z) - o.p.y) * (o.t < .1 ? 1 : Math.min(1, dt * 6)); const see = S.far(o.p) < 2; lv.o.visible = see; if (!see) return;
+    this.L.forEach((q, i) => { q.a += q.w * dt * (1.5 - q.h * .5); q.h += q.up * dt; if (q.h > 1) { q.h = 0; q.r = R(); } q.x += dt * 5; q.z += dt * 3.4; const r = (1.8 + q.h * 4.2 + q.r * 2.2) * (.5 + .5 * o.k), k = Math.min(1, q.h * 9, (1 - q.h) * 5) * o.k, sw = Math.sin(o.t * 2.1 + q.h * 3) * q.h * 1.6; Q.setFromEuler(E.set(Math.sin(q.x) * 1.2, q.a, Math.sin(q.z) * .9, 'YXZ')); lv.A.setXYZW(i, o.p.x + Math.cos(q.a) * r + sw, o.p.y + .3 + q.h * q.h * 17, o.p.z + Math.sin(q.a) * r, q.s * k); lv.Q.setXYZW(i, Q.x, Q.y, Q.z, Q.w); }); lv.A.needsUpdate = lv.Q.needsUpdate = true;
+    if (R() < dt * 14) { const L = S.sess.rv.light(V(o.p.x, o.p.y + 5, o.p.z), 0, this.six ||= Array.from({ length: 6 }, () => V()))[2], a = R() * 6.28; D.add(o.p.x + Math.cos(a) * 2, o.p.y + .3, o.p.z + Math.sin(a) * 2, -Math.sin(a) * 9, 5, Math.cos(a) * 9, .9, .8, [L.x * .4, L.y * .36, L.z * .3], .2, 0, 2); }
+    if ((this.sT = (this.sT || 0) - dt) < 0) { this.sT = 1.1; lsfx('whirl', far(S, o.p, 130, .4)); } const d = Math.hypot(m.x - o.p.x, m.z - o.p.z); o.hit -= dt; if (g && d < 4.6 && o.hit < 0 && Math.abs(m.y - o.p.y) < 5 && me.c.ground && !S.held) { o.hit = 2.5; me.c.push({ x: 0, y: 9.5, z: 0 }); S.mood(me, 'startled'); S.later(.6, () => S.mode === 'roam' && S.mood(me, 'happy')); S.later(1.8, () => S.mode === 'roam' && S.mood(me, 'awake')); }
+  }
+  dispose() { this.lv.dispose(); }
+}
+// down below, a horn comes back, softer each time. Sometimes once more than it should
+export class Echo { constructor(S) { this.S = S; this.n = 0; } honk() { this.n++; for (let i = 1; i < 5; i++) lsfx('echo', { in: i * .42, v: .55 / i ** 1.2, pan: i % 2 ? -.6 : .6, k: 1 - i * .008, wet: .9 }); if (this.n % 5 === 3) lsfx('echo', { in: 3.6, v: .30, pan: .1, k: .56, wet: 1 }); } tick() { } }

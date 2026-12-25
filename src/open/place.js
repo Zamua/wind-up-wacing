@@ -1,6 +1,6 @@
 // A place of the open story. It stands on the same stage as the story in rooms (tale/), so cars, clowns, scenes and races work the same, and it has a scene, a physics and actors of its own. trip.js puts one place beside the next. How a place is made: README.md
 import * as T from 'three'; import { Tale } from '../tale/tale.js'; import { Session } from '../session.js'; import { Host, V, clamp, lerp, rel } from '../tale/stage.js'; import { SC } from '../tale/scenes.js'; import { curve } from '../tale/props.js'; import { music, hush, sfx } from '../audio.js'; import { song } from '../tale/sound.js'; import { input } from '../input.js'; import { ROOMS } from '../rooms.js'; import { save } from '../save.js';
-import R from '@dimforge/rapier3d-compat'; import { World } from '../sim/world.js'; import { Track } from '../sim/track.js'; import { RoomView } from '../gfx/room.js'; import { Wander } from '../tale/wander.js'; import { beast } from './beast.js'; import { Turf } from './turf.js'; import { Leaves } from './leaves.js'; import { Top } from './things.js'; import { Acorns } from './acorns.js'; import { log, note } from './log.js'; import { Birds } from './birds.js'; import { Locks } from './locks.js'; import { qsfx } from './square/sound.js';
+import R from '@dimforge/rapier3d-compat'; import { World } from '../sim/world.js'; import { Track } from '../sim/track.js'; import { RoomView } from '../gfx/room.js'; import { Wander } from '../tale/wander.js'; import { beast } from './beast.js'; import { Turf } from './turf.js'; import { Leaves } from './leaves.js'; import { Top } from './things.js'; import { Acorns } from './acorns.js'; import { log, note } from './log.js'; import { Birds } from './birds.js'; import { Locks } from './locks.js'; import { qsfx } from './square/sound.js'; import { Life, lifeBodies } from './life/life.js';
 export const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z); const E = new T.Euler(), LAPS = 2, v3 = p => V(p.x, p.y, p.z);
 export class Place extends Tale {
   static id = ''; static D = null; static ACT = {};
@@ -23,7 +23,7 @@ export class Place extends Tale {
   // ---- into being
   // whatever makes, moves or takes away something that is drawn does so with the place's own scene in front, and with the camera it is seen by
   in_(f, cam) { const c = this.core, was = [c.scene, c.cam, c.near, c.lm, c.cut, c.dark]; c.scene = this.stage_; c.dark = !!this.constructor.D.candle; if (cam) c.cam = cam; try { return f(); } finally { [c.scene, c.cam, c.near, c.lm, c.cut, c.dark] = was; } }
-  need() { return Promise.all(this.constructor.bodies.map(async n => { const k = n.split('_').pop(); this.shapes[k] ||= await beast(n); })); }
+  need() { return Promise.all([...new Set([...this.constructor.bodies, ...lifeBodies(this.id)])].map(async n => { const k = n.split('_').pop(); this.shapes[k] ||= await beast(n); })); }
   // the first place, behind the loading picture. on: go on where you were
   async begin(k, on) {
     const g = ++this.gen, D = this.D = this.constructor.D; this.k = k; this.n = 1; this.busy = true; hush(); song.stop(); music(null); this.hud.clear(); this.hud.mode('film'); this.ui.hud(false); const [A] = await Promise.all([this.load(D.room, !!ROOMS[D.room]), this.need()]); if (!A || g !== this.gen) return; await new Promise(r => setTimeout(r, 30)); if (g !== this.gen) return;
@@ -39,7 +39,7 @@ export class Place extends Tale {
     const won = this.flag('won_' + this.id), at = D.clown && D.clown(this); this.stage = won ? 2 : 0; this.clown = this.host = at ? new Host(this, D.look, at, D.host) : null; if (this.host) this.hosts.push(this.host); this.ways = (D.ways ? D.ways(this) : []).map(P => curve(P, 1)); this.trails = D.trails ? D.trails(this) : []; this.extra.push(...this.trails); yield;
     this.top = new Top(this); this.locks = new Locks(this); this.birds = new Birds(this); this.extra.push(this.top, this.locks, this.birds); yield;
     this.roomy(); this.seats(true); this.put(S.me, D.start(S)); S.me.c.base_ = this.spotOf(D.start(S)); for (const o of this.crew) o.c.base_ = this.spotOf(o.seat || D.start(S)); if (this.host) this.host.up_().mood(won ? 'friend' : D.grim || (D.no === 'palm' ? 'palm' : D.no ? 'fold' : 'friend')); if (won) for (const o of this.crew) { this.wake(o); this.mood(o, 'warm'); } yield;
-    const r = this.live_(); if (r && r.next) yield* r; if (!slow) return; for (let i = 0; i < 40; i++) { S.w.step(); if (i % 4 === 3) yield; } S.w.hits.length = 0; for (const o of S.cars) { o.c.read(); o.p0 = v3(o.c.p); o.p1 = o.p0.clone(); o.q0 = o.q1 = { ...o.c.q }; o.c.events.length = 0; }   // everybody has come to rest
+    const r = this.live_(); if (r && r.next) yield* r; if (Life.has(this.id)) { this.life = new Life(this); this.extra.push(this.life); yield* this.life.raise(); } if (!slow) return; for (let i = 0; i < 40; i++) { S.w.step(); if (i % 4 === 3) yield; } S.w.hits.length = 0; for (const o of S.cars) { o.c.read(); o.p0 = v3(o.c.p); o.p1 = o.p0.clone(); o.q0 = o.q1 = { ...o.c.q }; o.c.events.length = 0; }   // everybody has come to rest
   }
   live_() { }
   spawn() { return this.D.start(this.sess); }   // where you stand when you start here
@@ -91,6 +91,7 @@ export class Place extends Tale {
     can.sort((a, b) => a[3] - b[3]); const c = this.can = can[0] || null; if (this.lead) H_.bubble('lead', c && c[0] === 'race' ? 'flag' : null, () => this.above(this.lead), { call: true }); H_.bubble('host', c && c[2] && c[0] !== 'race' ? c[1] : null, () => c[2](), { call: true }); H_.act(c ? c[1] : null); if (ask && c && c[0] === 'race') this.dares(dt, dl);
     for (const o of this.crew) { const d = flat(p, o.v.mid); if (!o.mum) o.eye = d < 30 ? 'me' : null; if (!o.eye) o.a.set({ gx: 0, gy: 0 }); } this.path(dt); this.rest(dt, p);
   }
+  honk(o, k, long) { super.honk(o, k, long); if (this.life && o === this.sess.me && this.mode === 'roam') this.life.honk(o.v.mid); }   // who lives here hears you too (life/)
   shy() { return false; }                                                          // the clown doesn't want to meet you now
   winders() { return this.stage === 2 && this.clown ? [this.clown] : []; }         // who winds you
   toot() { const S = this.sess, c = this.can; if (this.mode === 'roam' && !(S.hornT > S.t - .35) && c) { if (c[0] === 'wind') { S.hornT = S.t; this.honk(S.me); this.host = c[4]; return this.scene(SC.refill(this), 'refill'); } if (typeof c[4] === 'function') { S.hornT = S.t; this.honk(S.me); return c[4](); } } super.toot(); }
@@ -122,7 +123,7 @@ export class Place extends Tale {
   far(at) { if (this.mode === 'scene' || this.mode === 'race') return 0; const C = this.core.cam, v = V(at.x, at.y + 4, at.z).applyMatrix4(C.matrixWorldInverse), d = -v.z, w = Math.tan(C.fov * Math.PI / 360) * C.aspect; return d < -14 || Math.abs(v.x) > w * Math.max(0, d) + 14 ? 2 : d > 120 ? 1 : 0; }   // 2: out of sight, 1: far away
   // ---- every picture
   // once everybody is where they are, and before it is drawn (D.tick in the rooms)
-  live_all(dt) { const me = this.sess.me; if (this.turf) this.turf.tick(); if (!this.paused && this.leaves) this.leaves.tick(dt, me, this.outside(me.v.mid)); if (this.acorns) this.acorns.tick(this.paused ? 0 : dt); this.live(dt); this.locks.tick(this.paused ? 0 : dt); this.birds.tick(this.paused ? 0 : dt); me.aboard = !!this.held; me.swims = !!this.rides; if (this.held) this.carry(me, ...this.held()); this.top.tick(dt); if (this.mode === 'roam') this.map.tick(dt, me.v.mid, Math.atan2(-me.v.f.z, me.v.f.x), this.marks_()); }
+  live_all(dt) { const me = this.sess.me; if (this.turf) this.turf.tick(); if (!this.paused && this.leaves) this.leaves.tick(dt, me, this.outside(me.v.mid)); if (this.acorns) this.acorns.tick(this.paused ? 0 : dt); this.live(dt); this.locks.tick(this.paused ? 0 : dt); this.birds.tick(this.paused ? 0 : dt); if (this.life) this.life.tick(this.paused ? 0 : dt); me.aboard = !!this.held; me.swims = !!this.rides; if (this.held) this.carry(me, ...this.held()); this.top.tick(dt); if (this.mode === 'roam') this.map.tick(dt, me.v.mid, Math.atan2(-me.v.f.z, me.v.f.x), this.marks_()); }
   live() { }
   outside() { return true; }   // where leaves fall
   face(o, dt) { super.face(o, dt); if (!this.D.dark) o.v.lamps = this.trip.inside(this, o.v.mid) ? 1 : 0; }   // D.dark: a place where one needs lamps

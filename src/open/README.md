@@ -139,3 +139,13 @@ A side road out of the park, for anybody who has crossed the pond, before the en
 
 ## Commits and releases
 Straight to main, small, `git pull --rebase` first, only your own files, built with `node build.mjs`. A place that isn't ready is not reachable by a player: its door stays shut (`open: S => false`). Lead sends releases, everybody else says when a place is ready.
+
+## Life (`life/`)
+What lives and stirs in a place besides those who have a part in the story. A place gets some with an entry in `life/where.js`: `farm: { bodies: [...Flock.bodies], has: [S => new Flock(S, { at: [x, y, z], n: 5, r: 15, perch: [[x, y, z], ...] }), ...] }`, places as in bake/. `place.js` makes it after `live_()`, ticks it, and tells it when you honk; nothing else is needed.
+- `Flock` sparrows: `at` where they feed, `perch` places above (a fence, the back of a bench) they flee to. z may be null for what has a collider. One sits down on whoever stands still among them.
+- `Cat` one for a place: `beds` where it sleeps, `run` the way across the road.
+- `Parked` big cars that answer the horn in its rhythm: `[[kind, x, y, yaw, height], ...]`, exactly where bake/ has parked them.
+- `Wet` puddles `[[x, y, half length, half width, height], ...]`: splash and wet tracks. With a pot: paint, whose tracks stay (flag `paint`, one pot in all the places).
+- `Flits` butterflies over `beds`; `{ moth: true, n }` moths that come to your lamps (dark places). `Fires` fireflies. `Ants` along a `path`. `Frogs` where there is `water`. `Whirl` a whirl of leaves along `path` (needs turf).
+- `Spots` sounds that belong to a place, `Piano` somebody practising behind a window, `Echo` for a tunnel.
+Rules: nothing in here is solid, holds a car or needs light of its own; no sound goes on by itself (one-shots asked for by `tick`), so all is silent and still with dt 0. A new piece has `tick(dt)`, `dispose()` and, if it hears you, `honk(p)`. Test: `dev/s/life.mjs`, PART= the place.
