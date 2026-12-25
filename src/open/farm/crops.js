@@ -5,7 +5,7 @@ const CV = COMMON.replace(/gl_FragCoord/g, 'vec4(0.)'), CELL = 22, HIGH = 40, rn
 const bytes = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < a.length; i++) a[i] = b.charCodeAt(i); return a; };
 const LV = 64, FLAT = 1.56;   // the squares of 2 round the camera whose stalks really swing, and how far down is down
 // A stalk is an arc of always the same length: stiff from the ground when it lies, bent in the middle when it only leans. tV: how far it leans and which way, tP: the tracks farther off.
-const VS = `uniform float uFar, uNear; attribute vec4 aB, iA, iB; uniform sampler2D tL, tP, tV; uniform vec4 uBox, uGap; uniform vec3 uLive; varying vec3 vP, vI, vS; varying float vt, vk, vw, vs;
+const VS = `uniform float uFar, uNear; attribute vec4 aB, iA, iB; uniform sampler2D tL, tP, tV; uniform vec4 uBox, uGap; uniform vec3 uLive; uniform float uLow; varying vec3 vP, vI, vS; varying float vt, vk, vw, vs;
 void main(){ float t=aB.w, an=iA.z, h=iA.w, c=cos(an), s=sin(an), far=distance(iA.xy,uEye.xz); vec2 o=vec2(aB.x*c-aB.y*s,aB.x*s+aB.y*c), b=iA.xy+o; float wd=aB.z, R=0.; vec2 D=vec2(0.);
 #ifdef STUB
  vec2 g=uGap.zw-uGap.xy; float k=clamp(dot(b-uGap.xy,g)/(dot(g,g)+.01),0.,1.); R=smoothstep(5.6,3.,length(b-uGap.xy-g*k)); D=vec2(c,s);
@@ -17,10 +17,13 @@ void main(){ float t=aB.w, an=iA.z, h=iA.w, c=cos(an), s=sin(an), far=distance(i
  vec2 L=D*R*(FLAT-.03*fract(iB.z*29.+aB.x*3.1))+(vec2(.075+.05*gust,.03*gust)+vec2(own,-own)*.018)*(1.-r1); float an_=min(length(L),FLAT)+1e-4; vec2 d=L/length(L+1e-5);
 #ifndef STUB
  // what would hang across the view, from the side of a bend or out of an older track, lies down as well
- if(far<70.&&uGap.x!=0.){ vec2 g=uGap.zw-uGap.xy; float l=length(g)+.01, f=0.; g/=l; for(int i=1;i<5;i++){ float k=float(i)*.25, ca=an_*(mix(.35,1.,r1*r1)*(1.-k*.5)+k*.5); vec2 q=b+d*sin(ca)*h*k-uGap.xy; float y=cos(ca)*h*k; f=max(f,smoothstep(7.,3.4,length(q-g*clamp(dot(q,g),-1.,l+6.)))*smoothstep(12.,7.,y)); } an_=mix(an_,FLAT,f); r1=max(r1,f); }
+ if(far<70.&&uGap.x!=0.){ vec2 g=uGap.zw-uGap.xy; float l=length(g)+.01, f=0.; g/=l; for(int i=1;i<8;i++){ float k=float(i)/7., ca=an_*(mix(.35,1.,r1*r1)*(1.-k*.5)+k*.5); vec2 q=b+d*sin(ca)*h*k-uGap.xy; float y=cos(ca)*h*k; f=max(f,smoothstep(7.5,4.6,length(q-g*clamp(dot(q,g),-1.,l+6.)))*smoothstep(14.,9.,y)); } an_=mix(an_,FLAT,f); r1=max(r1,f); }
 #endif
  h*=1.-.5*r1*r1*r1; if(abs(aB.z)>1.) wd*=1.-.9*r1; float hg=an_*mix(.35,1.,r1*r1), be=an_-hg;
  float ca=hg+be*t*.5, ta=hg+be*t; vec3 p=vec3(b.x+d.x*sin(ca)*h*t,iB.w+cos(ca)*h*t+.05*fract(iB.z*37.)+.1*r1,b.y+d.y*sin(ca)*h*t);
+#ifndef STUB
+ if(far<70.&&uGap.x!=0.){ vec2 g=uGap.zw-uGap.xy, q=p.xz-uGap.xy; float l=length(g)+.01; g/=l; p.y=min(p.y,mix(p.y,uLow,smoothstep(5.,2.8,length(q-g*clamp(dot(q,g),-2.,l+1.)))*smoothstep(15.,11.,p.y-uLow))); }   // the ground isn't level, so what lies can still stick out
+#endif
  vec3 e=cross(vec3(d.x*sin(ta),cos(ta),d.y*sin(ta)),uEye-p); e/=length(e)+1e-4; p+=e*wd; vS=e; vs=sign(aB.z);
  vI=max(pow(texture2D(tL,iB.xy).rgb,vec3(LMP))*LMR,vec3(.30,.27,.22)); vP=p; vt=t; vk=iB.z+aB.x*.37; vw=r1; if(far>uFar) p.y=iB.w-9.; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`.replace(/FLAT/g, FLAT.toFixed(2));
 const LIT = `uniform vec3 cA, cB; uniform vec4 uHaze; vec3 haze(vec3 c, vec3 P, vec3 v){ if(uHaze.w>0.){ float hz=1.-exp(-max(0.,length(uEye-P)-70.)*uHaze.w); c=mix(c,mix(uHaze.rgb,uHazeS,pow(max(0.,dot(v,uMoon)),5.)*.85),hz); } return c; }\n`.replace('uniform vec4 uHaze; ', COMMON.includes('uHaze') ? '' : 'uniform vec4 uHaze; ');
@@ -36,7 +39,7 @@ export class Crops {
     const [x0, x1, y0, y1] = M.wheat; this.box = [x0, x1, y0, y1]; this.tw = Math.ceil((x1 - x0) / 2); this.th = Math.ceil((y1 - y0) / 2); this.px = new Uint8Array(this.tw * this.th * 4); for (let i = 0; i < this.px.length; i += 4) { this.px[i + 1] = this.px[i + 2] = 128; this.px[i + 3] = 255; } this.tp = new T.DataTexture(this.px, this.tw, this.th); this.tp.magFilter = this.tp.minFilter = T.LinearFilter; this.tp.needsUpdate = true;
     // what swings: how far each square of 2 leans, how fast that changes, which way (unit)
     const N = this.tw * this.th; this.a = new Float32Array(N); this.v = new Float32Array(N); this.dx = new Float32Array(N); this.dz = new Float32Array(N); this.want = new Float32Array(LV * LV); this.wx = new Float32Array(LV * LV); this.wz = new Float32Array(LV * LV); this.own = new Int32Array(LV * LV).fill(-1); this.lp = new Uint16Array(LV * LV * 4); this.tv = new T.DataTexture(this.lp, LV, LV, T.RGBAFormat, T.HalfFloatType); this.tv.wrapS = this.tv.wrapT = T.RepeatWrapping; this.tv.magFilter = this.tv.minFilter = T.LinearFilter; this.tv.needsUpdate = true; this.Q = []; this.was = new T.Vector3(1e9, 0, 0); this.near = { low: 36, mid: 44 }[core.qn] || 60;
-    const D = { LMR: J.lmr.toFixed(3), LMP: J.lmp.toFixed(4) }, U = this.U = { ...core.U, tL: { value: tex.floor }, tP: { value: this.tp }, uBox: { value: new T.Vector4(x0, -y1, 1 / (x1 - x0), 1 / (y1 - y0)) }, uGap: { value: new T.Vector4() }, tV: { value: this.tv }, uLive: { value: new T.Vector3(0, 0, 0) }, uNear: { value: this.near }, uFar: { value: this.R } }, C = (a, b) => ({ cA: { value: new T.Color(a) }, cB: { value: new T.Color(b) } });
+    const D = { LMR: J.lmr.toFixed(3), LMP: J.lmp.toFixed(4) }, U = this.U = { ...core.U, tL: { value: tex.floor }, tP: { value: this.tp }, uBox: { value: new T.Vector4(x0, -y1, 1 / (x1 - x0), 1 / (y1 - y0)) }, uGap: { value: new T.Vector4() }, tV: { value: this.tv }, uLive: { value: new T.Vector3(0, 0, 0) }, uLow: { value: 0 }, uNear: { value: this.near }, uFar: { value: this.R } }, C = (a, b) => ({ cA: { value: new T.Color(a) }, cB: { value: new T.Color(b) } });
     const mk = (vs, fs, u, d) => { const m = new T.ShaderMaterial({ vertexShader: CV + vs, fragmentShader: COMMON + fs, side: T.DoubleSide, defines: { ...D, ...d } }); m.uniforms = { ...U, ...u }; return m; }; this.mats = [mk(VS, FS, C('#7d5a1e', '#e0b04a')), mk(VS, FS, C('#a8843c', '#e6c672'), { STUB: 1 }), mk(VF, FF, C('#7d5a1e', '#dcaa44'))];
     // a stalk: thin, then an ear. aB: where it stands, how far out this corner is, how high. position.x: 1 for those that go when it is farther off, while the other four grow thicker, so nobody sees the change
     const tuft = (n, ear) => { const B = [], X = [], R = rnd(317), F = []; for (let q = 0; q < n; q++) { const a = q * 2.4 + R(), r = .25 + 1.6 * Math.sqrt(R()), x = Math.cos(a) * r, y = Math.sin(a) * r, k = (ear ? [1, .93, .97, .88, .52, .95, .36, .9, .72, .99] : [1, .95, .9, .85, .97, .88, .93, 1])[q], P = ear ? [[0, .13], [.5, .11], [.82 * k, .09], [.85 * k, .34], [.90 * k, .40], [.96 * k, .30], [k, .04]] : [[0, .16], [1 * k, .13]], o = B.length / 4; for (const [t, w] of P) B.push(x, y, -w, t, x, y, w, t); for (let i = 0; i < P.length - 1; i++) { const j = o + i * 2; X.push(j, j + 1, j + 2, j + 1, j + 3, j + 2); } if (ear) { const j = B.length / 4, s = R() < .5 ? 1 : -1; B.push(x, y, 0, .22, x, y, s * .01, .235, x, y, s * 2.6, .30 + R() * .1); X.push(j, j + 1, j + 2); } while (F.length < B.length / 4 * 3) F.push(q < 4 ? 0 : 1, 0, 0); } return { b: new T.BufferAttribute(new Float32Array(B), 4), p: new T.BufferAttribute(new Float32Array(F), 3), x: new T.BufferAttribute(new Uint16Array(X), 1), n: X.length / 3 }; };
@@ -89,7 +92,7 @@ export class Crops {
     if (this.dirty && performance.now() > this.vT) { this.vT = performance.now() + 500; this.dirty = false; this.tp.needsUpdate = true; }
   }
   // the camera can always see you: what stands between it and the car leans out of the way
-  gap(p) { const c = this.core.cam.position; if (!p) return this.U.uGap.value.set(0, 0, 0, 0); this.U.uGap.value.set(c.x, c.z, p.x, p.z); this.push(c.x, c.z, p.x, p.z, 3.2, 5); }
+  gap(p) { const c = this.core.cam.position; if (!p) return this.U.uGap.value.set(0, 0, 0, 0); this.U.uGap.value.set(c.x, c.z, p.x, p.z); this.U.uLow.value = p.y - .6; this.push(c.x, c.z, p.x, p.z, 3.2, 5); }
   drop(q) { this.g.remove(q.o); for (const G of q.G) { for (const k of ['position', 'aB']) G.deleteAttribute(k); G.dispose(); } }
   dispose() { for (const q of this.cells.values()) q && this.drop(q); this.cells.clear(); this.core.scene.remove(this.g); this.far.geometry.dispose(); this.mats.forEach(m => m.dispose()); this.tp.dispose(); this.tv.dispose(); }
 }
