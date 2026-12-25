@@ -23,7 +23,7 @@ export class Trip {
   near(P, r) { const p = P.sess.me.v.mid; return this.gates(P.id).some(g => way(g, p) < r); }
   // ---- the place next door
   watch(P, dt) {
-    this.t += dt; if (!this.far && this.t > 4) { this.far = true; for (const g of this.gates(P.id)) fetchAhead(PLACES[g[2]].D.room); }   // its files lie ready before anybody comes near
+    this.t += dt; if (!this.far && this.t > 4) { this.far = true; for (const id of [...this.gates(P.id).map(g => g[2]), ...P.next()]) if (made(id)) fetchAhead(PLACES[id].D.room); }   // its files lie ready before anybody comes near
     const s = P.sess.me.c.spots, q = s && s[s.length - 1]; if (q && q !== this.q_) { this.q_ = q; const r = v => Math.round(v * 100) / 100; log().pos = [P.id, r(q.p.x), r(q.p.y), r(q.p.z), r(Math.atan2(-q.f.z, q.f.x))]; } if ((this.nT = (this.nT || 0) + dt) > 8) { this.nT = 0; note(); }
     if (this.bound || P.mode === 'race' || this.wait > performance.now()) return; const p = P.sess.me.v.mid, N = this.side; let b = null, d = NEAR; for (const g of this.gates(P.id)) { const e = way(g, p); if (e < d) { d = e; b = g; } } if (!b) return; const [D, w, id] = b; if (N && N.D === D) return;
     if (N && N.id === id) { if (N.up) { N.D = D; N.w = w; this.join(N); } return; } if (N && N.D && (D.len && in_t(D, w, p) ? N.D.len && in_t(N.D, N.w, p) : way([N.D, N.w, 0, N.w > 0 ? N.D.a : N.D.b], p) < d * 1.4 + 60)) return; this.bring(id, D, w);

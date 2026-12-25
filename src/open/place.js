@@ -44,6 +44,7 @@ export class Place extends Tale {
   open_(on) { this.busy = false; this.trip.here(this); if (this.start(on)) return; const p = on && this.trip.last(this.id); this.put(this.sess.me, p || this.spawn()); this.W = this.full_; this.lamps_(); this.settle_(); this.roam(); }
   get full_() { return this.D.full || 3; }
   start() { }                                   // true: it begins in its own way
+  next() { return []; }                         // places one gets to from here in another way than through an opening, so that their files lie ready
   arrive() { }                                  // you came in by an opening, a pigeon or the bus. by: its name
   goods() { this.map.carry(log().have.at(-1) || null); }
   // ---- from one place to the next (trip.js)

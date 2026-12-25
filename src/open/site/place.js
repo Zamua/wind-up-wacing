@@ -16,6 +16,7 @@ export class Site extends Place {
   spawn() { const k = this.k; return k < 2 ? SPLASH : k < 5 ? DROP : P(-700, 384, KH, H); }
   start(on) { if (this.k || on) return false; this.put(this.sess.me, this.D.start()); this.settle_(); this.scene(ACT.out(this), 'out'); return true; }
   arrive() { if (!this.k) this.scene(ACT.out(this), 'out'); }
+  next() { return [this.k < 7 ? 'night' : 'button']; }
   safe() { return flat(this.sess.me.v.mid, HOST) < 30; }
   // which way the little lights run
   lead_() { const k = this.k, p = this.sess.me.v.mid; return k < 1 ? -1 : k === 1 ? 0 : k === 2 ? 1 : k === 3 ? p.y < 70 ? 2 : p.y < 140 ? 3 : 4 : k === 4 ? p.y > 60 ? -1 : 5 : k < 7 ? 6 : -1; }

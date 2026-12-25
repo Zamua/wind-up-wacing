@@ -17,6 +17,7 @@ export class Night extends Place {
   get full_() { return this.k < 2 ? 1.6 : this.k === 2 ? .2 : 3; }
   start(on) { const k = this.k, f = { 0: 'off', 3: 'both', 4: 'all', 5: 'dawn' }[k]; if (!f) return false; this.put(this.sess.me, this.spawn()); this.settle_(); this.scene(ACT[f](this), f); return true; }
   arrive() { const k = this.k, f = { 0: 'off', 3: 'both', 4: 'all', 5: 'dawn' }[k]; if (f) this.scene(ACT[f](this), f); }
+  next() { return ['button']; }
   winders() { return this.k > 5 ? [this.clown] : []; }
   shy() { return true; }
   outside(p) { return p.z > -396; }
