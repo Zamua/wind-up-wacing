@@ -12,4 +12,8 @@ export const ROOMS = {
   museum: { name: 'Museum at night', prize: 'fossil', laps: 3 },
   airport: { name: 'Airport', prize: 'layover', laps: 3 },
   street: { name: 'Over the Street', prize: 'comet', laps: 3 },
-  longway: { name: 'The Long Way Home', prize: 'midnight', laps: 1 } };
+  longway: { name: 'The Long Way Home', prize: 'midnight', laps: 1 },
+  train: { name: 'Night train', prize: 'sleeper', laps: 3 },
+  cabin: { name: 'Ski cabin', prize: 'flurry', laps: 3 },
+  beach: { name: 'Beach', prize: 'bucket', laps: 3 },
+  ship: { name: 'Cruise ship', prize: 'ahoy', laps: 3 } };

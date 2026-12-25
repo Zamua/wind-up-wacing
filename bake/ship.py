@@ -1,7 +1,7 @@
 # 24. THE CRUISE SHIP, the last evening. She rolls on a long swell, and everything that is not screwed down goes along: cars, pucks, the grand piano, and what is in the pool. Past the pool, into the ballroom, up its winding staircase round the chandelier and out through the roof, round the funnel, and home down the children's water slide. 1 unit = 3.5 cm; the bow is towards +x
 from holikit import *
 from homekit import hour
-s=Room('ship',(-204,222,-92,92,160)); rnd=random.Random(24); s.meta['sky']='field'; x0,x1,y0,y1,H=s.B; hour(s,(.35,-.55,.75),'#1a2850','#33456e','#7a88b0',.30,1,20)
+s=Room('ship',(-204,222,-92,92,160)); rnd=random.Random(24); s.meta['sky']='sea'; x0,x1,y0,y1,H=s.B; hour(s,(.35,-.55,.75),'#1a2850','#33456e','#7a88b0',.30,1,20)
 CX,CY=128.,0.; RR=50.; UP=76.; HX,HY,HR=2.,21.,28.; on=lambda a,r=RR:(CX+r*math.cos(math.radians(a)),CY+r*math.sin(math.radians(a)))
 WX0,WX1,WY=57.,216.,76.           # the superstructure; its roof is the upper deck
 zr=lambda a:UP*min(1,max(0,(a+20)/350.))
@@ -10,7 +10,7 @@ s.course([[(-22,-51,0,19,'tape'),(10,-51,0,18.5,'tape'),(44,-50,0,17,'tape'),(72
  +[(54.6,50,75.7,13.6,'plastic'),(46,50,74.4,13.4,'plastic'),(26,49.6,70.0,13.2,'plastic',-3)]+[(HX+(HR+q)*math.cos(math.radians(a)),HY+(HR+q)*math.sin(math.radians(a)),66.5-(a-90)*.103,13.2,'plastic',-13) for a,q in((92,0),(120,0),(150,0),(180,0),(210,0),(240,0),(270,0),(300,0),(330,0),(360,0),(390,0),(420,0),(446,0))]
  +[(-20,49.6,24.6,13.4,'plastic',-5),(-38,44,18.0,13.6,'plastic',4),(-51,38,14.0,13.8,'plastic',2),(-61,34.4,13.0,14,'plastic'),(-70.5,32,14.6,14,'air'),(-120,28.5,.3,20,'tape'),(-142,25,0,19.5,'tape'),(-160,14,0,19,'tape'),(-170,-4,0,19,'tape'),(-169,-23,0,19,'tape'),(-157,-40,0,19,'tape'),(-137,-49.6,0,19,'tape'),(-108,-51.4,0,19.5,'tape'),(-64,-51,0,19.5,'tape')]])
 A=s.ART
-M('teak','planks','#b98a58',.55,0,46,'#8a6238',surf='wood'); M('deckw','plaster','#d8d2c4',.7,0,50,'#b9b2a4'); M('hullw','paint','#eceae4',.4,0,40); M('hulln','paint','#1c2c4c',.45,0,40); M('ivory','plaster','#eadfc6',.8,0,40,'#d6c8a8'); M('parq','planks','#b0713c',.30,0,34,'#84502a',surf='wood'); M('carp','fabric','#8e2330',.95,0,14,'#741a26',surf='cloth'); M('runr','fabric','#c8973a',.95,0,14); M('brassm','plain','#d8a548',.22,1,16); M('steelp','plain','#c3c9d0',.25,1,16); M('funr','paint','#c4302a',.35,0,40); M('piano','plain','#0d0e12',.06,0,20); M('ivk','plain','#f2ecd9',.25,0,12); M('velv','fabric','#7a1c2c',1,0,18,'#5e1420'); M('pucr','plastic','#d23a2e',.3,0,10); M('pucy','plastic','#e8b52e',.3,0,10); M('tilep','wtile','#7fd0d8',.12,0,26,'#4fa8b6'); M('cloths','fabric','#f2ece0',.95,0,14); M('glassw','plain','#20304a',.05,0,16); M('lifeo','plain','#e8642a',.4,0,20); M('pearl','plain','#e9e2ee',.15,0,12); M('crysp','plain','#dfeaff',.03,.1,8)
+M('teak','planks','#f0cfa0',.55,0,46,'#8a6238',surf='wood'); M('deckw','plaster','#d8d2c4',.7,0,50,'#b9b2a4'); M('hullw','paint','#eceae4',.4,0,40); M('hulln','paint','#1c2c4c',.45,0,40); M('ivory','plaster','#eadfc6',.8,0,40,'#d6c8a8'); M('parq','herring','#ffd9a8',.30,0,34,'#84502a',surf='wood'); M('carp','fabric','#8e2330',.95,0,14,'#741a26',surf='cloth'); M('runr','fabric','#c8973a',.95,0,14); M('brassm','plain','#d8a548',.22,1,16); M('steelp','plain','#c3c9d0',.25,1,16); M('funr','paint','#c4302a',.35,0,40); M('piano','plain','#0d0e12',.06,0,20); M('ivk','plain','#f2ecd9',.25,0,12); M('velv','fabric','#7a1c2c',1,0,18,'#5e1420'); M('pucr','plastic','#d23a2e',.3,0,10); M('pucy','plastic','#e8b52e',.3,0,10); M('tilep','wtile','#7fd0d8',.12,0,26,'#4fa8b6'); M('cloths','fabric','#f2ece0',.95,0,14); M('glassw','plain','#20304a',.05,0,16); M('lifeo','plain','#e8642a',.4,0,20); M('pearl','plain','#e9e2ee',.15,0,12); M('crysp','plain','#dfeaff',.03,.1,8)
 lamp(s,'chand','#ffd48a',9,8); lamp(s,'strb','#ffcf80',9,9); lamp(s,'winl','#ffce86',3.6,3.0); lamp(s,'pooll','#6af0ff',4,4); lamp(s,'neonp','#ff5aa0',9,8); lamp(s,'neonb','#48c8ff',9,8); lamp(s,'redl','#ff4030',10,10); lamp(s,'grnl','#40ff70',10,10)
 B_=lambda c,d,m,col='prop',bev=.2,rz=0,lm='near':s.box(c,d,m,col,bev,(0,0,rz),lm)
 s.build(); s.startline()
@@ -143,7 +143,7 @@ for x,y in POL: s.cyl((x,y,46),1.0,92,'hullw','Z','prop',10,.2); ball(s,(x,y,93)
 def bulbs(a,b,sag,n):
     a,b=np.array(a,float),np.array(b,float); at=lambda t:a+(b-a)*t-np.array([0,0,sag*4*t*(1-t)]); s.tube([tuple(at(t)) for t in np.linspace(0,1,22)],.16,'dark',False,None,4)
     for k in range(n): p=at((k+.5)/n); s.lathe((p[0],p[1],p[2]-2.4),[(0,0),(.8,.5),(.9,1.2),(.4,2.2)],'strb',None,8,'none')
-    [light('POINT',tuple(at((k+.5)/4)-np.array([0,0,3])),4200,(1,.80,.50),2.) for k in range(4)]
+    [light('POINT',tuple(at((k+.5)/4)-np.array([0,0,3])),9000,(1,.80,.50),2.) for k in range(4)]
 FT=(CX-20,0,UP+60); bulbs((-194,-80,91),(40,-80,91),16,26); bulbs((-194,80,91),(-60,80,91),14,16); bulbs((-194,-80,91),(-60,80,91),16,22); bulbs((-60,80,91),(CX-18,14,UP+56),22,26); bulbs((40,-80,91),(CX-18,-14,UP+56),12,14)
 def lifeboat(x,q):
     y=q*104; [s.tube([(x+e*24,q*88,30),(x+e*24,q*90,92),(x+e*24,q*98,99),(x+e*24,y,97)],1.4,'hullw',False,None,8) for e in(1,-1)]; [s.tube([(x+e*24,y,97),(x+e*24,y,80)],.25,'dark',False,None,5) for e in(1,-1)]

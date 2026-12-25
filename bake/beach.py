@@ -105,10 +105,10 @@ B_((25,150,DZ+16),(34,40,30),'huty',None,.4,lm='far'); B_((25,150,DZ+33),(40,46,
 bunting(s,(8,-20,DZ+14),(8,128,DZ+14),5,16,['xred','cream','xblue'],5.5); bunting(s,(42,-20,DZ+14),(42,128,DZ+14),5,16,['duck','cream','xgreen'],5.5)
 # ---- towels and what people left on them; the road runs over two
 def towel(x,y,w,h,rz,k):
-    n=14; C,S_=math.cos(rz),math.sin(rz); u=np.linspace(-.5,.5,n); U,V=np.meshgrid(u,u,indexing='ij'); X=x+U*w*C-V*h*S_; Y=y+U*w*S_+V*h*C; Z=np.vectorize(L.at)(X,Y)+.13+.05*np.sin(U*17+k)*np.cos(V*13); o=mesh('tw',*grid(np.stack([X,Y,Z],-1)),None,True); r=A[f'towel{k}']; uv=o.data.uv_layers.new(name='uv0')
+    n=14; C,S_=math.cos(rz),math.sin(rz); u=np.linspace(-.5,.5,n); U,V=np.meshgrid(u,u,indexing='ij'); X=x+U*w*C-V*h*S_; Y=y+U*w*S_+V*h*C; Z=np.vectorize(L.at)(X,Y)+.06+.015*np.sin(U*17+k)*np.cos(V*13); o=mesh('tw',*grid(np.stack([X,Y,Z],-1)),None,True); r=A[f'towel{k}']; uv=o.data.uv_layers.new(name='uv0')
     for li in o.data.loops: i,j_=divmod(li.vertex_index,n); uv.data[li.index].uv=(r[0]+r[2]*i/(n-1),r[1]+r[3]*j_/(n-1))
     if sum(p.normal.z for p in o.data.polygons)<0: o.data.flip_normals()
-    o.data.materials.append(s.mat('pa')); s.o.append(dict(o=o,m='*',col=None,lm='near',cm=None))
+    o.data.materials.append(s.mat('pa')); s.o.append(dict(o=o,m='*',col=None,lm='share',cm=None))
 towel(-30,-62,22,40,.12,1); towel(-52,-24,22,40,-1.5,0); towel(-88,-34,22,40,1.45,3); towel(-6,-66,22,40,-.10,2)
 def parasol(x,y,m1,m2,tilt=.18,rz=0,h=46,r=26):
     z=L.at(x,y); top=np.array([x+math.cos(rz)*math.sin(tilt)*h,y+math.sin(rz)*math.sin(tilt)*h,z+h*math.cos(tilt)]); s.tube([(x,y,z-2),tuple(top)],.7,'white',False,'prop',9); ax_=np.array([math.cos(rz)*math.sin(tilt),math.sin(rz)*math.sin(tilt),math.cos(tilt)]); e1=np.cross(ax_,[0,1,0]); e1/=np.linalg.norm(e1); e2=np.cross(ax_,e1)
@@ -119,12 +119,13 @@ s.artbox((-46,-78,L.at(-46,-78)+7),(16,24,14),{q:A['cool'] for q in('+x','-x','+
 flatpic(s,-25,-57,L.at(-25,-57)+.32,8,11.2,.5,'novel'); ball(s,(-76,-78,L.at(-76,-78)+8),8.6,'cream',col='prop',n=30,k=18); 
 for q in range(3): a=q*2*math.pi/3
 def slipper(x,y,rz,m): C,S_=math.cos(rz),math.sin(rz); z=L.at(x,y)+.2; P=lambda a,b,c:(x+a*C-b*S_,y+a*S_+b*C,z+c); limb(s,[P(-3.4,0,.3),P(-1,0,.3),P(2.6,.1,.3),P(3.6,.1,.3)],[(1.1,.34),(1.05,.34),(1.45,.34),(1.1,.3)],m,12,3); s.tube([P(-.2,1.2,.4),P(1.3,.7,1.5),P(2.6,.1,.6)],.24,'cream',False,None,5); s.tube([P(-.2,-1.1,.4),P(1.3,-.5,1.5),P(2.6,.1,.6)],.24,'cream',False,None,5)
-slipper(-66,-34,.3,'xblue'); slipper(-65,-30,.6,'xblue'); slipper(-13,-52,2.0,'xred'); slipper(-9,-50,1.7,'xred')
+slipper(-69,-30,.3,'xblue'); slipper(-68,-26,.6,'xblue'); slipper(-13,-52,2.0,'xred'); slipper(-9,-50,1.7,'xred')
 # ---- where the family sleeps: a tent with a lamp in it, four pairs of feet, chairs round what is left of the fire
+def way_(o,up): (o.data.flip_normals() if sum(p.normal.z*p.area for p in o.data.polygons)*up<0 else None); return o
 def tent(cx,cy,w,d,h,rz):
     z=L.at(cx,cy); C,S_=math.cos(rz),math.sin(rz); P=lambda a,b,c:(cx+a*C-b*S_,cy+a*S_+b*C,z+c); n=12
     for sg in(1,-1):
-        u=np.linspace(0,1,n); v=np.linspace(-1,1,10); U,V=np.meshgrid(u,v,indexing='ij'); a=sg*w/2*U; c=h*(1-U)-2.2*np.sin(U*math.pi)*(1-V**2*.6); G=np.array([[P(a[i,j],V[i,j]*d/2*(1-.03*(1-U[i,j])),c[i,j]) for j in range(10)] for i in range(n)]); o=mesh('tn',*grid(G),None,True); s.add(o,'tentc',None,'near'); o=mesh('tn2',*grid(G[::-1]+np.array([0,0,-.12])),None,True); s.add(o,'tentc',None,'near')
+        u=np.linspace(0,1,n); v=np.linspace(-1,1,10); U,V=np.meshgrid(u,v,indexing='ij'); a=sg*w/2*U; c=h*(1-U)-2.2*np.sin(U*math.pi)*(1-V**2*.6); G=np.array([[P(a[i,j],V[i,j]*d/2*(1-.03*(1-U[i,j])),c[i,j]) for j in range(10)] for i in range(n)]); o=way_(mesh('tn',*grid(G),None,True),1); s.add(o,'tentc',None,'near'); o=way_(mesh('tn2',*grid(G[::-1]+np.array([0,0,-.12])),None,True),-1); s.add(o,'tentc',None,'near')
     for b in(d/2,): V_=[P(-w/2,b,0),P(w/2,b,0),P(0,b,h)]; s.add(mesh('tb',V_+V_,[(0,1,2),(5,4,3)],None,False),'tentw',None)
     for sg in(1,-1):     # the flaps, tied back
         G=np.array([[P(sg*(w/2-(w/2)*t*(1-.0*q)-q*(1-t)*w*.16),-d/2-.3-1.2*math.sin(q*3),h*t) for q in np.linspace(0,1,5)] for t in np.linspace(0,.97,9)]); s.add(mesh('fl',*grid(G),None,True),'tentw',None); s.add(mesh('fl',*grid(G[::-1]+np.array([.05,.05,0])),None,True),'tentw',None)
@@ -155,7 +156,7 @@ def boat(cx,cy,cz,l,w,h,rz,m,roll=.16):
         u=i/(n-1); hw=w/2*min(1,(1-abs(u-.42)**2.6*3.4)); hw=max(.3,hw); row=[]
         for q in range(k): t=(q/(k-1)-.5)*2; b=t*hw; c=h*(abs(t)**2.4)+(h*.45*max(0,u-.7)**2*8)*1.0; b,c=b*math.cos(roll)-c*math.sin(roll),b*math.sin(roll)+c*math.cos(roll); a=(u-.5)*l; row.append((cx+a*C-b*S_,cy+a*S_+b*C,cz+c))
         G.append(row)
-    G=np.array(G); o=mesh('bt',*grid(G),None,True); s.add(o,'white','prop'); mid=G.mean(1,keepdims=True); IN=mid+(G-mid)*np.array([.93,.93,1])+np.array([0,0,.55]); o=mesh('bt',*grid(IN[::-1]),None,True); s.add(o,m,None); [s.add(mesh('tr',[tuple(q+np.array([d*C,d*S_,0])) for q in G[0]],[tuple(range(k))[::(1 if d else -1)]],None,False),m if d else 'white',None) for d in(0,.8)]; s.tube([tuple(G[i][0]) for i in range(n)],.7,m); s.tube([tuple(G[i][-1]) for i in range(n)],.7,m)
+    G=np.array(G); o=way_(mesh('bt',*grid(G),None,True),-1); s.add(o,'white','prop'); mid=G.mean(1,keepdims=True); IN=mid+(G-mid)*np.array([.93,.93,1])+np.array([0,0,.55]); o=way_(mesh('bt',*grid(IN[::-1]),None,True),1); s.add(o,m,None); [s.add(mesh('tr',[tuple(q+np.array([d*C,d*S_,0])) for q in G[0]],[tuple(range(k))[::(1 if d else -1)]],None,False),m if d else 'white',None) for d in(0,.8)]; s.tube([tuple(G[i][0]) for i in range(n)],.7,m); s.tube([tuple(G[i][-1]) for i in range(n)],.7,m)
     for i in(4,8): p,q=G[i][1],G[i][-2]; c=(p+q)/2; s.box((c[0],c[1],c[2]+.9),(4.4,np.linalg.norm(p-q)-4.4,.8),'pine',None,.2,(roll,0,rz))
 boat(bx_,by_,z-.2,62,23,12,.25,'hutb'); [limb(s,[(bx_-14,by_+4+q*3,z+9),(bx_+26,by_+10+q*3,z+15)],[.6,.55],'pine',7,2) for q in(0,)]
 s.box((bx_,by_,z+5),(44,15,10),None,'prop',0,(0,0,.25),'phys')
@@ -182,7 +183,7 @@ sun=light('SUN',(0,0,0),2.7,(1.,.66,.40),.03); sun.rotation_euler=Vector(SUN).to
 s.hall+=[light('AREA',(kx,ky+20,L.at(kx,ky)+42),26000,(1,.82,.55),14,(kx-20,0,0)),light('AREA',(25,40,DZ-7),30000,(1,.85,.6),16,(25,50,0)),light('AREA',(-34,-100,46),24000,(1,.82,.55),18,(-34,-50,0))]; s.meta['door']=[70,34,100]
 line(s,'marble',.80,.82,4,11.5); line(s,'cork',.955,.98,5,11.8); 
 sk=emis('night','#c08a86',.5); sk['k']='nightsky'; MATS['nightsky']=dict(tex='plain',tint='#c08a86',rough=1,metal=0,scale=60,avg='#c08a86',emit=.5); s.bm['nightsky']=sk; dome=mesh('dome',*grid(np.array([[(1700*math.cos(a)*math.cos(b),1700*math.sin(a)*math.cos(b),1700*math.sin(b)) for b in np.linspace(-.08,math.pi/2,9)] for a in np.linspace(0,2*math.pi,29)])),None,True); dome.data.flip_normals(); dome.hide_render=True; dome.visible_shadow=False; s.add(dome,'nightsky',None,'none')
-sd=Vector(SUN).normalized(); s.meta.update(title='Beach',far=2600,sky='dawn',moonDir=[-sd.x,-sd.z,sd.y],key=[25,3.2,64],reach=30)
+sd=Vector(SUN).normalized(); s.meta.update(title='Beach',far=2600,sky='shore',moonDir=[-sd.x,-sd.z,sd.y],key=[25,3.2,64],reach=30)
 gx=np.arange(-184,185,8.); gy=np.arange(134,31,-6.)
 s.meta['mach']=dict(k='beach',sea=0.,shore=dict(x0=-184,dx=8,nx=len(gx),z0=-134,dz=6,nz=len(gy),h=[round(L.at(x,y),2) for y in gy for x in gx]),run=[-170,150],P=9.,posts=[[x,-58.,2.1] for x in PX],bed=dict(x=AB[0],z=-AB[1],w=15.8,d=10.8,y=4.25,to=[-18,.4,38]),crabs=[dict(x=-60.,z=45.,a=15.,P=6.5),dict(x=-114.,z=60.,a=13.,P=5.4),dict(x=-154.,z=6.,a=13.,P=7.2)],moat=[SC[0],-SC[1],*MO])
 if __name__=='__main__': main(s,(-20,-8,34),nearsize=int(os.environ.get('NEAR',4096)),floorsize=2048,farsize=1024)

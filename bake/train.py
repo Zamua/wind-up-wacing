@@ -126,6 +126,9 @@ light('POINT',(-133,-40,31),420,(1,.72,.45),.8); s.lathe((-133,-42.4,29),[(0,0),
 light('AREA',(BX+6,-16,50),2600,(1,.72,.44),8,(BX+8,-18,10)); light('AREA',(-160,26,52),500,(1,.8,.6),4,(-160,28,0)); light('POINT',(0,-24,40),700,(1,.5,.35),1.5); light('POINT',(0,26,40),900,(1,.62,.4),1.5)
 [s.box((0,y,47.4),(6,2.4,1.6),'redb',None,.4,lm='none') for y in PL]
 moon(s,None,(.35,-.80,-.52),1.5,(.50,.66,1.)); [light('AREA',(x,60,54),5200,(.42,.56,1.),30,(x,20,0)) for x in(-250,-130,40,160,280)]; [light('AREA',(x,-62,50),3600,(.42,.56,1.),26,(x,-20,8)) for x in(-180,-50,120,220)]
+for y_ in PL: light('POINT',(0,y_,30),3200,(1,.80,.55),2)      # one lamp over each gangway
+for o in list(D.objects):      # a carriage at night, but one in which you see where you are going
+    if o.type=='LIGHT' and o.data.type!='SUN': o.data.energy*=3.1
 s.hall+=[light('AREA',(x,y,58.6),15000,(1,.88,.70),12,(x,y,0)) for x,y in((-230,28),(-120,28),(-50,28),(-46,-24),(-150,-22),(-285,0),(60,6),(150,6),(240,6))]; s.meta['door']=[-14,20,-30]
 # ---- loose things
 line(s,'domino',.02,.06,7,-10.4); line(s,'coin',.10,.118,4,-10.2); line(s,'cork',.222,.245,5,-11); line(s,'marble',.66,.685,4,10.4)
