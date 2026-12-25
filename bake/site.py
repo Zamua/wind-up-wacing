@@ -109,7 +109,11 @@ def wall(ax,at_,a0,a1,tops,holes,m='bkN'):
         if g[3]<max(tops): c=(g[0]+g[1])/2; [s.box((c,at_,z) if ax=='x' else (at_,c,z),(g[1]-g[0]+12,T+2,6) if ax=='x' else (T+2,g[1]-g[0]+12,6),'mortar',None,.4) for z in(g[3]+3,g[2]-3) if z>KH+4]
 W1=[(-520,-460,46,108),(-360,-300,46,108),(-436,-384,KH,112),(-520,-460,150,206),(-360,-300,150,206),(-440,-380,150,206)]; wall('x',HY0,HX0,HX1,(212,226,232,232,232,232,224,208),W1)
 wall('y',HX0,HY0,HY1,(212,196,150,122,96,70),[(140,190,46,108),(250,296,46,96)]); wall('y',HX1,HY0,HY1,(208,232,232,232,186,150),[(150,200,46,108),(240,290,46,108),(150,200,150,206)]); wall('x',HY1,HX0,HX1,(70,58,46,46,70,96,128,150),[(-420,-376,KH,120)])
-wall('y',-400,150,HY1,(120,96,60,34),[(196,246,KH,112)],'block'); s.box(((HX0+HX1)/2,(HY0+HY1)/2,KH-.6),(HX1-HX0+20,HY1-HY0+20,2),'block','tile',.4)
+def slope(x0,x1,y0,y1,surf):     # what the wheels feel round a slab .4 high: an edge would stop a car at full speed
+    A=[(x0,y0),(x1,y0),(x1,y1),(x0,y1)]; mx,my=(x0+x1)/2,(y0+y1)/2; out=lambda p,d:(p[0]+d*np.sign(p[0]-mx),p[1]+d*np.sign(p[1]-my))
+    for q in range(4):
+        a,b=A[q],A[(q+1)%4]; E=[(out(a,d),out(b,d)) for d in(8,3,-1.5)]; X,Y=(np.array([[e[0][i]+(e[1][i]-e[0][i])*t for t in np.linspace(0,1,17)] for e in E]) for i in(0,1)); s.sheet(X,Y,np.stack([gz(X[0],Y[0])-.15,np.full(17,KH+.12),np.full(17,KH+.42)]),None,surf,'phys')
+wall('y',-400,150,HY1,(120,96,60,34),[(196,246,KH,112)],'block'); s.box(((HX0+HX1)/2,(HY0+HY1)/2,KH-.6),(HX1-HX0+20,HY1-HY0+20,2),'block','tile',.4); slope(HX0-10,HX1+10,HY0-10,HY1+10,'tile')
 for x in np.arange(-380,-262,22): s.box((x,(HY0+HY1)/2-20,128),(5,HY1-HY0-60,14),'plank',None,.3)          # beams of the upper floor, over the east half, and boards on some of them
 [s.box((-322+(i%2)*4,120+i*13,136),(118,12,2.6),'plankd' if i%3 else 'plank','wood',.3) for i in range(8)]
 for x in np.arange(-392,-258,33):      # rafters against the moon
@@ -162,8 +166,9 @@ for i in range(9,len(sec)-6,9): p=Q[i]; z=float(gz(p[0],p[1])); [s.tube([(p[0]+e
 hx,hy,hr,hh=HEAPS[2]; a,b=np.meshgrid(np.linspace(0,1,14),np.linspace(0,2*np.pi,40),indexing='ij'); s.sheet(hx+hr*1.02*a*np.cos(b),hy+hr*1.02*a*np.sin(b),gz(hx+hr*1.02*a*np.cos(b),hy+hr*1.02*a*np.sin(b))+.3*ss(1,.9,a)-.5*ss(.95,1,a),'sandp','fluff','near')
 # ---- the new concrete. Your friend came over it when it was soft: src/open/site draws both tracks
 CX0,CX1,CY0,CY1=-560,-400,-110,0; s.box(((CX0+CX1)/2,(CY0+CY1)/2,KH-.6),(CX1-CX0,CY1-CY0,2),'fresh','sticky' if False else 'cloth',.1,lm='floor')
-for y in(CY0-1.4,CY1+1.4): s.box(((CX0+CX1)/2,y,KH-.45),(CX1-CX0+6,2.6,2.0),'plank','wood',.2)
-for x in(CX0-1.4,CX1+1.4): s.box((x,(CY0+CY1)/2,KH-.45),(2.6,CY1-CY0,2.0),'plank','wood',.3)
+for y in(CY0-1.4,CY1+1.4): s.box(((CX0+CX1)/2,y,KH-.45),(CX1-CX0+6,2.6,2.0),'plank',None,.2)
+for x in(CX0-1.4,CX1+1.4): s.box((x,(CY0+CY1)/2,KH-.45),(2.6,CY1-CY0,2.0),'plank',None,.3)
+slope(CX0,CX1,CY0,CY1,'cloth')
 [s.cyl((x,y,KH+7),.8,16,'rust','Z','prop',10,.1) for x in(CX0-5,CX1+5) for y in(CY0-5,CY1+5)]; [s.tube([a,b],.35,'hydr' if i%2 else 'winf',res=4) for i,(a,b) in enumerate([((CX0-5,CY0-5,KH+13),(CX1+5,CY0-5,KH+13)),((CX0-5,CY1+5,KH+13),(CX1+5,CY1+5,KH+13))])]
 # ---- the hut, its step, the fire in the barrel
 ux0,ux1,uy0,uy1=-1000,-812,326,396; uz=14; s.box(((ux0+ux1)/2,(uy0+uy1)/2,uz+48),(ux1-ux0,uy1-uy0,96),'hut','prop',1.2); [s.box((x,uy0-.8,uz+48),(2.2,1.6,92),'hut',None,.4) for x in np.arange(ux0+8,ux1,15)]; s.box(((ux0+ux1)/2,(uy0+uy1)/2,uz+98),(ux1-ux0+10,uy1-uy0+12,5),'hutw',None,1.); [s.box((x,y,7),(16,16,14),'block','prop',.6) for x in(ux0+10,ux1-10) for y in(uy0+10,uy1-10)]
