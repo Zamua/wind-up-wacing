@@ -3,6 +3,7 @@
 from homekit import *
 from farkit import strip
 from button_kit import toad,toadsign,holed
+import trim
 def tube_(self,pts,r,m,cyc=False,col=None,res=6,lm='near'):
     """the same pipe as in kit.py, made straight away: there are too many things on this street to ask Blender's curves each time. r may be a list"""
     P=np.array(pts,float); n=len(P); R=np.broadcast_to(np.asarray(r,float),(n,)); T=np.roll(P,-1,0)-np.roll(P,1,0) if cyc else np.gradient(P,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True)+1e-9; k=max(6,res); u=np.cross(T[0],(0,0,1.) if abs(T[0][2])<.9 else (1.,0,0)); G=[]
@@ -324,4 +325,4 @@ for f_ in(-1,1): s.cyl((150,52+f_*10.6,3.6),.55,7.4,'chalkb' if f_>0 else 'chalk
 for k,x,y in(('ball',-26,300),('ball',300,-150),('can',178,-98),('can',-560,-104),('cork',392,-150),('crayon',560,164),('crayon',572,158),('crayon',412,140),('duck',-96,152),('marble',120,-88),('marble',126,-91),('can',588,-160)): s.prop(k,x,y,ground(x,y),x*.1)
 dome(s,'day',SUN,'#a9cdee'); s.meta.update(title='Lullaby Lane',walls=[X0,X1,-Y1,530,420],dome=7.5,haze=[.78,.72,.62,.00042],hills=[[round(float(v),2) for v in L] for L in LAWNS],bare=[[484,-221,11],[479,-238,13],[-112,262,12],[-540,268,12],[330,252,12],[548,300,12],[-480,-300,22],[-316,-250,11],[96,-268,12],[330,-262,11],[566,-300,12],[WX,WY,27],[PX,PY,PR+4],[MX,MY,12],[HX,HY,8],[SX,SY,11]],beds=[[-151,-73,370,400],[73,141,370,400],[-579,-493,370,400],[-347,-283,370,400],[493,567,370,400],[283,347,370,400],[-141,-73,-400,-370],[493,567,-400,-370],[-278,-256,200,400],[142,164,296,400],[-164,-144,-400,-248],[255,275,-302,-204],[298,358,-388,-350]])
 if NIGHT: night.dress(s)
-if __name__=='__main__': main(s,(0,40,16),nearsize=int(os.environ.get('NEAR',4096)),floorsize=int(os.environ.get('FLOOR',4096)),farsize=int(os.environ.get('FAR',2048)))
+if __name__=='__main__': main(s,(0,40,16),nearsize=int(os.environ.get('NEAR',4096)),floorsize=int(os.environ.get('FLOOR',4096)),farsize=int(os.environ.get('FAR',2048))); trim.trim(OUT)
