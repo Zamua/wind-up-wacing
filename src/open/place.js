@@ -117,7 +117,7 @@ export class Place extends Tale {
   far(at) { if (this.mode === 'scene' || this.mode === 'race') return 0; const C = this.core.cam, v = V(at.x, at.y + 4, at.z).applyMatrix4(C.matrixWorldInverse), d = -v.z, w = Math.tan(C.fov * Math.PI / 360) * C.aspect; return d < -14 || Math.abs(v.x) > w * Math.max(0, d) + 14 ? 2 : d > 120 ? 1 : 0; }   // 2: out of sight, 1: far away
   // ---- every picture
   // once everybody is where they are, and before it is drawn (D.tick in the rooms)
-  live_all(dt) { const me = this.sess.me; if (this.turf) this.turf.tick(); if (!this.paused && this.leaves) this.leaves.tick(dt, me, this.outside(me.v.mid)); this.live(dt); this.locks.tick(this.paused ? 0 : dt); this.birds.tick(this.paused ? 0 : dt); if (this.held) this.carry(me, ...this.held()); this.top.tick(dt); if (this.mode === 'roam') this.map.tick(dt, me.v.mid, Math.atan2(-me.v.f.z, me.v.f.x), this.marks_()); }
+  live_all(dt) { const me = this.sess.me; if (this.turf) this.turf.tick(); if (!this.paused && this.leaves) this.leaves.tick(dt, me, this.outside(me.v.mid)); this.live(dt); this.locks.tick(this.paused ? 0 : dt); this.birds.tick(this.paused ? 0 : dt); me.aboard = !!this.held; me.swims = !!this.rides; if (this.held) this.carry(me, ...this.held()); this.top.tick(dt); if (this.mode === 'roam') this.map.tick(dt, me.v.mid, Math.atan2(-me.v.f.z, me.v.f.x), this.marks_()); }
   live() { }
   outside() { return true; }   // where leaves fall
   face(o, dt) { super.face(o, dt); if (!this.D.dark) o.v.lamps = this.trip.inside(this, o.v.mid) ? 1 : 0; }   // D.dark: a place where one needs lamps
