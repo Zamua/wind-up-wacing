@@ -9,7 +9,7 @@ export default async ({ open, log }) => {
     const p = await open(n, { races: 9, seen: {}, tale: 99, vol: 0, trip: A[n] }); await p.scr('home'); await p.evaluate(() => { __sh.freeze(true); __sh.app.open(); });
     await p.waitForFunction(() => { const M = __sh.app.match; return M && M.sess && M.sess.me && M.mode; }, null, { timeout: 60000 });
     const run = s => p.evaluate(s => { const M0 = __sh.app.match, S = M0.sess, f = S.draw; S.draw = () => { }; try { for (let i = 0; i < s * 30; i++) __sh.step(1 / 30, 1); } catch (e) { return { err: e.stack.slice(0, 400) }; } finally { S.draw = f; } __sh.step(1 / 30, 1); const M = __sh.app.match, c = M.sess.me.c.p; return { at: __sh.save.trip.at, mode: M.mode, k: { ...__sh.save.trip.k }, x: Math.round(c.x), y: Math.round(-c.z), h: +c.y.toFixed(1) }; }, s);
-    const r = await run(5); ok(!r.err && r.at === A[n].at && Object.entries(A[n].k).every(([q, v]) => r.k[q] >= v), `${n} goes on: ${JSON.stringify(r)}`); await p.shot(n); await p.close();
+    const r = await run(5); ok(!r.err && r.at === A[n].at && Object.entries(A[n].k).every(([q, v]) => r.k[q] >= v), `${n} goes on: ${JSON.stringify(r)}`); await p.shot(n); await p.context().close();
   }
   log(bad ? 'BAD ' + bad : 'all right');
 };
