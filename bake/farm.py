@@ -139,7 +139,7 @@ def straw(n,x0,x1,y0,y1,seed,z=None,lm='share',k=(2.5,5.)):
         x,y,a,L=z_.uniform(x0,x1),z_.uniform(y0,y1),z_.uniform(0,3.14),z_.uniform(*k); c,d=math.cos(a)*L/2,math.sin(a)*L/2; e=(-math.sin(a)*.16,math.cos(a)*.16); h=(G(x,y) if z is None else z)+z_.uniform(.10,.3); i=len(V_); V_+=[(x-c-e[0],y-d-e[1],h),(x+c-e[0],y+d-e[1],h),(x+c+e[0],y+d+e[1],h+.05),(x-c+e[0],y-d+e[1],h+.05)]; F.append((i,i+1,i+2,i+3))
     s.add(mesh('sw',V_,F,None,False),'strw2',None,lm)
 straw(900,bx0+4,bx1-4,by0+52,by1-10,5,KH+.12,'near'); straw(420,bx0+4,bx1-4,by0+4,by0+46,6,LZ,'near'); straw(700,1700,2140,-2100,-1795,8)
-[light('AREA',(x,mid,EZ-10),60000,(1.,.86,.62),50,(x,mid,0)) for x in(1930,2050)]
+[light('AREA',(x,mid,EZ-10),60000,(1.,.86,.62),50,(x,mid,0)) for x in(1930,2050)]; [light('AREA',(x,mid,KH+62),30000,(1.,.84,.58),40,(x,mid+e*60,KH+12)) for x in(1925,2045) for e in(1,-1)]      # and below the loft, or the straw is black
 # ---------------------------------------------------------------- the yard: hen house, the heap below the hatch, a kennel, the pen, churns, a trough, a tractor that has seen better days
 hx,hy=HEN
 [bx(hx+a*36-3,hx+a*36+3,hy+b*20-3,hy+b*20+3,0,KH+22,'timd','prop',.5) for a in(1,-1) for b in(1,-1)]; bx(hx-42,hx+42,hy-26,hy+26,KH+18,KH+21,'barnf','prop',.4); boards(hx-41,hx+41,hy-25,KH+21,KH+56,'sidB'); boards(hx-41,hx-26,hy+25,KH+21,KH+56,'sidB'); boards(hx-6,hx+41,hy+25,KH+21,KH+56,'sidB'); boards(hx-26,hx-6,hy+25,KH+42,KH+56,'sidB'); [boards(hy-25,hy+25,hx+e*41,KH+21,KH+56,'sidB','y') for e in(1,-1)]
