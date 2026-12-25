@@ -160,7 +160,7 @@ for k in range(8):
     s.tube([(UX+UR*u*math.cos(a0),UY+UR*u*math.sin(a0),UH+2.5-9.5*u**1.9) for u in uu],.16,'iron',res=5); p=(UX+UR*.93*math.cos(a0),UY+UR*.93*math.sin(a0),UH-8.2); ball(s,p,.55,('bulbw','bulbr','bulbg','bulbb')[k%4],n=8,lm='none'); hl((p[0],p[1],p[2]-1.4),150,(1.,.62,.32)); glo(p,('#ffc070','#ff6a4a','#8fe09a','#7ab8ff')[k%4],1.1,.8)
 # stalls under it: matchbox drawers on corks, awnings of cloth, and what they sell
 def stall(x,y,rz,m,k):
-    F=Fr(x,y,rz,.3); F.box(0,0,1.6,(2.6,6.4,.3),'woody',None,.05); s.box(F(0,0,.9),(2.4,6.2,1.7),'cardp','prop',.1,(0,0,rz)); [s.cyl(F(a,b,2.9),.16,5.8,'stick','Z',None,8,0) for a in(1.3,-1.3) for b in(3.1,-3.1)]
+    F=Fr(x,y,rz,.3); F.box(0,0,1.6,(2.6,6.4,.3),'woody',None,.05); s.box(F(0,0,.85),(2.4,6.2,1.6),'cardp','prop',.1,(0,0,rz)); [s.cyl(F(a,b,2.9),.16,5.8,'stick','Z',None,8,0) for a in(1.3,-1.3) for b in(3.1,-3.1)]
     for i in range(5): F.box(.2,(i-2)*1.35,5.75,(3.8,1.35,.12),m if i%2 else 'awnw',None,0,(0,.25,0))
     for i in range(6): c=F(r.uniform(-.7,.9),-2.6+i*1.05,2.1); ball(s,c,r.uniform(.34,.5),k[i%len(k)],n=9)
     ball(s,F(0,0,5.2),.24,'bulbw',n=8,lm='none'); hl(F(.6,0,4.7),90,r_=.3)
@@ -195,9 +195,9 @@ s.artbox((-13.6,-101.6,9.6),(.3,4.4,4.4),{'+x':A['g_train'],'-x':A['g_train']},'
 for y in(-114,-146): F=Fr(-19.4,y,0,1.3); F.box(0,0,1.,(1.6,6,.3),'woody','prop',.05); [F.box(0,b,.45,(1.3,.4,.9),'iron',None,0) for b in(-2.4,2.4)]; F.box(-.8,0,1.9,(.25,6,1.),'woody',None,.05,(0,-.15,0))
 # ---- the power house at the end of the line: a big biscuit tin on its side would be too small, so it is a crate with the tin on top, a bicycle's dynamo and two rollers in it, and the largest bulb anybody ever found on its roof
 PX,PY=-67.,-264.; PW,PD,PH=24.,36.,17.
-for y in(PY-PW/2+.6,PY+PW/2-.6): s.box((PX,y,PH/2),(PD,1.2,PH),'boardr','prop',.1); [s.box((PX+a,y+(.8 if y>PY else -.8),PH/2),(1.6,.5,PH),'ply',None,.05) for a in(-16,-5.4,5.4,16)]
+for y in(PY-PW/2+.6,PY+PW/2-.6): s.box((PX,y,PH/2),(PD-2.42,1.2,PH),'boardr','prop',.1); [s.box((PX+a,y+(.8 if y>PY else -.8),PH/2),(1.6,.5,PH),'ply',None,.05) for a in(-16,-5.4,5.4,16)]
 s.box((PX-PD/2+.6,PY,PH/2),(1.2,PW,PH),'boardr','prop',.1); s.box((PX,PY,PH+.5),(PD+3,PW+3,1.),'ply','wood',.2)
-for e in(1,-1): s.box((PX+PD/2-.6,PY+e*9.7,PH/2),(1.2,4.6,PH),'boardr','prop',.1)
+for e in(1,-1): s.box((PX+PD/2-.6,PY+e*9.7,PH/2-1.65),(1.2,4.6,PH-3.3),'boardr','prop',.1)
 s.box((PX+PD/2-.6,PY,PH-1.6),(1.2,PW,3.4),'boardr',None,.1); s.artbox((PX+PD/2+1.,PY,PH+4.6),(.4,7,7),{'+x':A['g_bolt'],'-x':A['g_bolt']},'iron',None,(0,0,0),0,gloss='twg')
 s.artbox((PX-4,PY,PH+5.),(14,20,8),{'+x':A['bis0'],'-x':A['bis0'],'+y':A['bis0'],'-y':A['bis0']},'cv1','prop',(0,0,0),.4,gloss='twg'); s.box((PX-4,PY,PH+9.3),(14.6,20.6,1.4),'cv1',None,.4)
 s.cyl((PX-4,PY,PH+12),2.6,4,'brass','Z',None,20,.2); s.lathe((PX-4,PY,PH+14),[(2.4,0),(2.7,1.),(5.,5.4),(5.6,8.4),(5.,11.4),(3.,13.4),(0,14)],'beacon',None,28,'none'); hl((PX-4,PY,PH+32),5200,(1.,.86,.62),4.); hl((PX+14,PY,PH+22),2600,(1.,.86,.62),3.); glo((PX-4,PY,PH+22),'#ffe6b0',12,1.); s.meta['beacon']=[PX-4,PH+22,-PY]
@@ -310,7 +310,7 @@ for (a,b),(c,d) in((((TX0,TY0),(TX0,TY1))),(((TX0,TY1),(TX1-3,TY1))),(((TX0,TY0)
 E_=Fr(TX1,-232,0); [win(E_,.4,b,c,2.6,3.) for b in(-12,-6,6,12) for c in(8,16)]; door(E_,.45,0,0,3,4.8); W_=Fr(TX0,-232,math.pi); [win(W_,.4,b,c,2.6,3.) for b in(-12,-4,4,12) for c in(8,16)]; ball(s,(-178,-218,TZ+6),.5,'bulbw',n=8,lm='none'); s.cyl((-178,-216.6,TZ+4),.25,8,'iron','Z','prop',8,0); hl((-178,-219,TZ+5.4),420); glo((-178,-218,TZ+6),'#ffbe6a',1.1,.9)
 # ---- a cardboard box at the end of the quay. Its mouth looks up the street, somebody has cut a small door in its back
 BX0,BX1,BY0,BY1,BH=-201.,-163.,-356.,-324.,22.; bt=.7
-s.box(((BX0+BX1)/2,BY0,BH/2),(BX1-BX0,bt,BH),'card','prop',.05); s.box(((BX0+BX1)/2,BY1,BH/2),(BX1-BX0,bt,BH),'card','prop',.05); s.box(((BX0+BX1)/2,(BY0+BY1)/2,BH),(BX1-BX0,BY1-BY0+bt,bt),'card','prop',.05); MH=5.2
+s.box(((BX0+BX1)/2,BY0,BH/2),(BX1-BX0,bt,BH),'card','prop',.05); s.box(((BX0+BX1)/2,BY1,BH/2),(BX1-BX0,bt,BH),'card','prop',.05); s.box(((BX0+BX1)/2,(BY0+BY1)/2,BH),(BX1-BX0+.9,BY1-BY0+bt+.1,bt),'card','prop',.05); MH=5.2
 for a,b in((BY0,-340-MH),(-340+MH,BY1)): s.box((BX0,(a+b)/2,BH/2),(bt,b-a,BH),'card','prop',.05)
 s.box((BX0,-340,(BH+8.5)/2),(bt,2*MH,BH-8.5),'card','prop',.05); s.box((BX0-4,-340-MH-3.6,4.2),(bt,9.6,8.2),'card','prop',.05,(0,0,1.0))
 for y,e in((BY0,-1),(BY1,1)): s.box((BX1+4.4,y+e*4.4,BH/2),(12.6,bt,BH-.6),'card',None,.05,(0,0,e*.78)) if e<0 and False else None
@@ -350,7 +350,7 @@ for y,w in HS[:3]:
     for (a,wa),(b,wb) in zip(VS,VS[1:]):
         if y==-264 and a==-100: continue
         dash((a+wa/2+4,y),(b-wb/2-4,y))
-def zebra(x,y,ax,w): [s.box((x+(u if ax=='x' else 0),y+(u if ax=='y' else 0),.045),(1.3,5.6,.04) if ax=='x' else (5.6,1.3,.04),'chalk',None,0,(0,0,0),'floor') for u in np.arange(-w/2+1.4,w/2-1,2.7)]
+def zebra(x,y,ax,w): [s.box((x+(u if ax=='x' else 0),y+(u if ax=='y' else 0),.045),(1.3,5.6,.04) if ax=='x' else (5.6,1.3,.04),'chalk',None,0,(0,0,0),'floor') for u in np.arange(-w/2+1.4,w/2-1,2.7) if ax=='y' or min(math.dist((x+u,y+c),(p[0]*(1-t)+q[0]*t,p[1]*(1-t)+q[1]*t)) for p,q in zip(RL,RL[1:]) for t in(0,.5) for c in(-2.8,0,2.8))>5.1]
 for y in(-98,-166,-196,-250): zebra(21.5 if False else 0,y,'x',26)
 for x in(-116,-84,78,114,146): zebra(x,-180,'y',16)
 print('LAMPS',len(s.hall),'GLOWS',len(s.glows),'THINGS',len(OCC))
