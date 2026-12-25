@@ -80,7 +80,11 @@ void main(){ vec4 p=vec4(position,1.); vec3 n=normal; vU=uv;
 #ifdef WAVE
  { float d=clamp((uLine.x-(uLine.x-uLine.y)*(p.x*.003+.5)-uLine.w-p.y)/44.,0.,1.3), k=pow(d,1.4); p.z+=k*(uWind*24.+sin(uT*1.7+p.x*.09)*1.3+sin(uT*11.+p.x*.45+p.y*.16)*(.3+uWind*2.6)); p.y+=k*k*uWind*9.; }
 #endif
- vP=p.xyz; vE=vP-uEye; vN=normalize(mat3(modelMatrix)*n); vClip=dot(p,uClip); gl_Position=projectionMatrix*viewMatrix*p; }`;
+ vP=p.xyz; vE=vP-uEye; vN=normalize(mat3(modelMatrix)*n); vClip=dot(p,uClip); gl_Position=projectionMatrix*viewMatrix*p;
+#ifdef SKY
+ gl_Position.z=min(gl_Position.z,gl_Position.w*.99999);   // in a big place the sky stands farther away than the camera reaches: never cut a hole into it
+#endif
+}`;
 const FS = /* glsl */`
 varying vec3 vP, vN, vE; varying vec2 vU;   // vE: seen from the eye. Far from the middle of the world the differences between two neighbouring pixels of vP get lost in rounding
 uniform sampler2D tA, tN; uniform vec3 uTint; uniform vec3 uPbr; uniform float uNs, uEmit; uniform vec4 uFog; uniform int uSelf;
