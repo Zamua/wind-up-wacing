@@ -58,6 +58,7 @@ s.lathe((cx,cy,0),[(RD,-.02),(RD,ZF)],'fl_s',None,64)
 s.lathe((cx,cy,ZF),[(8.2,0),(8.0,1.2),(6.4,2.2),(5.4,5.4),(5.2,9),(3.8,10.2),(0,10.8)],'fl_s','prop',40); s.lathe((cx,cy,ZF),[(8.7,0),(8.6,.5),(8.0,.7)],'fl_g',None,40); [s.cyl((cx+5.35*math.cos(a),cy+5.35*math.sin(a),ZF+7.2),.5,.4,'fl_g','Z',None,8,0) for a in np.linspace(0,2*math.pi,13)[:-1]]
 s.meta['spins']=[dict(pre='fl_',c=[cx,-cy],w=.62)]; s.meta['discs']=[[cx,-cy,RD+.3,ZF,ZF+.6,.62]]; s.meta['pan']=[cx,ZF,-cy,RD,PR+8]
 slab([(cx+q*math.cos(math.radians(a)),cy+q*math.sin(math.radians(a))) for a,q in [(a,29) for a in range(6,175,8)]+[(174,26.9)]],ZF,.7,'duckb') if False else None
+s.lathe((cx,cy,ZF),[(RD+1.75,-.5),(RD+1.75,-.03),(RD+.36,-.03),(RD+.36,-.5)],'goldp','wood',72)      # the rim between the road and the floor that turns
 nn=20; V_=[]; F_=[]     # the way out to the north, level with the turning floor
 for i in range(nn+1): a=math.radians(2+176*i/nn); V_+=[(cx+q*math.cos(a),cy+q*math.sin(a),z) for q,z in((RD+.45,ZF),(RD+3.6,ZF),(RD+4.2,-.1))]
 for i in range(nn): F_+=[(3*i+k,3*i+k+1,3*i+k+4,3*i+k+3) for k in(0,1)]
