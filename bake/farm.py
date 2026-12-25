@@ -96,9 +96,9 @@ TRK=spl([(1560,-1788),(1578,-1822),(1596,-1880),(1612,-1960),(1628,-2080),(RX,-2
 def gz(x,y): return RZ+.05 if abs(y-RY)<90 and abs(x-RX)<CW else 4. if y<-2483 else G(x,y)
 T_=np.gradient(TRK,axis=0); T_/=np.linalg.norm(T_,axis=1,keepdims=True); N_=np.stack([-T_[:,1],T_[:,0]],1)
 for e in(1,-1):
-    V_=[(*(p+n_*(e*3+a)),gz(*p)+h) for p,n_ in zip(TRK,N_) for a,h in((-.42,.10),(-.30,.24),(.30,.24),(.42,.10))]; o=mesh('tr',V_,[(4*i+k,4*i+k+1,4*i+k+5,4*i+k+4) for i in range(len(TRK)-1) for k in range(3)],None,False); o.data.polygons[1].normal.z<0 and o.data.flip_normals(); s.add(o,'steel',None,'near')
+    V_=[(*(p+n_*(e*3+a)),gz(*(p+n_*e*3))+h+.03) for p,n_ in zip(TRK,N_) for a,h in((-.42,.10),(-.30,.24),(.30,.24),(.42,.10))]; o=mesh('tr',V_,[(4*i+k,4*i+k+1,4*i+k+5,4*i+k+4) for i in range(len(TRK)-1) for k in range(3)],None,False); o.data.polygons[1].normal.z<0 and o.data.flip_normals(); s.add(o,'steel',None,'near')
 for i,(p,t) in enumerate(zip(TRK,T_)):
-    if abs(p[1]-RY)>92 and i%1==0: s.box((*p,gz(*p)+.02),(1.7,9.4,.24),'timd',None,.05,(0,0,math.atan2(t[1],t[0])))
+    if abs(p[1]-RY)>92 and i%1==0: n_=np.array((-t[1],t[0])); a,b,c,d=gz(*(p+n_*4.4)),gz(*(p-n_*4.4)),gz(*(p+t*3)),gz(*(p-t*3)); s.box((*p,(a+b+2*gz(*p))/4+.03),(1.7,9.4,.24),'timd',None,.05,(math.atan2(a-b,8.8),-math.atan2(c-d,6.),math.atan2(t[1],t[0])))
 s.meta['tin']=[[round(float(a),1),round(float(b),1),round(gz(a,b)+.2,2)] for a,b in TRK]
 # ---------------------------------------------------------------- the barn: a way through, boards up under the roof, and a hatch
 bx0,bx1,by0,by1=BARN; EZ,TZ=168.,268.; LZ=72.; mid=(by0+by1)/2; DW=52
