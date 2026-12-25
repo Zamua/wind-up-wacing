@@ -1,10 +1,10 @@
 # denoise an HDR float image (h,w,3) with the library that ships inside bpy
-import ctypes as C, numpy as np, bpy, os, glob
+import ctypes as C, numpy as np, bpy, os, glob, sys
 import sysconfig; p=os.path.join(sysconfig.get_path('purelib'),'bpy','lib'); L=None
 def lib():
     global L
     if L: return L
-    L=C.CDLL(p+'/libOpenImageDenoise.so.2',mode=C.RTLD_GLOBAL)
+    L=C.CDLL(p+('/libOpenImageDenoise.dylib' if sys.platform=='darwin' else '/libOpenImageDenoise.so.2'),mode=C.RTLD_GLOBAL)
     for f,r,a in(('oidnNewDevice',C.c_void_p,[C.c_int]),('oidnCommitDevice',None,[C.c_void_p]),('oidnNewFilter',C.c_void_p,[C.c_void_p,C.c_char_p]),('oidnNewBuffer',C.c_void_p,[C.c_void_p,C.c_size_t]),('oidnGetBufferData',C.c_void_p,[C.c_void_p]),('oidnSetFilterImage',None,[C.c_void_p,C.c_char_p,C.c_void_p,C.c_int,C.c_size_t,C.c_size_t,C.c_size_t,C.c_size_t,C.c_size_t]),('oidnSetFilterBool',None,[C.c_void_p,C.c_char_p,C.c_bool]),('oidnCommitFilter',None,[C.c_void_p]),('oidnExecuteFilter',None,[C.c_void_p]),('oidnGetDeviceError',C.c_int,[C.c_void_p,C.POINTER(C.c_char_p)])):
         g=getattr(L,f); g.restype=r; g.argtypes=a
     return L

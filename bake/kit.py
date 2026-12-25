@@ -3,6 +3,13 @@ import sys, os, json, math, time, random
 sys.path[:0]=['/home/user/race','/home/user/race/game/bake']
 from lib import *
 import oidn
+def gpu(s):
+    """light on the graphics chip of a Mac (Metal) when there is one; DEVICE=CPU keeps it on the processor"""
+    if sys.platform!='darwin' or os.environ.get('DEVICE')=='CPU': return
+    p=bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type='METAL'; p.refresh_devices(); g=[d for d in p.devices if d.type=='METAL']
+    for d in p.devices: d.use=d.type=='METAL'
+    if g: s.cycles.device='GPU'
+    print('DEVICE',[d.name for d in g] or 'CPU',flush=True)
 OUT=os.environ.get('OUTD','/home/user/race/game/public/data/'); QUICK=os.environ.get('Q')=='1'
 # name: (texture, tint, roughness, metal, units per tile, colour the bounce light sees)
 MATS={}
@@ -16,7 +23,7 @@ M('page','paint','#e9dfc6',.85,0,24); M('stone','stone','#ffffff',.75,0,36,'#777
 def hexrgb(h): return np.array(rgb(h)[:3])
 class Room:
     def __init__(s,name,bounds):   # bounds x0,x1,y0,y1,height
-        s.name=name; s.s=reset(); s.B=bounds; s.o=[]; s.props=[]; s.glows=[]; s.samples=[]; s.slots=[]; s.bm={}; s.meta={}; s.hall=[]; s.boxes=[]; s.over=[]; s.soft=None; s.base=None; s.own=(); s.rng=random.Random(sum(map(ord,name))); s.anim=[]
+        s.name=name; s.s=reset(); gpu(s.s); s.B=bounds; s.o=[]; s.props=[]; s.glows=[]; s.samples=[]; s.slots=[]; s.bm={}; s.meta={}; s.hall=[]; s.boxes=[]; s.over=[]; s.soft=None; s.base=None; s.own=(); s.rng=random.Random(sum(map(ord,name))); s.anim=[]
         w=s.s.world; w.use_nodes=True; w.node_tree.nodes.clear(); s.w=w; n=N(w); s.bg=n.a('ShaderNodeBackground',{0:rgb('#24375c'),1:.10}); n.l.new(s.bg.outputs[0],n.a('ShaderNodeOutputWorld').inputs[0])
     def mat(s,k):
         if k not in s.bm: d=MATS[k]; m=mat(k,d['avg'],max(.4,d['rough']),0); s.bm[k]=m; m['k']=k
