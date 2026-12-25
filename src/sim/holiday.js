@@ -4,6 +4,7 @@ const TAU = Math.PI * 2, mod = (a, n) => ((a % n) + n) % n, ss = (a, b, x) => { 
 const spot = (T, p, r = 6) => { let b = 0, bd = 1e9; for (let i = 0; i < T.n; i++) { const d = Math.hypot(T.P[i].x - p[0], T.P[i].z - p[2]) + Math.abs(T.P[i].y - p[1]) * 2; if (d < bd) { bd = d; b = i; } } return bd < r * 3 ? T.S[b] : null; };   // how far along the course a place is
 const ahead = (T, a, b) => { let d = (b - a) % T.len; if (d > T.len / 2) d -= T.len; if (d < -T.len / 2) d += T.len; return d; };
 // ---- the night train. One sway moves everything: the two plates between the carriages, the door of the compartment, and what rolls about on the floor
+const CALYPSO = [72, 0, 0, 76, 0, 0, 79, 0, 81, 0, 79, 76, 0, 0, 72, 0, 74, 0, 0, 77, 0, 0, 81, 0, 79, 0, 77, 74, 0, 0, 0, 0, 74, 0, 0, 77, 0, 0, 79, 0, 83, 0, 79, 77, 0, 0, 74, 0, 76, 0, 79, 0, 74, 0, 71, 0, 72, 0, 0, 72, 72, 0, 0, 0];   // what the band on the ship plays
 class NightTrain extends Machine {
   constructor(w, M) {
     super(w, M); const { R } = this, T = w.track, D = M.door; this.pl = M.plates.map(p => { const k = this.body(R.ColliderDesc.cuboid(M.gx, .5, p.w), { f: .4, r: 0, g: SOLID }), h = k.b.collider(0).handle; w.surf.set(h, 'steel'); w.moving.set(h, { w: 0, v: () => V(0, 0, this.vel(p.a)) }); return k; });
@@ -122,10 +123,11 @@ class CruiseShip extends Machine {
       c.belt = c.ground > 0 && this.w.track.St[c.idx] !== 'plastic' ? V(0, 0, 5.2 * L) : null;
       if (out && c.ground > 0) { if (!was) { this.say('splash', c.p, .5); c.events.push(['wet']); } c.slick = Math.max(c.slick || 0, .10); c.slip = .45; c.push(V(0, 0, (c.p.z > B.z1 ? 1 : -1) * 7 * Math.max(0, S.v) * dt)); }
     }
+    if (this.w.cars.length) this.once('tune', Math.floor(t * 6.2), () => { const n = Math.floor(t * 6.2), a = CALYPSO[n % CALYPSO.length], q = V(204, 14, 0); if (a) this.say('pan' + a, q, .6); if (n % 8 === 0 || n % 8 === 5) this.say('pan' + (55 + [5, 0, 2, 5][(n >> 4) % 4]), q, .45); });   // the band by the pool
     if (this.w.cars.length) { const n = Math.floor(t / M.P * 2 + .5); this.once('roll', n, () => { this.say('creak', V(60, 20, 0), .8); this.say('slosh', V((B.x0 + B.x1) / 2, 0, n % 2 ? B.z1 : B.z0), .9); this.say('slide', P, .7); }); }
   }
   busy(p) { const M = this.M; return p.y < 6 && Math.abs(p.x - M.piano.x) < M.piano.w + 6 && Math.abs(p.z - M.piano.z) < M.piano.d + M.piano.a + 4 || p.y > 60 && M.pucks.some(k => Math.abs(p.x - k.x) < 7 && Math.abs(p.z - k.z) < 14); }
-  hums(e) { return [['surf', V(clamp(e.x, -190, 200), -60, e.z > 0 ? 95 : -95), .6, .8], ['band', V(204, 14, 0), .5, 1]]; }
+  hums(e) { return [['surf', V(clamp(e.x, -190, 200), -60, e.z > 0 ? 95 : -95), .6, .8]]; }
   mind(c, b) {
     const T = this.w.track, t = this.bt || 0, v = Math.max(9, c.speed);
     { const d = ahead(T, c.s, this.sp.s); if (d > -24 && d < 50) { const x = Math.max(0, d) / v, P = this.pianoAt(t + x); let best = null, bs = 1e9; for (let l = -5.6; l <= 5.6; l += .8) { let near = 9; this.leg.forEach(q => { const p = V(P.x + q[0], 0, P.z + q[1]), s = T.idx(this.sp.s + dot(sub(p, T.P[this.sp.i]), T.T[this.sp.i])), i = s; near = Math.min(near, Math.abs(dot(sub(p, T.P[i]), T.R[i]) - l)); }); const e = Math.max(0, 5 - near) * 3 + Math.abs(l - c.lat) * .5; if (e < bs) { bs = e; best = l; } } return { aim: best }; } }
