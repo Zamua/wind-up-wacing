@@ -10,6 +10,8 @@ The open story is five places and one day. Each place is made by its own thread,
 | `under` | storm drain | dusk, no daylight | "Build Wacing story's storm drain" | `src/open/under/` |
 | `site` | building site, Mill Road, last bus | night | "Build Wacing story's way home" | `src/open/site/` |
 | `button`, night light | the same street at night, finale | night | "Build Wacing story's way home" | `src/open/night/` |
+| `farm` | the fields south of the park: wheat, meadow, farmyard, the big railway | golden afternoon | lead | `src/open/farm/` |
+| `town` | the town the lost toys built in the old goods shed | blue hour, lamps lit | "Build Wacing's town of lost toys" | `src/open/town/` |
 
 World coordinates (x east, y north, z up, 1 unit = 1.75 cm) are those of `bake/button.py`: your front door at (0, 398), the crossing at x 680..880. `square` and `park` use them as they are; `under` has its own, only its mouths matter; `site` has its own with its middle at (-1000, 475) of the world. Places may overlap, each has a physics and a scene of its own.
 
@@ -26,6 +28,8 @@ Between two places is an opening one sees and drives through, both ways, at any 
 | `site` | `button` | after the end, whenever you like: the 42 at its stop takes you home from its back step (`home` in `site/acts.js`). |
 | `under` | `button` | later: gully on Lullaby Lane at (130, -107). Down with the candle, up on warm air with the umbrella. |
 | `park` | `under` | later: the pipe where the pond runs into the creek, r 14, with a grating the padlock key opens. |
+| `park` | `farm` | gap in the park's south hedge under a field gate. Open for whoever has got over the pond. Lead makes both halves. |
+| `farm` | `town` | brick arch under the railway embankment where the old siding goes in: `farm` (1180, -2480), heading south, is `town` (0, 0), heading south. Floor z 4 in `farm`, 0 in `town`; box 44 wide, 40 high, round at the top or not as you like behind the plane. Rails of the toy railway (6 wide, flush with the floor, nothing to get caught on) run through its middle. Open from `farm` step 5. |
 Written down in `src/open/doors.js`, add yours as soon as both sides stand: `{ id, a: [place, x, y, z, heading], b: [place, x, y, z, heading], box: [left, right, bottom, top] or r and c, open: L => true }`. In bake coordinates; a heading is a quarter turn, 0 east, 1 north, 2 west, 3 south. An opening in the middle of a tunnel also says how far it is from the mouth to there, `len: 309`: only who is in the tunnel gets it to see, and it comes before all others then. `a` is where one leaves the first place and which way, `b` the same spot in the next one. `L` is what is remembered (`log.js`), so `open: L => !!L.f.duck`. A shut opening needs something in the way that one sees. `dev/s/portal.mjs` drives through a made-up one. `dev/s/doors.mjs` drives through those on the list, there and back (`ONLY=gully LOOK=1`).
 
 Another way than an opening: name the place in `next()`, so that its files are fetched early. If it takes longer than the black, a wind-up key turns in the middle of the picture (`winds` in `trip.js`).
@@ -116,6 +120,13 @@ One witness per place acts out what your friend did there. It shows where the fr
 4. drain: friend came through with something small wrapped up on its roof, and rolled more slowly than before.
 5. site: tracks in the fresh concrete that get shorter and stop to rest.
 The reason stays that of the old story, see "Story" in DESIGN.md. The finale belongs to the way home.
+
+## Second chapter: where lost things go (`farm`, `town`)
+A side road out of the park, for anybody who has crossed the pond, before the end of the first story or after it. It never says a word about the main story's reason and needs nothing from it; whoever has the flag `home` may find the friend among the onlookers. What it adds up to: LOST posters hang all over the neighborhood, and here is where the lost ones went. They built a town.
+- `farm`: a small tin railway engine hides in the wheat. The big trains frighten it, and the wind of one has blown its three wagons away. You find the wagons, in any order, clear the line of sheep, beat the farm's clowns, and lead it over the level crossing between two real trains and into the arch. Flags: `engine` (it trusts you), `wagons` (bits 1 2 4).
+- `town`: that engine was the town's only line to the outside, and since it stayed away the lamps are out and everybody is waiting. You come in ahead of it (`arrive('arch')` at step 0). From there the town's thread decides: a city at the car's own size, streets, traffic, side doors, roofs, made of tins, boxes and crates, with a problem of its own and a race through it with things happening on the course. How it ends: the line runs again, and who wants to go home can. The wall with old posters nobody came for is in the town. Posters of the farm's lost toys hang there, those of the town's in the farm (gate post 1, barn 2).
+- Learned from the user on 2026-12-25: races need events on the course (things that cross, fall, roll, open), every way in and out must be open and visible from afar, models are judged from the game's own camera, nothing to get caught on (`dev/s/edges.mjs`, `steps.mjs`), no text.
+- Files: at most 18 MB for each of the two.
 
 ## Cost
 - On the graphics card at most 160 MB for a place without cars (`dev/s/weigh.mjs`), because two are there near a door. Lightmaps: floor 2048, near 4096, far 2048 to 4096. Materials of the other places are shared, use those first.
