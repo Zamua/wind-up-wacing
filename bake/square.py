@@ -384,7 +384,7 @@ s.course([[(1700,602,Z,18,'pave'),(1650,602,Z,19,'pave'),(1590,602,Z,19,'pave'),
   (*on_(122),CD,14.5,'card'),(*on_(110),CD+1.8,13,'card'),(*on_(62),RM-1.6,13,'card'),(*on_(50),RM+.1,13,'card'),(*on_(16),RM+.05,13,'card'),*rim_,
   (1420,353.5,RM+.05,13,'card'),(1446,353.5,RM+.5,13,'card'),(1476,353.5,RM+3.2,13,'card'),(1504,353.5,RM+7.2,14,'air'),(1536,353.5,KH+9,16,'card'),(1562,353.5,KH+4.2,16,'card'),(1592,353.5,CD,18,'card'),
   (1622,353,Z,20,'pave'),(1660,353,CD,15,'card'),(1680,353,KH+3.4,14,'air'),(1704,353,Z,19,'pave'),(1760,352,Z,20,'pave'),(1820,352,Z,21,'pave'),(1870,358,Z,23,'pave'),(1905,378,Z,21,'pave'),(1919,408,Z,20,'pave'),(1919,444,Z,20,'pave'),(1918,478,Z,20,'pave'),(1908,515,Z,20,'pave'),(1882,540,Z,19,'pave'),(1846,555,Z,18,'pave'),(1798,576,Z,18,'pave'),(1750,595,Z,18,'pave')]])
-s.build(); s.supports(24,('card',),('blocks','books'),2.2,avoid=lambda x,y:(x-FX)**2+(y-FY_)**2<100**2 or 1230<x<1266 and 356<y<444)
+s.meta['taper']=26; s.build(); s.meta.pop('taper'); s.supports(24,('card',),('blocks','books'),2.2,avoid=lambda x,y:(x-FX)**2+(y-FY_)**2<100**2 or 1230<x<1266 and 356<y<444)
 M('chalk','paint','#f7f4ec',1,0,24)
 for idx in s.segs(('pave',)): s.tapes(idx,'near','chalk')
 for q_ in range(2):

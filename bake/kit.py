@@ -130,11 +130,11 @@ class Room:
             if k<n and ok[i]: cur.append(i)
             elif cur: out.append(cur+[i]); cur=[]
         return out
-    def sweep(s,idx,prof,m,col,close=True,uvs=None,extend=0,lm='near',narrow=0):
+    def sweep(s,idx,prof,m,col,close=True,uvs=None,extend=0,lm='near',narrow=0,ups=None):
         """prof(width) -> [(offset right, offset up)]"""
         P=[]; n=len(idx); V_=[]
         pr0=prof(s.Wd[idx[0]]); per=np.r_[0,np.cumsum([math.dist(pr0[(i+1)%len(pr0)],pr0[i]) for i in range(len(pr0))])]
-        for i in idx: pr=prof(s.Wd[i]); P.append([s.P[i]+s.R[i]*a+s.U[i]*b for a,b in pr])
+        for q,i in enumerate(idx): pr=prof(s.Wd[i]); P.append([s.P[i]+s.R[i]*a+s.U[i]*(b*ups[q] if ups is not None and b>0 else b) for a,b in pr])
         P=np.array(P); k=P.shape[1]; Ls=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P.mean(1),axis=0),axis=1))]
         v=P.reshape(-1,3); f=[]; uv=[]; kk=k if close else k-1; sc=MATS[m]['scale']
         for i in range(n-1):
@@ -160,7 +160,9 @@ class Room:
         for idx in s.segs(('card','cardw')):     # corrugated cardboard with a marker road on it
             fr=(0,.04,.09,.47,.91,.96,1) if np.ptp([s.Wd[i] for i in idx])>2 else (0,1)      # where the road gets wider the lines along its edges need points of their own, or they run in a zigzag
             s.sweep(idx,lambda w:[((w+1.6)*(f-.5),0) for f in fr]+[(w/2+.8,-.55),(-w/2-.8,-.55)],'road','paper',uvs=[(.02+.96*a,.02+.96*b) for a,b in zip(fr,fr[1:])]+[(.0,.02),(.02,.98),(0,.02)])
-            for sd in(1,-1): s.sweep(idx,lambda w:[(sd*(w/2+.8)-.18,-.55),(sd*(w/2+.8)-.18,1.1),(sd*(w/2+.8)+.18,1.1),(sd*(w/2+.8)+.18,-.55)],'card','paper')
+            tp=s.meta.get('taper',0); ups=None      # taper: over so many units the sides sink to nothing where the road comes down, so that nobody who comes from aside is caught at their ends
+            if tp: L=np.array([math.dist(s.P[a][:2],s.P[b][:2]) for a,b in zip(idx,idx[1:])]); L=np.r_[0,np.cumsum(L)]; n_=len(s.P); lo=lambda i:s.St[i%n_] not in('air','card','cardw','ramp'); ups=np.minimum(np.clip(L/tp,.04,1) if lo(idx[0]-1) else 1,np.clip((L[-1]-L)/tp,.04,1) if lo(idx[-1]+1) or lo(idx[-1]) else 1)*np.ones(len(idx))
+            for sd in(1,-1): s.sweep(idx,ups=ups,prof=lambda w:[(sd*(w/2+.8)-.18,-.55),(sd*(w/2+.8)-.18,1.1),(sd*(w/2+.8)+.18,1.1),(sd*(w/2+.8)+.18,-.55)],m='card',col='paper')
         for idx in s.segs(('plastic','loop')):
             s.sweep(idx,lambda w:[(-w/2-.5,1.25),(-w/2-.1,1.25),(-w/2+.05,.12),(-w/2+.35,0),(w/2-.35,0),(w/2-.05,.12),(w/2+.1,1.25),(w/2+.5,1.25),(w/2+.5,-.35),(-w/2-.5,-.35)],plastic,'plastic')
             for q in range(18,len(idx)-6,30): s.sweep(idx[q:q+3],lambda w:[(-w/2-.75,1.37),(-w/2-.55,1.37),(-w/2-.55,-.3),(w/2+.55,-.3),(w/2+.55,1.37),(w/2+.75,1.37),(w/2+.75,-.75),(-w/2-.75,-.75)],'plasticb',None)
