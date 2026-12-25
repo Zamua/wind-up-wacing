@@ -1,0 +1,18 @@
+// Grasshoppers. Nobody sees them sit there: whoever drives through the grass makes them jump, ahead and to the side, and then they sit where they came down.
+// new Hoppers(S, { n }): wherever a place has turf
+import { V, T } from '../beast.js'; import { Swarm, patch } from './swarm.js'; import { lsfx } from './sound.js';
+const R = Math.random, M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), S1 = V();
+const shape = () => { const sp = (r, ...a) => new T.SphereGeometry(r, 10, 7).scale(...a), leg = (l, w, x, y, z, a, b) => new T.CylinderGeometry(w * .5, w, l, 6).rotateZ(a).rotateX(b).translate(x, y, z), G = '#7fae35', D = '#5b8427', P = [[sp(.24, 2.9, .95, 1).translate(-.05, .52, 0), G], [sp(.24, 1.05, 1.25, 1).translate(.70, .60, 0), G], [sp(.21, 2.6, .5, .8).translate(-.35, .72, 0), '#b9a24e']]; for (const s of [1, -1]) P.push([sp(.07, 1, 1, 1).translate(.80, .72, s * .19), '#141008'], [leg(1.05, .13, -.40, .82, s * .30, .95, 0), D], [leg(1.15, .05, -.92, .55, s * .34, -.42, 0), '#c98a3a'], [leg(.6, .045, .35, .28, s * .34, -.2, s * -.4), D], [leg(.6, .045, .02, .28, s * .36, .2, s * -.4), D], [leg(1.0, .025, 1.15, 1.05, s * .22, -.95, s * .3), '#3c4a1c']); return patch(P); };
+export class Hoppers {
+  constructor(S, o = {}) { this.S = S; const g = shape(), n = o.n || 9; this.A = new Swarm(S, g.g, n, { tex: g.tex, pbr: .55 }); this.L = Array.from({ length: n }, (_, i) => ({ i, on: 0, p: V(0, -500, 0), v: V(), yaw: 0, pit: 0, t: 0, k: .7 + R() * .45, fresh: true })); this.way = 0; this.next = 12; }
+  jump(b, yaw, k = 1) { const s = (13 + R() * 9) * k; b.air = true; b.yaw = yaw; b.v.set(Math.cos(yaw) * s, 9 + R() * 5, -Math.sin(yaw) * s); lsfx('hop', { ...this.S.near(b.p), v: .4, k: .9 + R() * .3 }); }
+  honk(p) { let i = 0; for (const b of this.L) if (b.on && !b.air && b.p.distanceTo(p) < 45) { b.t = .1 + i++ * .13; } }
+  tick(dt) {
+    const S = this.S, F = S.turf; if (!F || !F.on) return; if (dt) {
+      const me = S.sess.me, c = me.c, m = me.v.mid, v = Math.abs(c.speed); if (S.mode === 'roam' && v > 7 && c.ground && F.on(m.x, m.z) && (this.way += v * dt) > this.next) { this.way = 0; this.next = 9 + R() * 38; const b = this.L.find(b => !b.on), s = Math.sign(c.speed), d = 5 + R() * 5 + v * .12, q = (R() < .5 ? -1 : 1) * (1.6 + R() * 3), x = m.x + me.v.f.x * d * s + me.v.r.x * q, z = m.z + me.v.f.z * d * s + me.v.r.z * q, y = F.y(x, z); if (b && F.on(x, z) && Math.abs(y - m.y) < 4) { b.on = 1; b.fresh = true; b.p.set(x, y, z); const a = Math.atan2(-me.v.f.z * s, me.v.f.x * s) - Math.sign(q) * (.35 + R() * .7); this.jump(b, a); b.t = 1.5 + R() * 3; b.n = 1 + (R() * 3 | 0); } }
+      for (const b of this.L) { if (!b.on) continue; if (b.air) { b.v.y -= 27 * dt; const x = b.p.x + b.v.x * dt, z = b.p.z + b.v.z * dt; b.p.set(x, b.p.y + b.v.y * dt, z); b.pit = Math.atan2(b.v.y, Math.hypot(b.v.x, b.v.z)) * .7; const y = F.y(x, z); if (b.v.y < 0 && b.p.y < y + .1) { b.p.y = y + .1; b.air = false; b.pit = 0; if (!F.on(x, z)) b.n = 0; } } else { b.t -= dt; const d = b.p.distanceTo(m); if (d > 60 || b.p.distanceTo(S.core.cam.position) > 85) { b.on = 0; b.p.y = -500; } else if (b.t < 0 || d < 4 + v * .1 && v > 3) { b.t = 1.5 + R() * 4; if (b.n-- > 0 || d < 6) this.jump(b, d < 12 ? Math.atan2(-(b.p.z - m.z), b.p.x - m.x) + R() - .5 : R() * 6.28, .7); } } }
+    }
+    let n = 0; for (const b of this.L) { if (b.on) n++; Q.setFromEuler(E.set(0, b.yaw, b.pit, 'YZX')); M.compose(b.p, Q, S1.setScalar(b.on ? b.k : 0)); this.A.put(b.i, M); if (b.on && (b.air || b.fresh)) { b.fresh = false; this.A.light(b.i, S1.copy(b.p).setY(b.p.y + .8)); } } this.A.visible = n > 0; if (n) this.A.up();
+  }
+  dispose() { this.A.dispose(); }
+}

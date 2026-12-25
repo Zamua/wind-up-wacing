@@ -29,7 +29,7 @@ export class Flits {
     this.W.instanceMatrix.needsUpdate = this.B.instanceMatrix.needsUpdate = true;
   }
   // where the light of your lamps is. They come out of the dark when you have stood there for a while, and lose you when you go
-  lamp(dt, me, m) { const d = this.beds[0]; if (this.still > 2.2) { if (!this.lit) { this.lit = true; for (const f of this.L) { const a = R() * 6.28; f.p.set(m.x + me.v.f.x * 9 + Math.cos(a) * 26, m.y + 8 + R() * 8, m.z + me.v.f.z * 9 + Math.sin(a) * 26); f.go = null; } } d.p.copy(m).addScaledVector(me.v.f, 6.5); d.p.y += 1.6; this.gone = 0; } else if (this.lit) { d.p.y += dt * 9; if ((this.gone += dt) > 3) this.lit = false; } return !!this.lit; }
+  lamp(dt, me, m) { const d = this.beds[0]; if (this.still > 2.2) { if (!this.lit) { this.lit = true; for (const f of this.L) { const a = R() * 6.28; f.p.set(m.x + me.v.f.x * 9 + Math.cos(a) * 26, m.y + 8 + R() * 8, m.z + me.v.f.z * 9 + Math.sin(a) * 26); f.go = null; } } d.p.copy(m).addScaledVector(me.v.f, 6.5); d.p.y += 1.6; if (this.S.flame && this.S.flame.lit) { d.p.copy(this.S.flame.tip); d.p.y += .4; } this.gone = 0; } else if (this.lit) { d.p.y += dt * 9; if ((this.gone += dt) > 3) this.lit = false; } return !!this.lit; }
   roof(f) { const v = this.S.sess.me.v; return v.mid.clone().addScaledVector(v.u, .40).addScaledVector(v.f, 1.30); }
   dispose() { for (const m of [this.W, this.B]) { this.core.scene.remove(m); m.dispose(); } this.core.drop([this.mat]); this.mat.dispose(); this.tex.dispose(); for (const g of this.geos) g.dispose(); }
 }

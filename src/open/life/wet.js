@@ -1,11 +1,11 @@
 // Puddles that splash and wheels that stay wet for a while. With a pot of paint (o.pot) also paint: whoever drives through it draws, and what you have drawn is still there when you come back.
-import { V, clamp } from '../beast.js'; import { Ribbons } from './tracks.js'; import { lsfx } from './sound.js'; import { Thing } from '../../tale/props.js'; import * as T from 'three';
+import { V, clamp } from '../beast.js'; import { Ribbons } from './tracks.js'; import { lsfx } from './sound.js'; import { Thing } from '../../tale/props.js'; import * as T from 'three'; import { Loose } from './loose.js';
 const R = Math.random, KEEP = 260, six = () => Array.from({ length: 6 }, () => V());
 export class Wet {
   // puddles: [[x, y, half length, half width, height], ...] as in bake/. pot: { x, y, z, a, b, c, spill } a pool of paint, its colour, and the tin it came out of
   constructor(S, puddles, pot) {
     this.S = S; this.L = puddles.map(([x, y, a, b, h = 0]) => ({ x, z: -y, a, b, y: h })); this.rib = new Ribbons(S.core, 420, 11); this.six = six(); this.car = new Map(); this.t = 0;
-    if (pot) { this.pot = { ...pot, z: -pot.y, y: pot.z, rgb: new T.Color(pot.c) }; this.L.push({ ...this.pot, dye: true }); this.ink = new Ribbons(S.core, KEEP * 2 + 40); this.things = this.tin(S, this.pot); this.lines = S.flag('paint') || []; this.again(); }
+    if (pot) { this.pot = { ...pot, z: -pot.y, y: pot.z, rgb: new T.Color(pot.c) }; this.L.push({ ...this.pot, dye: true }); this.ink = new Ribbons(S.core, KEEP * 2 + 40); this.things = this.tin(S, this.pot); this.loose = [[1, 4.4], [2, 3.9], [3, 3.2]].map(([i, r]) => new Loose(S, this.things[i], r)); this.lines = S.flag('paint') || []; this.again(); }
   }
   tin(S, q) {   // a tin that fell over, its lid, a brush, and what ran out
     const c = q.c, M = '#aeb4b8', cy = (r, h, ...a) => new T.CylinderGeometry(r, r, h, 32, 1, ...a), sh = new T.Shape(), n = 40; for (let i = 0; i <= n; i++) { const w = i / n * 6.2832, k = 1 + .07 * Math.sin(w * 3 + 1) + .05 * Math.sin(w * 5); sh[i ? 'lineTo' : 'moveTo'](Math.cos(w) * q.a * k, Math.sin(w) * q.b * k); } const pool = [new T.ShapeGeometry(sh).rotateX(-Math.PI / 2).translate(0, .05, 0), c, .12, 0];
@@ -29,6 +29,6 @@ export class Wet {
   }
   up(m) { for (const k of [2, 3]) this.rib.lift(m.id * 2 + k); this.end(m); }
   end(m) { if (m.line) { this.ink.lift('me0'); this.ink.lift('me1'); m.line = null; this.S.flag('paint', this.lines.map(l => [...l])); } }
-  tick(dt) { if (dt) { for (const o of this.S.sess.cars) if (o.c.p && o.c.wheels && !(o === this.S.sess.me && (this.S.held || this.S.mode === 'away'))) this.drive(o, dt); } this.rib.tick(dt); if (this.ink) this.ink.tick(dt); }
+  tick(dt) { if (dt) { for (const o of this.S.sess.cars) if (o.c.p && o.c.wheels && !(o === this.S.sess.me && (this.S.held || this.S.mode === 'away'))) this.drive(o, dt); } if (dt && this.loose) for (const l of this.loose) l.tick(dt); this.rib.tick(dt); if (this.ink) this.ink.tick(dt); }
   dispose() { this.rib.dispose(); if (this.ink) this.ink.dispose(); for (const t of this.things || []) t.dispose(); }
 }

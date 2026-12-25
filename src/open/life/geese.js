@@ -1,0 +1,18 @@
+// Geese on their way south, high above everything. They pass now and then, and whoever honks from down there gets an answer.
+// new Geese(S, { over: [x, y], z, n, every }), places as in bake/
+import { V, T } from '../beast.js'; import { Swarm, wing, patch } from './swarm.js'; import { lsfx } from './sound.js';
+const R = Math.random, M = new T.Matrix4(), Q = new T.Quaternion(), Q2 = new T.Quaternion(), S1 = V(), W = V(), P = V(), X = V(1, 0, 0), Y = V(0, 1, 0);
+const feather = () => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), r = g.createLinearGradient(0, 0, 32, 0); r.addColorStop(0, '#a2917c'); r.addColorStop(.6, '#7a6a58'); r.addColorStop(1, '#2c2622'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); return new T.CanvasTexture(c); };
+export class Geese {
+  constructor(S, o) {
+    this.S = S; this.c = V(o.over[0], o.z || 380, -o.over[1]); this.every = o.every || 70; this.n = o.n || 9; this.wait = 9 + R() * 14; this.t = -1; const s = new T.Shape(); s.moveTo(0, .9); s.quadraticCurveTo(2.6, 1.9, 6.4, .2); s.quadraticCurveTo(3.4, -.5, 2.6, -1.0); s.lineTo(0, -1.0); const sp = (r, ...a) => new T.SphereGeometry(r, 10, 8).scale(...a), G = patch([[sp(.75, 2.3, .9, 1), '#8a7864'], [new T.CylinderGeometry(.18, .32, 2.3, 8).rotateZ(-1.45).translate(2.5, .12, 0), '#1f1c1a'], [sp(.30, 1.35, .9, .9).translate(3.75, .28, 0), '#1f1c1a'], [new T.ConeGeometry(.15, .6, 6).rotateZ(-1.57).translate(4.3, .24, 0), '#2f2a26'], [sp(.45, 1.6, .5, 1.1).translate(-1.7, .05, 0), '#efe9dd']]); this.W = new Swarm(S, wing(s, 6.5, 4), this.n * 2, { tex: feather(), both: true }); this.B = new Swarm(S, G.g, this.n, { tex: G.tex }); this.L = Array.from({ length: this.n }, (_, i) => ({ i, k: 4.4 + R() * .6, ph: i * .7, back: Math.ceil(i / 2) * 34 + R() * 8, side: (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 26 + R() * 6 })); this.W.visible = this.B.visible = false;
+  }
+  start() { const a = R() * 6.28; this.f = V(Math.cos(a), 0, Math.sin(a)); this.r = V(-this.f.z, 0, this.f.x); const C = this.S.core.cam.position; this.o = V(this.c.x * .3 + C.x * .7, this.c.y, this.c.z * .3 + C.z * .7).addScaledVector(this.r, (R() - .5) * 200); this.t = 0; this.say = 1; this.lit = false; }
+  honk() { if (this.t > 0 && Math.abs(this.t * 62 - 1100) < 700) { for (let i = 0; i < 6; i++) lsfx('goose', { in: .55 + i * .19 + R() * .1, v: .30, pan: (R() - .5) * .9, k: .9 + R() * .3, wet: .6 }); this.say = 3; } }
+  tick(dt) {
+    if (!dt) return; if (this.t < 0) { if ((this.wait -= dt) < 0) this.start(); return; } this.t += dt; const s = this.t * 62 - 1100, on = s < 1300; this.W.visible = this.B.visible = on; if (!on) { this.t = -1; this.wait = this.every * (.6 + R() * .8); return; }
+    if ((this.say -= dt) < 0) { this.say = .9 + R() * 2.4; const d = Math.abs(s); if (d < 700) lsfx('goose', { v: .17 * (1 - d / 700), pan: (R() - .5) * .8, k: .9 + R() * .3, wet: .7 }); }
+    Q.setFromAxisAngle(Y, Math.atan2(-this.f.z, this.f.x)); for (const b of this.L) { b.ph += dt * 7.5; const w = Math.sin(b.ph); P.copy(this.o).addScaledVector(this.f, s - b.back).addScaledVector(this.r, b.side + 6 * Math.sin(this.t * .5 + b.i)); P.y += 5 * Math.sin(this.t * .7 + b.i * 2) - w * 1.6; S1.setScalar(b.k); M.compose(P, Q, S1); this.B.put(b.i, M); for (const q of [0, 1]) { const fl = .08 + .55 * w; Q2.copy(Q).multiply(new T.Quaternion().setFromAxisAngle(X, q ? fl : -fl)); M.compose(P, Q2, W.set(b.k, b.k, q ? -b.k : b.k)); this.W.put(b.i * 2 + q, M); } if (!this.lit) for (const [A, i] of [[this.B, b.i], [this.W, b.i * 2], [this.W, b.i * 2 + 1]]) A.light(i, this.o, .8); } this.lit = true; this.W.up(); this.B.up();
+  }
+  dispose() { this.W.dispose(); this.B.dispose(); }
+}

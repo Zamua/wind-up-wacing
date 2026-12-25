@@ -148,4 +148,6 @@ What lives and stirs in a place besides those who have a part in the story. A pl
 - `Wet` puddles `[[x, y, half length, half width, height], ...]`: splash and wet tracks. With a pot: paint, whose tracks stay (flag `paint`, one pot in all the places).
 - `Flits` butterflies over `beds`; `{ moth: true, n }` moths that come to your lamps (dark places). `Fires` fireflies. `Ants` along a `path`. `Frogs` where there is `water`. `Whirl` a whirl of leaves along `path` (needs turf).
 - `Spots` sounds that belong to a place, `Piano` somebody practising behind a window, `Echo` for a tunnel.
+- `Bats` with `roost` places and `bays` they fly through, or `awake: true` round lamps. `Fish` schools in shallow water. `Bubbles` out of a pot. `Hoppers` in any turf. `Geese` over a place by day. `Hedgehog` on a `way` by night.
+- `Swarm` (swarm.js) draws many of one thing in one call. `Loose` (loose.js): something that stands about must give way, or a car drives through it.
 Rules: nothing in here is solid, holds a car or needs light of its own; no sound goes on by itself (one-shots asked for by `tick`), so all is silent and still with dt 0. A new piece has `tick(dt)`, `dispose()` and, if it hears you, `honk(p)`. Test: `dev/s/life.mjs`, PART= the place.
