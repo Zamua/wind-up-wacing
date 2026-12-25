@@ -4,12 +4,13 @@ import { V, add, sub, mul, dot, cross, len, norm, clamp, sat, lerp, flat, rot, q
 export const G = 26, RIDE = .62;                                   // the body's origin sits this far above the bottom of the wheels
 export const SURF = {                                              // grip, drag, how loud and rough it is
   wood: { mu: 1, drag: 0, rough: .05 }, tile: { mu: .92, drag: 0, rough: .12 }, plastic: { mu: 1.06, drag: 0, rough: .02 }, rug: { mu: .97, drag: .09, rough: .3 }, cloth: { mu: .95, drag: .07, rough: .25 },
-  wet: { mu: .5, drag: .10, rough: 0 }, paper: { mu: 1, drag: 0, rough: .08 }, belt: { mu: 1.05, drag: 0, rough: .10 }, ceramic: { mu: .84, drag: 0, rough: 0 }, grass: { mu: .84, drag: 2.3, rough: .35 }, mown: { mu: .95, drag: .02, rough: .14 }, ice: { mu: .30, drag: 0, rough: 0 }, prop: { mu: .9, drag: 0, rough: .1 }, sticky: { mu: 1, drag: 1.3, rough: .1 }, marble: { mu: .84, drag: 0, rough: 0 }, bone: { mu: 1, drag: 0, rough: .3 }, vinyl: { mu: .8, drag: 0, rough: .03 }, fluff: { mu: .8, drag: 2.0, rough: .3 }, spring: { mu: .95, drag: .05, rough: .2 }, steel: { mu: .92, drag: 0, rough: .1 },
+  wet: { mu: .5, drag: .10, rough: 0 }, paper: { mu: 1, drag: 0, rough: .08 }, belt: { mu: 1.05, drag: 0, rough: .10 }, ceramic: { mu: .84, drag: 0, rough: 0 }, grass: { mu: .84, drag: 2.3, rough: .35 }, mown: { mu: .95, drag: .02, rough: .14 }, ice: { mu: .30, drag: 0, rough: 0 }, prop: { mu: .9, drag: 0, rough: .1 }, sticky: { mu: 1, drag: 1.3, rough: .1 }, marble: { mu: .84, drag: 0, rough: 0 }, bone: { mu: 1, drag: 0, rough: .3 }, vinyl: { mu: .8, drag: 0, rough: .03 }, fluff: { mu: .8, drag: 2.0, rough: .3 }, spring: { mu: .95, drag: .05, rough: .2 }, steel: { mu: .92, drag: 0, rough: .1 }, snow: { mu: .86, drag: 0, rough: .10 }, deep: { mu: .84, drag: 1.1, rough: .25 }, sand: { mu: .9, drag: .05, rough: .16 }, dune: { mu: .84, drag: 1.2, rough: .3 },
 };
 export const HANDLING = { // small differences only: every car can win
   captain: {}, biscuit: { acc: 1.08, top: .975, turn: 1.10 }, midnight: { slide: 1.15, wind: 1.12, acc: .97 }, picnic: { top: 1.01, turn: .95, mass: 1.15 }, dozer: { mass: 1.45, acc: 1.02, top: .98, turn: .96, soft: 1.3 },
   sundae: { mass: 1.3, turn: .95, wind: 1.15, soft: 1.15 }, zip: { top: 1.03, acc: .95, turn: 1.02 }, nickel: { acc: 1.04, wind: .95, turn: 1.02 }, gold: { top: 1.02, acc: 1.03, turn: 1.03, wind: 1.05 }, ...each(p => p.h),
 };
+const TRODDEN = { grass: 'mown', deep: 'snow', dune: 'sand' };   // the same ground where the course goes
 const STEP = 1.6;   // as high as a step may be that a car climbs
 const TURN = .6;   // how much of the turning of a turning floor a car takes on
 const LEVELS = [.55, 1.35, 2.4];                                   // seconds of good sliding for each click of the spring
@@ -70,7 +71,7 @@ export class Car {
     const boosting = this.boost > 0; if (boosting) this.boost -= dt;
     // ---- drive and tyres
     if (nG) {
-      this.surf = this.wheels.reduce((a, w) => w.on ? w.surf : a, this.surf); if (this.surf === 'grass' && Math.abs(this.lat) < (this.w_ || 0) / 2 + .5) this.surf = 'mown'; const S = SURF[this.surf] || SURF.wood; const share = nG / 4, vmax = 44 * this.h.top * (1 + .07 * (this.tow || 0)) * (this.pace || 1) * (boosting ? 1 + .30 * this.boostK : 1) * (1 - .6 * (this.offK || 0)), ff = norm(flat(f, n)), rr = norm(cross(ff, n));
+      this.surf = this.wheels.reduce((a, w) => w.on ? w.surf : a, this.surf); if (TRODDEN[this.surf] && Math.abs(this.lat) < (this.w_ || 0) / 2 + .5) this.surf = TRODDEN[this.surf]; const S = SURF[this.surf] || SURF.wood; const share = nG / 4, vmax = 44 * this.h.top * (1 + .07 * (this.tow || 0)) * (this.pace || 1) * (boosting ? 1 + .30 * this.boostK : 1) * (1 - .6 * (this.offK || 0)), ff = norm(flat(f, n)), rr = norm(cross(ff, n));
       let a = 0; if (inp.gas > 0) a += inp.gas * (vf < vmax ? 27 * this.h.acc * (1 - Math.pow(Math.max(0, vf) / vmax, 2.2)) : -7 * (vf / vmax - 1) * 4); if (boosting) a += 24 * this.boostK * sat((vmax - vf) / 6 + .1);
       if (dead) a += clamp(-vf * 25, -62, 62) * inp.brake; else if (inp.brake > 0) a += vf > 1 ? -36 * inp.brake * Math.min(1, S.mu + .1) : vf > -12 ? -15 * inp.brake : 0; if (!inp.gas && !inp.brake) a -= clamp(vf, -1, 1) * 3.2; a -= vf * (.06 + S.drag); if (vf > vmax) a -= (vf - vmax) * 1.4; if (inp.drift && !this.drift) a -= clamp(vf, -1, 1) * 14;
       this.imp(mul(ff, a * m * share * dt), add(this.body.worldCom(), u, -.10));

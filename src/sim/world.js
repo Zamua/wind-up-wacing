@@ -1,6 +1,6 @@
 // The physical room: what you drive on, what you bump into, and the loose things that fly.
 import { V, add, sub, mul, dot, len, norm, basis, rot, qmul, qconj, clamp, lerp, sat } from './math.js';
-import { Track } from './track.js'; import { Car, G, SURF } from './car.js'; import { machines } from './machines.js'; import './far.js'; import './night.js'; import './street.js';
+import { Track } from './track.js'; import { Car, G, SURF } from './car.js'; import { machines } from './machines.js'; import './far.js'; import './night.js'; import './street.js'; import './holiday.js';
 export const DT = 1 / 120, LINE = .3;   // LINE: the middle of the car may stand this far outside the middle of the tape for nothing
 export const NUDGE = { side: 2.2, yaw: .22, rest: 1.2 };   // how much sideways speed and turning a bump may give a car at once, and the seconds until it may again, once they are apart
 export const PROPS = { // half sizes in units, mass, how it is drawn

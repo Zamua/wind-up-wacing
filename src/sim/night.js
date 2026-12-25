@@ -15,7 +15,7 @@ export class Foam {
   at(x, z) { const o = this.o, u = (x - o.x[0]) / this.c, v = (z - o.z[0]) / this.c, i = Math.floor(u), j = Math.floor(v), n = this.nx; if (i < 0 || j < 0 || i >= n - 1 || j >= this.nz - 1) return 0; const a = u - i, b = v - j, h = this.h, k = j * n + i; return lerp(lerp(h[k], h[k + 1], a), lerp(h[k + n], h[k + n + 1], a), b); }
   clear(x, z, k = 0) { const i = Math.round((x - this.o.x[0]) / this.c), j = Math.round((z - this.o.z[0]) / this.c); if (i >= 0 && j >= 0 && i < this.nx && j < this.nz) { const q = j * this.nx + i; this.h[q] = Math.min(this.h[q], this.base[q] * k); } }
   tick(dt) {   // it wells up again and its walls sag
-    if (++this.k % 8) return; const d = dt * 8, { nx, nz, h, base } = this, up = this.o.h / 13 * d; for (let j = 1; j < nz - 1; j++) for (let i = 1; i < nx - 1; i++) { const k = j * nx + i, a = (h[k - 1] + h[k + 1] + h[k - nx] + h[k + nx]) / 4 - h[k]; h[k] = Math.min(base[k], h[k] + up + Math.max(0, a) * .55 * d); }
+    if (++this.k % 8) return; const d = dt * 8, { nx, nz, h, base } = this, up = this.o.h / (this.o.fill || 13) * d; for (let j = 1; j < nz - 1; j++) for (let i = 1; i < nx - 1; i++) { const k = j * nx + i, a = (h[k - 1] + h[k + 1] + h[k - nx] + h[k + nx]) / 4 - h[k]; h[k] = Math.min(base[k], h[k] + up + Math.max(0, a) * .55 * d); }
   }
 }
 const WAY = [[-3.7, .80], [-2.6, .42], [-1.4, 0], [-.4, 0], [.4, 0], [1.4, 0], [2.6, .42], [3.7, .80]];   // how much foam is left beside a car, from one side to the other
