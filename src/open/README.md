@@ -54,7 +54,7 @@ export class Square extends Place {
 - Whatever is made in a constructor and lies on the graphics card must go in `dispose()`. `dev/s/keep.mjs` counts.
 - `D.dark: true` for a place where one needs lamps, `look_: { ex }` for how bright the picture is; between two places it is matched at the opening.
 - Steps `this.k` count from 0 in every place, `this.to(k)` saves. Nobody touches another place's steps.
-- Saved in `save.trip` (`log.js`), on this device only. Somebody else's business: `S.flag('duck')` reads, `S.flag('duck', 1)` writes. Whoever you helped is a flag named after them: `squirrel`, `gnomes`, `duck`, `soldiers`, `crow`, `teddy`, `croc`, `dog`. They turn up at the end.
+- Saved in `save.trip` (`log.js`), and `carry.js` takes it to your other devices: plain JSON only, new fields come along by themselves, the trip that is further along wins (`dev/saves.mjs`, `dev/s/carry.mjs`). Somebody else's business: `S.flag('duck')` reads, `S.flag('duck', 1)` writes. Whoever you helped is a flag named after them: `squirrel`, `gnomes`, `duck`, `soldiers`, `crow`, `teddy`, `croc`, `dog`. They turn up at the end.
 - Start any place at any step in a test: `__sh.app.open('square', 3)`. A bare number is the street.
 - A place never goes on by itself to the next one. It opens its door, the player drives.
 - In your files only. If you need something in `place.js`, `map.js`, `things.js`, `locks.js`, `birds.js`, `doors.js`, `tale/`, `session.js`: ask the lead, or commit it yourself if it is small and changes nothing for the others.
