@@ -62,8 +62,8 @@ for y0,y1,z in((-188,-84,0),(-2,80,PZ)):
     n=int(round((y1-y0)/10.4)); h=(y1-y0)/n; [s.box((-190.2,y0+(q+.5)*h,z+e),(1.5,h+.02,5.6),'xred' if (q+k)%2 else 'winf','prop',.12) for k,e in enumerate((12,21)) for q in range(n)]; [s.box((-188.6,y,z+13),(2.0,2.6,26),'iron','prop',.3) for y in np.linspace(y0+4,y1-4,5)]
 # ---- across the road: dark brick, cream frames
 for x0,x1,lit in((-326,-150,((1,0),)),(-148,60,((2,0),)),(62,326,((0,1),(3,0)))): house(s,x0,x1,-296,216,1,'redbrick',lit,3,3 if x1-x0<200 else 4,'winfc',False,'far','homew',14,PZ); s.box(((x0+x1)/2,-292,214),(x1-x0,12,7),'concr',None,.8,lm='far')
-bigcar(s,'captain',120,-252,0,math.pi,50,'#a23a34',.24,'far',None)
-for x,k in((-60,21),(190,23)): tree(s,x,-236,7,140,k,(58,3000),('aut0','aut1','aut2'),'far',None,k=(3.4,6.0),zc=186)
+bigcar(s,'captain',120,-254,PZ+.1,math.pi,50,'#a23a34',.24,'far',None)
+for x,k in((-60,21),(262,23)): tree(s,x,-236,7,140,k,(58,3000),('aut0','aut1','aut2'),'far',None,k=(3.4,6.0),zc=186)
 # ---- leaves, puddles, water in the gutter
 P0=s.P[:int(np.searchsorted(s.L,s.end))]; dist=lambda x,y:float(np.min(np.hypot(P0[:,0]-x,P0[:,1]-y)))
 def strew(n,x0,x1,y0,y1,z,seed,near_=9,m=('aut0','aut1','aut2')):
