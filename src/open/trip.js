@@ -64,6 +64,7 @@ export class Trip {
   }
   be(B, by) { this.cur = this.hud.T = this.app.match = this.ui.m = B; this.core.scene = B.stage_; B.sess.rv.on(); this.map.go(B.id); this.here(B, by); B.come_(by); }
   // ---- by air or by bus. travel(): get that place ready, the answer says whether it is. land(): there you are, at: { x, y, z, yaw }
+  made(id) { return made(id); }                  // whether there is such a place at all
   travel(id) { this.bound = id; if (!this.side || this.side.id !== id) this.bring(id, null, 1); return () => { const N = this.side; if (!N && !(this.wait > performance.now())) this.bring(id, null, 1); return !!N && N.id === id && N.up; }; }
   land(by, at) { const P = this.cur, N = this.side, B = N.place; this.bound = null; P.play.stop(); P.tws = []; P.away_(); if (N.pane) N.pane.dispose(); this.side = { id: P.id, place: P, D: null, w: 1, up: true, pane: null }; B.sess.me.a = P.sess.me.a; B.sess.camMode = P.sess.camMode; this.be(B, by); if (B.mode === 'roam') B.put(B.sess.me, at || B.spawn()); }
   end() { this.drop(); const P = this.cur; if (P.sess) P.stop_(); else { P.gen++; P.busy = true; P.phase = 'over'; } if (this.tiny) for (const t of this.tiny) { t.depthTexture.dispose(); t.dispose(); } this.core.scene = this.home; this.map.dispose(); this.gaze.dispose(); this.hud.dispose(); song.stop(); hush(); document.body.classList.remove('racing', 'bigMap'); music('menu'); note(); }
