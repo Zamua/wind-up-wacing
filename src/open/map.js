@@ -1,7 +1,7 @@
 // The drawn map, a sheet for each place: blank paper where nobody has been, pencil for what was seen from high up, crayon for where you have been. Drawn by bake/hoodmap.py, rubbed through here with a scribble at a time.
 import { picture } from '../load.js'; import { log, note } from './log.js'; import { Pockets } from './pockets.js'; import { ICON } from '../tale/hud.js'; import { sfx } from '../audio.js';
 // what part of the world a sheet shows: west, north, how wide, how high (AREA in bake/draw_<id>.py). Its pictures are img/hood_<id>_paper.webp and so on
-export const AREA = { button: [-700, 560, 1700, 1120], square: [560, 977, 1840, 1212], park: [870, -150, 1260, 1160], under: [-1060, 300, 1570, 645], site: [-1090, 640, 1390, 1010] }, SAME = { night: 'button' };   // SAME: the same part of the world at another time
+export const AREA = { button: [-700, 560, 1700, 1120], square: [560, 977, 1840, 1212], park: [870, -150, 1260, 1160], under: [-1060, 300, 1570, 645], site: [-1090, 640, 1390, 1010], farm: [870, -1270, 1640, 1230] }, SAME = { night: 'button' };   // SAME: the same part of the world at another time
 // a place that counts from its own middle: where that lies in the world. Its AREA is written the way it counts itself
 const MID = { site: [-1000, 475], under: [350, -900] }, mid = id => MID[id] || [0, 0];
 const K = .62, CE = 20, NAMES = ['paper', 'pencil', 'crayon'], mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };

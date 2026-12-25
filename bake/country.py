@@ -129,3 +129,9 @@ def rails(P,h=(26,48),step=70,m='timd',hgt=60,w=4.4):      # a field fence: post
     for i,(p,z_) in enumerate(zip(P,z)): s.box((p[0],p[1],z_+hgt/2-4),(w+1.4,w+1.4,hgt+8),m,'prop',.5,(0,0,i*.3)); 
     for k_ in h:
         for (a,za),(b,zb) in zip(zip(P,z),list(zip(P,z))[1:]): L=np.linalg.norm(b-a); s.box(((a[0]+b[0])/2,(a[1]+b[1])/2,(za+zb)/2+k_+math.sin(a[0])*.8),(L+3,1.8,w),m,'prop',.3,(0,-math.atan2(zb-za,L),math.atan2(b[1]-a[1],b[0]-a[0])))
+def fieldgate(s,x,y,h,post,wood,solid):      # five bars, hung so high that whatever is small passes below. The park and the fields have the same one, in the same spot
+    bar=lambda x0,x1,y0,y1,z0,z1,b:s.box(((x0+x1)/2,(y0+y1)/2,h+(z0+z1)/2),(x1-x0,y1-y0,z1-z0),wood,None,b)
+    for e in(1,-1): s.box((x+e*89,y,h+46),(12,12,96),post,'prop',1.); s.box((x+e*89,y,h+95),(14,14,4),post,None,1.2)
+    for z,k in((46,5),(59,5),(73,5),(88,5),(104,6)): bar(x-82,x+82,y-1.4,y+1.4,z,z+k,.3)
+    for o in(-80,80): bar(x+o-3,x+o+3,y-2,y+2,44,112,.4)
+    a,b=np.array((x-78,y+2.4,h+48)),np.array((x+78,y+2.4,h+104)); L=np.linalg.norm(b-a); s.box(tuple((a+b)/2),(L,1.6,5),wood,None,.3,(0,-math.asin((b-a)[2]/L),0)); solid(x-82,x+82,y-2,y+2,h+45,h+400)

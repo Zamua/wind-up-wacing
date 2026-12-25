@@ -2,6 +2,7 @@
 # Coordinates are those of bake/button.py: x east, y north, 1 unit = 1.75 cm. The wall towards the shops stands at y -196, Chestnut Road lies in the west. Tall grass, water, animals and everybody else are drawn in the page.
 from homekit import *
 from farkit import strip
+from country import fieldgate
 import button_kit as BK, base64
 from button_kit import toad,toadsign,holed,TX,TW,TH,TZ
 Room.tube=BK.tube_; Room.box=BK.box_(Room.box)
@@ -15,7 +16,7 @@ M('trim','paint','#f6f1e4',.5,0,40); M('step','stone','#efe6d6',.8,0,60,'#b3a996
 M('ly0','paint','#e8b030',.62,0,14); M('ly1','paint','#d98f26',.62,0,14); M('lg0','paint','#7f9f3a',.62,0,14); M('lg1','paint','#5f8a30',.62,0,14); M('aut0','paint','#d2561a',.62,0,14); M('aut1','paint','#e39230',.62,0,14); M('aut2','paint','#a8341c',.62,0,14); M('barkt','wood','#94775c',1,0,24,'#6d543e',ns=3.2); M('barkd','wood','#6e5642',1,0,24,'#5a4433',ns=3.2); M('will','paint','#b7b24a',.65,0,14); M('will2','paint','#93a03e',.65,0,14)
 M('hydr','plastic','#c4281e',.22,0,30); M('plY','plastic','#f2b62c',.25,0,30); M('plB','plastic','#2a6fb8',.25,0,30); M('plG','plastic','#2f9a58',.25,0,30); M('timb','wood','#c99a66',.7,0,40); M('timd','wood','#8a6440',.75,0,40); M('iron','plain','#2c3033',.5,.5,16); M('steel','plain','#b9bec4',.3,1,16); M('blackh','plain','#07080a',1,0,16); M('rubb','rubber','#26272b',.8,0,10)
 M('clothR','fabric','#d8402e',.9,0,16); M('clothW','fabric','#f4ecda',.9,0,16); M('wick','wood','#d9a860',.8,0,9,'#b98a48',ns=2.6); M('crust','plaster','#c98a44',.8,0,14,'#b37a3a'); M('crumb','plaster','#f2dfae',.9,0,12); M('plate','plain','#f4f1ea',.12,0,16); M('appl','plastic','#c22a22',.18,0,20); M('appg','plastic','#8fb23a',.2,0,20); M('jam','plastic','#8a1426',.08,0,20); M('cheese','plastic','#f0c040',.4,0,20); M('leafst','paint','#5a7a34',.7,0,14); M('ham','plastic','#e59a8c',.35,0,20)
-M('pumpk','plastic','#e07a1c',.4,0,24); M('stem','paint','#6b7a3a',.7,0,14); M('mumY','paint','#f2b62c',.6,0,14); M('mumR','paint','#c23a5a',.6,0,14); M('mumW','paint','#f4eee2',.6,0,14); M('sidS','paint','#8fa68c',.6,0,40); M('rfS','shingle','#c9b7b9',.85,0,84,'#6a6468'); M('glassd','plain','#28323c',.05,0,16,'#28323c'); M('drR','paint','#b83224',.3,0,40); M('brass','plain','#d8a848',.25,1,16)
+M('pumpk','plastic','#e07a1c',.4,0,24); M('stem','paint','#6b7a3a',.7,0,14); M('mumY','paint','#f2b62c',.6,0,14); M('mumR','paint','#c23a5a',.6,0,14); M('mumW','paint','#f4eee2',.6,0,14); M('greyw','wood','#b5aa9a',.85,0,40,'#8a7f70'); M('barnr','wood','#a3402c',.8,0,46,'#7c2f20'); M('sidS','paint','#8fa68c',.6,0,40); M('rfS','shingle','#c9b7b9',.85,0,84,'#6a6468'); M('glassd','plain','#28323c',.05,0,16,'#28323c'); M('drR','paint','#b83224',.3,0,40); M('brass','plain','#d8a848',.25,1,16)
 for k,c in dict(sidA='#a9bfca',sidB='#e8d6a6',sidE='#ebe6d8').items(): M(k,'paint',c,.6,0,40,c)
 M('bkS','brick','#f0c4a0',.9,0,30,'#a5714e'); M('bkA','brick','#ffd2be',.9,0,30,'#a06a52'); M('rfA','shingle','#c9b7b9',.85,0,84,'#6a6468'); M('rfB','shingle','#ffb898',.85,0,84,'#9a5c48'); M('awnR','fabric','#c23a2c',.9,0,12); M('awnB','fabric','#2c5f96',.9,0,12)
 ss=lambda t:(lambda u:u*u*(3-2*u))(np.clip(t,0,1))
@@ -60,7 +61,7 @@ gx2,gy2=np.meshgrid(np.arange(X0,X1+1,4.),np.arange(-1290.,-400,4.),indexing='ij
 PATHS=[]
 def path(P,w=42): Q=spl(P,10.); PATHS.append((round(w/2-1,1),[[round(float(a),1),round(float(b),1)] for a,b in Q[::3]]+[[round(float(Q[-1][0]),1),round(float(Q[-1][1]),1)]]))
 path([(1150,-186),(1150,-250),(1154,-330),(1164,-420),(1166,-510),(1152,-590),(1150,-628)],46); path([(950,-304),(962,-330),(1010,-352),(1080,-352),(1156,-346)],30); path([(1156,-300),(1230,-268),(1330,-256),(1440,-262),(1560,-268),(1700,-290),(1840,-330),(1950,-400),(1996,-480)],40)
-path([(1150,-716),(1148,-750),(1140,-790)],42); path([(1398,-744),(1376,-752),(1320,-776),(1240,-798),(1140,-806),(1060,-808),(990,-842),(952,-910),(944,-1010),(958,-1108),(1016,-1168),(1100,-1194),(1220,-1202),(1320,-1196),(1378,-1166),(1402,-1128)],36); path([(1404,-1170),(1470,-1120),(1520,-1040),(1600,-970),(1690,-930),(1800,-930),(1890,-970),(1930,-1040),(1944,-1092)],30); path([(1590,-980),(1572,-930),(1590,-868)],30)
+path([(1150,-716),(1148,-750),(1140,-790)],42); path([(1398,-744),(1376,-752),(1320,-776),(1240,-798),(1140,-806),(1060,-808),(990,-842),(952,-910),(944,-1010),(958,-1108),(1016,-1168),(1100,-1194),(1220,-1202),(1320,-1196),(1378,-1166),(1402,-1128)],36); path([(1404,-1170),(1470,-1120),(1520,-1040),(1600,-970),(1690,-930),(1800,-930),(1890,-970),(1930,-1040),(1944,-1092)],30); path([(1590,-980),(1572,-930),(1590,-868)],30); path([(1470,-1120),(1560,-1180),(1626,-1250),(1640,-1292),(1640,-1330)],46)
 s.meta['paths']=PATHS
 def cut(P,f):
     """a flat piece P, corners as rows with whatever they carry, cut in two along the line where f is 0: first what lies below"""
@@ -125,7 +126,7 @@ def hedge(x0,x1,y0,y1,h=58,seed=1,z=KH,lm='far',col='prop',size=(3.2,5.4),thick=
     for _ in range(n):
         u,v,c=q.uniform(x0,x1),q.uniform(y0,y1),q.uniform(2,h); k=q.choice(5,p=np.array([b*h,b*h,a*h,a*h,a*b])/(2*b*h+2*a*h+a*b)); u=(x0,x1,u,u,u)[k]; v=(v,v,y0,y1,v)[k]; c=h if k==4 else c; P.append((u,v,z+c))
     leaves(s,P[::2],'hedg2',size,seed*5,lm); leaves(s,P[1::2],'hedg',size,seed*5+1,lm)
-GW=30; WH=46       # half the gate, how high the wall
+SX=1640; GW=30; WH=46       # half the gate, how high the wall
 def wall(x0,x1):
     n=int((x1-x0)/118)+1; bx(x0,x1,GY-7,GY+3,-4,KH+WH,'bkP','prop',.5); bx(x0-1,x1+1,GY-9.5,GY+5.5,KH+WH,KH+WH+4,'step','prop',1.); hedge(x0,x1,GY-7,GY+8,104-WH-4,int(x0)%97,KH+WH+3,'far',None,(4.,6.6),44.); solid(x0,x1,GY-7,GY+4,KH+WH,220)
     for i in range(n+1): x=x0+(x1-x0)*i/n; bx(x-6,x+6,GY-10.5,GY+6,-4,KH+WH+7,'bkP','prop',.6)
@@ -140,12 +141,12 @@ def leaf_(x,e):      # one wing of the gate, standing open towards the park
 for e in(1,-1): leaf_(1150+e*(GW-1.6),e)
 flat(1150-GW,1150+GW,GY-4,GY+46,KH,'slabs','floor','tile',3); [solid(*sorted((1150+e*GW,1150+e*(GW+16))),GY,GY+46,-4,120) for e in(1,-1)]      # a piece of pavement for the wheels, while the camera is still in the park
 # the west side: hedge, the pavement and Chestnut Road behind it
-hedge(X0,X0+17,-568,-204,56,3); hedge(X0,X0+17,Y0,-684,56,5); hedge(X0+17,X1-14,Y0-4,Y0+15,60,7,thick=40.); hedge(X1-18,X1,-560,-204,64,9,thick=44.); hedge(X1-18,X1,Y0+15,-640,64,11,thick=44.); solid(X1-14,X1,-642,-558,-30,90); solid(X0-6,X0+2,Y0,-615,-30,220); solid(X0-6,X0+2,-585,-200,-30,220); solid(X0-6,X0+2,-616,-584,31.5,220); solid(X1-2,X1+6,Y0,-200,-30,220); solid(X0,X1,Y0-6,Y0+2,-30,220)
+hedge(X0,X0+17,-568,-204,56,3); hedge(X0,X0+17,Y0,-684,56,5); hedge(X0+17,SX-92,Y0-4,Y0+15,60,7,thick=40.); hedge(SX+92,X1-14,Y0-4,Y0+15,60,15,thick=40.); hedge(X1-18,X1,-560,-204,64,9,thick=44.); hedge(X1-18,X1,Y0+15,-640,64,11,thick=44.); solid(X1-14,X1,-642,-558,-30,90); solid(X0-6,X0+2,Y0,-615,-30,220); solid(X0-6,X0+2,-585,-200,-30,220); solid(X0-6,X0+2,-616,-584,31.5,220); solid(X1-2,X1+6,Y0,-200,-30,220); solid(X0,SX-88,Y0-6,Y0+2,-30,220); solid(SX+88,X1,Y0-6,Y0+2,-30,220); fieldgate(s,SX,-1290,KH,'timd','greyw',solid)
 def frame_(x0,x1,y0,y1,z,m,n=6): flat(x0,x1,y0,y1,z,m,'far',None,n)
 FAR=2300
 frame_(680,X0-20,-2300,2300,0,'asphalt'); frame_(X0-20,X0+1,-2300,-640,KH,'slabs'); frame_(X0-20,X0+1,-560,GY,KH,'slabs'); frame_(600,680,-2300,-110,KH,'slabs'); frame_(-1500,600,-2300,-190,KH,'lawn'); frame_(-1500,680,-110,110,0,'asphalt'); frame_(-1500,680,-190,-110,KH,'slabs'); frame_(-1500,680,110,2300,KH,'lawn')
 for q_ in((-108,110,0,'asphalt'),(110,460,KH,'slabs')): holed(frame_,X0,X1+FAR,*q_)
-holed(frame_,X0,1150-GW,GY+4,-108,KH,'slabs'); frame_(1150-GW,1150+GW,GY+46,-108,KH,'slabs',2); frame_(1150+GW,X1+FAR,GY+4,-108,KH,'slabs',8); frame_(X0-1500,X1+FAR,Y0-FAR,Y0-2,KH,'lawn',8); frame_(X1-1,X1+FAR,Y0,GY,KH,'lawn',8)
+holed(frame_,X0,1150-GW,GY+4,-108,KH,'slabs'); frame_(1150-GW,1150+GW,GY+46,-108,KH,'slabs',2); frame_(1150+GW,X1+FAR,GY+4,-108,KH,'slabs',8); frame_(X0-1500,SX-26,Y0-FAR,Y0-2,KH,'lawn',8); frame_(SX+26,X1+FAR,Y0-FAR,Y0-2,KH,'lawn',8); frame_(SX-26,SX+26,Y0-FAR,-1600,KH,'lawn',2); flat(SX-26,SX+26,-1600,Y0,KH,'gravel','floor','tile',4); solid(SX-120,SX+120,-1400,Y0+2,KH-4,KH); frame_(X1-1,X1+FAR,Y0,GY,KH,'lawn',8)
 for x in(680,880): s.box((x,-1300,KH/2),(5,2300,KH+.24),'kerb',None,0,lm='far')
 # ---------------------------------------------------------------- the way under the road: down between two walls, along under the road in stripes of daylight, and out at the other end, which belongs to the street
 toad(s,KH); [flat(TX+(12 if e>0 else -26),TX+(22 if e>0 else -12),-308,-199,KH,'gravel','floor','tile',4) for e in(1,-1)]; toadsign(s,984,-301.4,-math.pi/2,KH)
@@ -214,13 +215,16 @@ for i,(x,y,z,t,L) in enumerate(((1432,-520,hz+10,-.2,70),(1478,-548,hz+12,-1.6,6
 for x,y,H,R,cr,n,ms,sd in((1010,-520,150,8.5,90,2000,YEL,3),(1040,-240,120,7,70,1300,RED,8),(1424,-318,150,9,92,1900,GRN,11),(1820,-262,150,9,96,2000,RED,5),(2040,-330,170,10,110,2200,YEL,14),(2050,-520,140,8,86,1600,GRN,17),(1030,-738,140,8,84,1700,RED,21),(1488,-782,150,9,88,1900,YEL,23),(1300,-1040,120,7,74,1400,GRN,12),(990,-1230,150,9,96,1800,GRN,26),(1230,-1240,160,9,100,1900,RED,29),(1560,-1230,150,9,94,1700,YEL,31),(2050,-820,160,9,100,1900,RED,35),(2060,-1010,140,8,88,1600,YEL,38),(1880,-1240,150,9,94,1700,GRN,41),(1900,-880,96,6,60,1000,YEL,44)): tree_(x,y,H,R,cr,n,ms,sd)
 TREES=[(1010,-520,12),(1040,-240,11),(1424,-318,12),(1820,-262,12),(2040,-330,13),(2050,-520,11),(1030,-738,11),(1488,-782,12),(1300,-1040,11),(990,-1230,12),(1230,-1240,12),(1560,-1230,12),(2050,-820,12),(2060,-1010,11),(1880,-1240,12),(1900,-880,9)]
 qf=np.random.RandomState(8)
-for x,y in((560,-300),(540,-820),(520,-1200),(470,-560),(960,-1440),(1200,-1500),(1460,-1420),(1720,-1500),(1960,-1430),(2240,-1200),(2300,-900),(2260,-640),(2320,-380),(2240,-180),(1000,320),(1420,300),(1760,300),(2050,320),(2360,40)): tree_(x,y,150*qf.uniform(.9,1.3),9,100*qf.uniform(.95,1.3),620,(RED,YEL,GRN)[qf.randint(3)],qf.randint(99),(13,22),None,KH)
+for x,y in((560,-300),(540,-820),(520,-1200),(470,-560),(960,-1440),(1420,-1376),(2150,-1500),(2240,-1200),(2300,-900),(2260,-640),(2320,-380),(2240,-180),(1000,320),(1420,300),(1760,300),(2050,320),(2360,40)): tree_(x,y,150*qf.uniform(.9,1.3),9,100*qf.uniform(.95,1.3),620,(RED,YEL,GRN)[qf.randint(3)],qf.randint(99),(13,22),None,KH)
 def far_house(cx,cy,rz,w,m,rf,z1=240,d=300,rise=130):
     C,Sn=math.cos(rz),math.sin(rz); T=lambda u,v,z:(cx+u*C-v*Sn,cy+u*Sn+v*C,z); s.box(T(0,d/2,z1/2),(w,d,z1),m,None,0,(0,0,rz),lm='far'); s.add(fix(mesh('fr',[T(-w/2-16,-16,z1-14),T(w/2+16,-16,z1-14),T(w/2+16,d/2,z1+rise),T(-w/2-16,d/2,z1+rise),T(-w/2-16,d+16,z1-14),T(w/2+16,d+16,z1-14)],[(0,1,2,3),(3,2,5,4),(0,3,4),(1,5,2)],None,False)),rf,None,'far')
     for u in(-.31,.31):
         for z in(92,186): s.box(T(u*w,-1,z),(60,3,58),'glassd',None,0,(0,0,rz),lm='far'); [s.box(T(u*w+a,-2.4,z+b),(c,4,e),'trim',None,0,(0,0,rz),lm='far') for a,b,c,e in((-31,0,6,66),(31,0,6,66),(0,31,68,6),(0,-31,72,6),(0,0,3,58))]
+def farbarn():      # what one sees of the fields over the hedge: the red barn. It stands where it stands in bake/farm.py
+    s.box((1990,-1900,87),(260,180,162),'barnr',None,0,lm='far'); s.add(fix(mesh('br',[(1845,-2006,162),(2135,-2006,162),(2135,-1900,270),(1845,-1900,270),(1845,-1794,162),(2135,-1794,162)],[(0,1,2,3),(3,2,5,4),(0,3,4),(1,5,2)],None,False)),'rfB',None,'far'); s.box((1990,-1808,84),(60,3,58),'trim',None,0,lm='far')
 for i,(y,m,rf) in enumerate(((-380,'sidB','rfA'),(-820,'sidE','rfB'),(-1260,'bkA','rfA'))): far_house(500,y,math.pi/2,300,m,rf)
-for i,(x,m,rf) in enumerate(((1040,'sidA','rfB'),(1500,'bkA','rfA'),(1960,'sidB','rfB'))): far_house(x,-1640,math.pi,310,m,rf)
+for i,(x,m,rf) in enumerate(()): pass
+farbarn()
 def shop(x0,x1,y,m,awn,h):
     c=(x0+x1)/2; w=x1-x0; s.box((c,y+150,h/2),(w,300,h),m,None,0,lm='far'); s.box((c,y-3,h+4),(w+10,14,16),'trim',None,0,lm='far'); s.box((c,y-1,64),(w-40,4,96),'glassd',None,0,lm='far'); n=max(6,int(w/34)); a=w/n
     for i in range(n): P=[(x0+i*a,y-2,154),(x0+(i+1)*a,y-2,154),(x0+(i+1)*a,y-66,122),(x0+i*a,y-66,122)]; s.add(mesh('aw',P,[(3,2,1,0)],None,False),(awn,'trim')[i%2],None,'far')

@@ -33,19 +33,14 @@ def Hx(x,y):
     x,y=np.asarray(x,float),np.asarray(y,float); g=4.2*np.sin(x*.0125+1)*np.sin(y*.0135+.5)+2.4*np.sin(x*.027+y*.019+2)+.6*np.sin(x*.055+.4)*np.sin(y*.05)+2.4; g=g+11*np.exp(-((x-SC[0])**2+(y-SC[1])**2)/130.**2); g=g+13*np.exp(-((x-1960)**2+(y+1480)**2)/150.**2)
     m=1-ss((GY-60-y)/90.)
     for q in((1650,2140,-2116,-1790),(PEN[0]-20,PEN[1],PEN[2],PEN[3]),(BAY[0]-20,BAY[0]+40,BAY[1]-20,BAY[1]+20)): m=np.maximum(m,1-ss(rect(x,y,q)/60.))
-    m=np.maximum(m,1-ss((y+2140)/60.)); m=np.maximum(m,np.maximum(1-ss((x-X0-20)/50),1-ss((X1-20-x)/50.))); z=KH+g*(1-m); d=np.abs(y-RY); far_=ss((np.abs(x-RX)-46)/14.); z=z+18*(1-ss((d-86)/62.)); z=z-9*far_*(1-ss((d-68)/14.)); return z-2*(1-ss((np.hypot(x-AX,(y-AY)*1.)-40)/30.))
+    m=np.maximum(m,1-ss((y+2140)/60.)); m=np.maximum(m,np.maximum(1-ss((x-X0-20)/50),1-ss((X1-20-x)/50.))); z=KH+g*(1-m); d=np.abs(y-RY); far_=ss((np.abs(x-RX)-46)/14.); z=z+18*(1-ss((d-86)/62.)); z=z-9*far_*(1-ss((d-68)/14.)); z=np.where((np.abs(x-RX)<48)&(d<82),z-5,z); return z-2*(1-ss((np.hypot(x-AX,(y-AY)*1.)-40)/30.))
 gx,gy,HG,ground,LAND=heights(X0,X1,Y0,Y1,Hx); s.meta['land']=LAND; use(s,KH,ground); skin(gx,gy,fields,(('lawn','mown'),('lane','tile'),('earth','mown')))
 q=np.random.RandomState(3); G=lambda x,y:float(ground(x,y))
 def frame_(x0,x1,y0,y1,z,m,n=6): flat(x0,x1,y0,y1,z,m,'far',None,n)
 # ---------------------------------------------------------------- the edges: hedges all round, a gate one drives under, the wall of the old embankment
 def ends_(x0,x1): hedge(x0,x1,GY-7,GY+12,60,7+int(x0)%5,thick=40.)
 ends_(X0+16,GX-92); ends_(GX+92,X1-14); hedge(X0-2,X0+17,Y0+4,GY,66,9,thick=44.); hedge(X1-17,X1+2,Y0+4,GY,64,11,thick=44.); [solid(*b,-30,300) for b in((X0-6,X0+3,Y0,Y1),(X1-3,X1+6,Y0,Y1),(X0,GX-88,GY-4,GY+8),(GX+88,X1,GY-4,GY+8))]
-def fieldgate(y=GY):      # five bars, hung so high that whatever is small passes below
-    for e in(1,-1): s.box((GX+e*89,y,KH+46),(12,12,96),'timd','prop',1.); s.box((GX+e*89,y,KH+95),(14,14,4),'timd',None,1.2)
-    for z,h in((46,5),(59,5),(73,5),(88,5),(104,6)): bx(GX-82,GX+82,y-1.4,y+1.4,KH+z,KH+z+h,'grey',None,.3)
-    for x in(-80,80): bx(GX+x-3,GX+x+3,y-2,y+2,KH+44,KH+112,'grey',None,.4)
-    a,b=np.array((GX-78,y+2.4,KH+48)),np.array((GX+78,y+2.4,KH+104)); L=np.linalg.norm(b-a); s.box(tuple((a+b)/2),(L,1.6,5),'grey',None,.3,(0,-math.asin((b-a)[2]/L),0)); solid(GX-82,GX+82,y-2,y+2,KH+45,KH+400)
-fieldgate(); frame_(X0-200,GX-60,Y1-1,-700,KH,'lawn'); frame_(GX+60,X1+200,Y1-1,-700,KH,'lawn'); frame_(GX-60,GX-26,Y1-1,-700,KH,'lawn',2); frame_(GX+26,GX+60,Y1-1,-700,KH,'lawn',2); flat(GX-26,GX+26,Y1-1,-1100,KH,'lane','floor','tile',4); solid(GX-120,GX+120,-1200,-1284,KH-4,KH)
+fieldgate(s,GX,GY,KH,'timd','grey',solid); frame_(X0-200,GX-60,Y1-1,-700,KH,'lawn'); frame_(GX+60,X1+200,Y1-1,-700,KH,'lawn'); frame_(GX-60,GX-26,Y1-1,-700,KH,'lawn',2); frame_(GX+26,GX+60,Y1-1,-700,KH,'lawn',2); flat(GX-26,GX+26,Y1-1,-1100,KH,'lane','floor','tile',4); solid(GX-120,GX+120,-1200,-1284,KH-4,KH)
 for x0,x1,y0,y1,m in((X0-2600,X0,-3600,1200,'earth'),(X1,X1+2600,-3600,1200,'lawn'),(X0,X1,-5200,Y0-60,'lawn')): frame_(x0,x1,y0,y1,KH-1 if x0!=X0 else 128,m,8)
 WZ=118.      # how high the old wall is. Arches, bricked up long ago, all but one
 def archface(x0,x1,ax,r_,spring,top,y,m='bkP'):      # a wall that looks north, with a round arch left out
@@ -113,9 +108,9 @@ for e,x in((-1,bx0),(1,bx1)):
     n=18
     for i in range(n): y=by0+(i+.5)*(by1-by0)/n; h=(TZ-EZ)*(1-abs(y-mid)/(mid-by0)); bx(x-1.2,x+1.2,y-(by1-by0)/n/2+.2,y+(by1-by0)/n/2-.2,EZ,EZ+h,'barnb',None,.25)
     for o in(-DW,DW): bx(x-3,x+3,mid+o-3.4,mid+o+3.4,KH,KH+131,'trim','prop',.4)
-    bx(x-3,x+3,mid-DW-3,mid+DW+3,KH+128,KH+135,'trim',None,.4); bx(x+e*4,x+e*5.6,mid-DW-70,mid+DW+70,KH+136,KH+140,'iron',None,.3)
+    bx(x-3,x+3,mid-DW-3,mid+DW+3,KH+128,KH+135,'trim',None,.4); bx(x+e*4,x+e*5.6,mid-DW-39,mid+DW+39,KH+136,KH+140,'iron',None,.3)
     for o in(1,-1):      # doors slid aside
-        c=mid+o*(DW+32); bx(x+e*3,x+e*6,c-30,c+30,KH+1.5,KH+134,'barnb','prop',.4); [bx(x+e*6,x+e*7,c-30,c+30,KH+z,KH+z+6,'trim',None,.3) for z in(3,64,126)]; [s.box((x+e*6.6,c,KH+z),(1,math.hypot(54,56),5),'trim',None,.2,(k*math.atan2(56,54),0,0)) for z,k in((36,1),(98,-1))]
+        hw=13 if e<0 and o<0 else 19; c=mid+o*(DW+1+hw); bx(x+e*3,x+e*6,c-hw,c+hw,KH+1.5,KH+134,'barnb','prop',.4); [bx(x+e*6,x+e*7,c-hw,c+hw,KH+z,KH+z+6,'trim',None,.3) for z in(3,64,126)]; [s.box((x+e*6.6,c,KH+z),(1,math.hypot(hw*2-6,56),5),'trim',None,.2,(k*math.atan2(56,hw*2-6),0,0)) for z,k in((36,1),(98,-1))]
 HX=1990; boards(bx0,HX-26,by0,KH,EZ,'barnb'); boards(HX+26,bx1,by0,KH,EZ,'barnb'); boards(HX-26,HX+26,by0,KH,LZ-.6,'barnb'); boards(HX-26,HX+26,by0,LZ+58,EZ,'barnb'); boards(bx0,bx1,by1,KH,EZ,'barnb')
 for o in(-26,26): bx(HX+o-2.4,HX+o+2.4,by0-3,by0+2,LZ-3,LZ+60,'trim','prop',.4)
 bx(HX-28,HX+28,by0-3,by0+2,LZ+57,LZ+62,'trim',None,.4); bx(HX-3,HX+3,by0-46,by0+40,LZ+74,LZ+80,'timd',None,.6); s.cyl((HX,by0-40,LZ+70),5,3,'iron','X',None,18,.3); s.tube([(HX+4.8,by0-40,LZ+70),(HX+4.8,by0-40,LZ+34)],.5,'timb'); [bx(HX+o*47-20,HX+o*47+20,by0-4.6,by0-2.4,LZ,LZ+58,'barnb',None,.4) for o in(1,-1)]; [bx(HX+o*47-20,HX+o*47+20,by0-5.6,by0-4.6,LZ+z,LZ+z+5,'trim',None,.2) for o in(1,-1) for z in(3,50)]
@@ -148,9 +143,9 @@ straw(900,bx0+4,bx1-4,by0+52,by1-10,5,KH+.12,'near'); straw(420,bx0+4,bx1-4,by0+
 # ---------------------------------------------------------------- the yard: hen house, the heap below the hatch, a kennel, the pen, churns, a trough, a tractor that has seen better days
 hx,hy=HEN
 [bx(hx+a*36-3,hx+a*36+3,hy+b*20-3,hy+b*20+3,0,KH+22,'timd','prop',.5) for a in(1,-1) for b in(1,-1)]; bx(hx-42,hx+42,hy-26,hy+26,KH+18,KH+21,'barnf','prop',.4); boards(hx-41,hx+41,hy-25,KH+21,KH+56,'sidB'); boards(hx-41,hx-26,hy+25,KH+21,KH+56,'sidB'); boards(hx-6,hx+41,hy+25,KH+21,KH+56,'sidB'); boards(hx-26,hx-6,hy+25,KH+42,KH+56,'sidB'); [boards(hy-25,hy+25,hx+e*41,KH+21,KH+56,'sidB','y') for e in(1,-1)]
-s.box((hx,hy,KH+59.6),(96,68,3),'rfS','prop',.6,(-.10,0,0)); bx(hx+10,hx+30,hy+26,hy+27.4,KH+32,KH+48,'glassd',None,0); [bx(hx+20+o-1,hx+20+o+1,hy+26,hy+28.4,KH+31,KH+49,'trim',None,.2) for o in(-11,0,11)]; bx(hx+8,hx+32,hy+26,hy+28.6,KH+48,KH+50.4,'trim',None,.2); plankway((hx-16,hy+76,KH+.2),(hx-16,hy+26,KH+21),16,'barnf',2); s.meta['hen']=[hx-16,hy+40]
+s.box((hx,hy,KH+59.6),(96,68,3),'rfS','prop',.6,(-.10,0,0)); bx(hx+10,hx+30,hy+26,hy+27.4,KH+32,KH+48,'glassd',None,0); [bx(hx+20+o-1,hx+20+o+1,hy+26,hy+28.4,KH+31,KH+49,'trim',None,.2) for o in(-11,0,11)]; bx(hx+8,hx+32,hy+26,hy+28.6,KH+48,KH+50.4,'trim',None,.2); plankway((hx-16,hy+56,KH+.2),(hx-16,hy+26,KH+21),16,'barnf',2); s.meta['hen']=[hx-16,hy+40]
 x,y=HEAP; a=np.linspace(0,2*np.pi,30,endpoint=False); rr=np.array([0,12,24,32,38,42]); zz=np.array([24.,24.,23.6,19.,8.,0.]); P_=[[(x+R_*1.18*(1+.05*math.sin(3*t+1)*(R_>13))*math.cos(t),y+R_*(1+.05*math.sin(5*t)*(R_>13))*math.sin(t),KH-.6+z+(.5*math.sin(t*7+R_) if 13<R_<40 else 0)) for t in a] for R_,z in zip(rr,zz)]; v,f=grid(np.array(P_),True); s.add(fix(mesh('heap',v,f,None,True)),'muck','rug','near')
-z_=np.random.RandomState(4); leaves(s,[(x+44*u*math.cos(t),y+37*u*math.sin(t),KH+float(np.interp(u*40,rr,zz))+.4) for u,t in zip(z_.uniform(0,1,900)**.6,z_.uniform(0,6.28,900))],'strw3',(1.4,3.4),4,'near',.3); plankway((x-86,y,KH+.15),(x-34,y,KH+23.4),26,'barnf',3); s.tube([(x+16,y+26,KH+20),(x+20,y+30,KH+88)],1.3,'timb',False,None,8); [s.tube([(x+16+o,y+26,KH+22),(x+15+o,y+25,KH+8)],.4,'steel') for o in(-3,-1,1,3)]
+z_=np.random.RandomState(4); leaves(s,[(x+44*u*math.cos(t),y+37*u*math.sin(t),KH+float(np.interp(u*40,rr,zz))+.4) for u,t in zip(z_.uniform(0,1,900)**.6,z_.uniform(0,6.28,900))],'strw3',(1.4,3.4),4,'near',.3); plankway((x-88,y,KH+.15),(x-43,y,KH+19.6),26,'barnf',3); plankway((x-43,y,KH+19.6),(x-22,y,KH+24.2),26,'barnf',1); plankway((x-22,y,KH+24.2),(x+3,y,KH+24.7),26,'barnf',1); s.tube([(x+16,y+26,KH+20),(x+20,y+30,KH+88)],1.3,'timb',False,None,8); [s.tube([(x+16+o,y+26,KH+22),(x+15+o,y+25,KH+8)],.4,'steel') for o in(-3,-1,1,3)]
 KN=(1762,-1822); kx,ky=KN; [boards(ky-17,ky+17,kx+e*24,KH,KH+27,'drB','y') for e in(1,)]; boards(kx-24,kx+24,ky+17,KH,KH+27,'drB'); boards(kx-24,kx+24,ky-17,KH,KH+27,'drB'); boards(ky-17,ky-10,kx-24,KH,KH+27,'drB','y'); boards(ky+10,ky+17,kx-24,KH,KH+27,'drB','y'); boards(ky-10,ky+10,kx-24,KH+20,KH+27,'drB','y')
 for e in(1,-1): s.box((kx,ky+e*10,KH+33),(58,25,2.4),'rfR',None,.4,(-e*.66,0,0)); s.add(fix(mesh('kg',[(kx+e*24,ky-18,KH+27),(kx+e*24,ky+18,KH+27),(kx+e*24,ky,KH+41)],[(0,1,2)],None,False)),'drB',None,'near')
 solid(kx-26,kx+26,ky-18,ky+18,KH+27,KH+40); flat(kx-24,kx+24,ky-17,ky+17,KH+.3,'barnk','near',None); s.lathe((kx-44,ky+22,KH),[(0,1),(5,1),(6.4,5.4),(7.6,5.6),(9,0)],'sigR','prop',24); s.lathe((kx-44,ky+22,KH+4),[(0,0),(5.8,0)],'wat',None,24); s.meta['kennel']=[kx-6,ky,KH+.4]
@@ -192,7 +187,7 @@ for i in range(60):      # poppies along the wheat
     if min(pd(x,y,Q)-w for w,Q,_ in PATHS)<3: continue
     z=G(x,y); h=q.uniform(8,15); s.tube([(x,y,z-1),(x+.6,y,z+h)],.22,'stem',False,None,4); s.lathe((x+.6,y,z+h),[(0,0),(1.6,.6),(2.6,2.4),(2.2,2.6),(.4,1.)],('poppy','poppy','mumW')[i%3],None,9)
 for x,y,R in((1890,-1640,9),(1925,-1660,7),(1860,-1600,8),(1990,-1420,8),(2020,-1444,6.4)): z=G(x,y); s.lathe((x,y,z-1),[(R*1.5,0),(R*1.1,R*.32),(R*.5,R*.72),(0,R*.8)],'muck','rug',18)
-BALES=[(2200,-1420,.4),(2440,-1400,1.2),(2196,-1950,-.3),(2452,-1800,.9),(2180,-1700,1.6)]; s.meta['bales']=[]
+BALES=[(2204,-1348,.2),(2300,-1346,-.1),(2452,-1350,.9),(2468,-2094,.7)]; s.meta['bales']=[]
 def roundbale(x,y,rz,R=33,w=58,col='prop'):
     z=G(x,y); o=s.cyl((x,y,z+R-.6),R,w,'straw','Y',col,40,4.,rot=(0,0,rz)); T=R2(x,y,rz)
     for e in(1,-1): s.tube([T((R*.9-t*R*.13)*math.cos(t*6.283),e*(w/2+.1),z+R-.6+(R*.9-t*R*.13)*math.sin(t*6.283)) for t in np.linspace(0,6,110)],.5,'strw3',res=4)
@@ -201,7 +196,7 @@ def roundbale(x,y,rz,R=33,w=58,col='prop'):
 BARE=[[x,y,k*1.5+3] for x,y,k in TREES]+[[x,y,12] for x,y in((GX-89,GY),(GX+89,GY))]+[[2064+a*20,-1700+b*20,3] for a in(1,-1) for b in(1,-1)]+[[2106,-1678,26]]; BEDS=[[tx-42,tx+42,ty-18,ty+24],[EX-14,EX+14,EY-20,EY+20],[1850,1970,-1800,-1745]]
 # ---------------------------------------------------------------- the farm's race
 G_=lambda x,y,w=17,st='ttape',z=.1:(x,y,G(x,y)+z,w,st); K_=KH+.2; hxp=HEAP[0]
-s.course([[G_(1606,-1690),G_(1610,-1610),G_(1598,-1512),G_(1520,-1420),G_(1400,-1395),G_(1240,-1392),G_(1090,-1400),G_(1010,-1450),G_(990,-1560),G_(1000,-1700),G_(990,-1850),G_(1000,-1980),G_(1060,-2050),G_(1180,-2070),G_(1340,-2066),G_(1480,-2060),G_(1600,-2020),G_(1690,-1976),G_(1790,-1980),G_(1856,-2028),(hxp-86,HEAP[1],K_,20,'wood'),(hxp-34,HEAP[1],KH+23.5,20,'wood'),(hxp+14,HEAP[1],KH+24,20,'air'),(hxp+70,HEAP[1],KH+1,22,'air'),G_(2150,-2050,22),G_(2300,-2062,22),G_(2420,-2040,22),G_(2460,-1960,22),G_(2424,-1860,22),G_(2310,-1770,22),G_(2220,-1800,22),G_(2164,-1880,20),(2110,mid,K_,20,'wood'),(1990,mid,K_,20,'wood'),(1870,mid,K_,20,'wood'),G_(1780,-1880,20),G_(1690,-1850),G_(1624,-1784)]])
+s.course([[G_(1606,-1690),G_(1610,-1610),G_(1598,-1512),G_(1520,-1420),G_(1400,-1395),G_(1240,-1392),G_(1090,-1400),G_(1010,-1450),G_(990,-1560),G_(1000,-1700),G_(990,-1850),G_(1000,-1980),G_(1060,-2050),G_(1180,-2070),G_(1340,-2066),G_(1480,-2060),G_(1600,-2020),G_(1690,-1970),G_(1790,-1964),G_(1850,-2000),G_(1876,-2034),(hxp-88,HEAP[1],K_,20,'wood'),(hxp-43,HEAP[1],KH+19.7,20,'wood'),(hxp-22,HEAP[1],KH+24.3,20,'wood'),(hxp+14,HEAP[1],KH+24.9,20,'air'),(hxp+70,HEAP[1],KH+1,22,'air'),G_(2150,-2050,22),G_(2300,-2062,22),G_(2420,-2040,22),G_(2460,-1960,22),G_(2424,-1860,22),G_(2310,-1770,22),G_(2220,-1800,22),G_(2164,-1880,20),(2110,mid,K_,20,'wood'),(1990,mid,K_,20,'wood'),(1870,mid,K_,20,'wood'),G_(1780,-1880,20),G_(1690,-1850),G_(1624,-1784)]])
 for k in range(len(s.P)):
     if s.St[k] in('ttape','lawn'): s.P[k,2]=float(ground(*s.P[k][:2]))+.1
 M('chalk','paint','#f7f4ec',1,0,24)

@@ -8,4 +8,6 @@ export const DOORS = [
   { id: 'gully', a: ['square', 910, 112.7, -8, 1], b: ['under', 418, -70, 84, 1], box: [-13, 13, 0, 14], open: L => L.k.square > 8 },
   { id: 'toad2', a: ['square', 950, 0, -16, 3], b: ['park', 950, 0, -16, 3], box: [-9, 9, 0, 14], len: 309, once: true },
   { id: 'pipe', a: ['under', -1000, -22, -59.5, 2], b: ['site', 50, -200, -40, 2], r: 16, c: 16, drop: true },
+  { id: 'field', a: ['park', 1640, -1290, 6, 3], b: ['farm', 1640, -1290, 6, 3], box: [-83, 83, 0, 110] },
+  { id: 'arch', a: ['farm', 1180, -2480, 4, 3], b: ['town', 0, 0, 0, 3], box: [-22, 22, 0, 40], open: L => L.k.farm > 4 },
 ].map(gate);
