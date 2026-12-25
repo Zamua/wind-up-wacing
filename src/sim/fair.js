@@ -6,6 +6,8 @@ const ahead = (T, a, b) => { let d = (b - a) % T.len; if (d > T.len / 2) d -= T.
 const latOf = (T, p, i) => dot(sub(p, T.P[i]), T.R[i]);
 // round floors that turn: solid in every world, also where nothing else moves (meta.discs: [x, z, radius, height of the top, how thick, how fast])
 export function discs(w, still) { for (const [x, z, r, y, h, vw] of w.J.meta.discs || []) { const c = w.fixed(w.R.ColliderDesc.cylinder(h / 2, r).setTranslation(x, y - h / 2, z), 'wood'); if (!still) w.moving.set(c.handle, { w: vw, v: p => V(vw * (p.z - z), 0, -vw * (p.x - x)) }); } }
+// something thin stands in the way: whoever runs into it is thrown past it to the side and loses speed, but never hangs on it
+const past = (o, x, z, side, t) => { const d = sub(V(x, o.p.y, z), o.p), f = dot(d, o.f), l = dot(d, o.r); if (f < -.5 || f > o.half + 2.4 + o.speed * .05 || Math.abs(l) > 2.9 || o.peg > t - .5 && o.peg <= t) return false; o.peg = t; o.push(add(mul(o.r, (Math.abs(l) > .3 ? -Math.sign(l) : side) * (9 + Math.abs(o.speed) * .22)), mul(o.f, -o.speed * .3))); return true; };
 // ---- the carousel: a wheel of fortune that lies on its back and turns, with golden pieces that give you a push; the platform, which takes along whoever is on it, under twelve galloping horses; the cards of the organ's music, which run into its side
 const TUNE = [67, 0, 72, 0, 76, 0, 79, 0, 0, 76, 0, 0, 77, 0, 74, 0, 71, 0, 74, 0, 0, 67, 0, 0, 65, 0, 71, 0, 74, 0, 77, 0, 0, 74, 0, 0, 76, 0, 72, 0, 67, 0, 72, 0, 0, 0, 0, 0, 67, 0, 72, 0, 76, 0, 81, 0, 0, 77, 0, 0, 79, 0, 76, 0, 72, 0, 74, 0, 0, 69, 0, 0, 71, 0, 74, 0, 72, 0, 71, 0, 69, 0, 67, 0, 72, 0, 0, 67, 0, 0, 72, 0, 0, 0, 0, 0], BASS = [48, 55, 55, 48, 55, 55, 43, 55, 55, 43, 55, 55, 43, 53, 53, 43, 53, 53, 48, 55, 55, 48, 55, 55, 48, 55, 55, 41, 53, 53, 48, 55, 55, 41, 53, 53, 43, 53, 53, 43, 53, 53, 48, 55, 43, 48, 48, 0];
 class Gallopers extends Machine {
@@ -25,7 +27,7 @@ class Gallopers extends Machine {
     M.horses.forEach((_, k) => {
       const h = this.horse(k, t); this.move(this.poles[k], V(h.p.x, M.y + 9, h.p.z), null, dt); const v = mul(h.f, M.w * M.horses[k][1]), feet = this.hooves(h);
       this.cars(o => {
-        if (o.p.y < M.y - 1 || o.p.y > M.y + 6 || Math.abs(o.p.x - h.p.x) > 30 || Math.abs(o.p.z - h.p.z) > 30) return; if (knock(o, V(h.p.x, o.p.y, h.p.z), v, 1.15, dt, { max: 24, e: .7, up: .05 }) > 5) this.say('clack', h.p, 1);
+        if (o.p.y < M.y - 1 || o.p.y > M.y + 6 || Math.abs(o.p.x - h.p.x) > 30 || Math.abs(o.p.z - h.p.z) > 30) return; if (past(o, h.p.x, h.p.z, 1, t)) this.say('clack', h.p, 1);
         for (const f of feet) if (f.h < 2.1 && knock(o, V(f.p.x, o.p.y, f.p.z), v, 1.9, dt, { max: 20, e: .7, up: .1 }) > 4) this.say('clop', f.p, 1);
       });
       this.once('h' + k, Math.floor((t * 1.55 + k * 2.4) / TAU), () => this.say('clop', h.p, .35));
@@ -52,12 +54,11 @@ class Gallery extends Machine {
   tick(dt, t) {
     const D = this.M.ducks; this.bt = t; if (this.hit.some(h => h > t + 1)) this.hit.fill(-99);
     this.cars(o => {
-      this.pegs(o, t); if (Math.abs(o.p.y - D.y - .6) > 1.7 || Math.abs(o.p.z - D.z[1]) > 9 || o.p.x < D.x[0] || o.p.x > D.x[1]) return;
+      if (o.p.y < 6) for (const q of this.pe) if (past(o, q.p[0], q.p[2], -Math.sign(q.lat), t)) this.say('clack', V(...q.p), 1);   // the rings on the pegs are rubber
+      if (Math.abs(o.p.y - D.y - .6) > 1.7 || Math.abs(o.p.z - D.z[1]) > 9 || o.p.x < D.x[0] || o.p.x > D.x[1]) return;
       for (let k = 0; k < 3; k++) { if (Math.abs(o.p.z - D.z[k]) > 2.2) continue; for (let i = 0; i < this.n; i++) { const d = this.duck(k, i, t); if (d.fall > .02 || d.hid > .5 || Math.abs(d.p.x - o.p.x) > 3.4 || o.speed < 5) continue; this.hit[k * this.n + i] = t; o.boost = Math.max(o.boost, .62); o.boostK = Math.max(o.boostK, .8); o.push(mul(o.f, 4)); o.events.push(['boost', 1]); this.say('tinduck', d.p, 1); } }
     });
   }
-  // the rings on the pegs are rubber: whoever runs into one is thrown past it, not stopped
-  pegs(o, t) { for (const q of this.pe) { const d = sub(V(q.p[0], o.p.y, q.p[2]), o.p), f = dot(d, o.f), l = dot(d, o.r); if (o.p.y > 6 || f < -.5 || f > o.half + 2.4 + o.speed * .05 || Math.abs(l) > 2.9 || o.peg > t - .5 && o.peg <= t) continue; o.peg = t; const s = Math.abs(l) > .3 ? -Math.sign(l) : -Math.sign(q.lat); o.push(add(mul(o.r, s * (9 + o.speed * .22)), mul(o.f, -o.speed * .3))); this.say('clack', V(...q.p), 1); } }
   busy(p) { const P = this.M.pan; return Math.hypot(p.x - P[0], p.z - P[2]) < P[4] + 3 || p.z < this.M.ducks.z[2] + 12 && p.x > this.M.ducks.x[0] - 25 && p.x < this.M.ducks.x[1] + 4; }
   hums(e) { const P = this.M.pan; return [['wheel', V(P[0], P[1] + 2, P[2]), .7, .8]]; }
   clear(a) { for (const o of this.pe) if (Math.abs(ahead(this.w.track, a.s ?? 0, o.s)) < 5) return -Math.sign(o.lat) * 3; return null; }

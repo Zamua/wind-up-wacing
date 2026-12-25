@@ -75,7 +75,7 @@ for x in(-60,-20,14): s.tube([(x,-110.6-3,5.2),(x,-110.6-3,11),(x+14,-110.6-3,11
 nb=0
 for i in range(0,N,13):
     if St[i]=='loop': continue
-    for e in((1,) if i in OUT else (1,-1)): ball(s,tuple(P[i]+R[i]*e*(Wd[i]/2+.72)+U[i]*2.5),.52,'bulbw' if e>0 else 'bulbb',n=8,k=5,lm='none')
+    for e in((1,) if i in OUT else (1,-1)): ball(s,tuple(P[i]+R[i]*e*(Wd[i]/2+.72)+U[i]*2.5),.52,'bulbw' if e>0 else 'bulbb',n=12,k=7,lm='none')
     if i%26==0: s.glow(tuple(P[i]+U[i]*2.6+R[i]*(Wd[i]/2)),'#ffcf8a',1.1,.6)
     if i%52==0: light('POINT',tuple(P[i]+U[i]*13+R[i]*3),5600,WARM,1.6)
 # arches of lamps over the way at the top of the chain and over the hops
