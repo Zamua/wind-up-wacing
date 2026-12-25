@@ -58,3 +58,42 @@ class Library extends Machine {
   side() { const T = this.w.track; return this.sd ??= Math.sign(T.R[T.idx(this.sb)].z) || 1; }
 }
 KINDS.library = Library;
+// ---- the bakery: dough that breathes on the bench, a rolling pin that rolls to and fro, a trough of dough that lifts whoever drives over it, and an oven with two belts that take turns being the quick one
+const swell = (r, a, h) => r >= a ? 0 : h * .5 * (1 + Math.cos(Math.PI * r / a));      // the shape of a lump of dough: no edge anywhere
+class Bakery extends Machine {
+  constructor(w, M) {
+    super(w, M); const R = this.R, T = w.track;
+    const lump = (nx, nz, f) => { const P = [], I = []; for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) P.push(...f(i / nx, j / nz)); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const a = i * (nz + 1) + j, b = a + nz + 1; I.push(a, a + 1, b, b, a + 1, b + 1); } return R.ColliderDesc.trimesh(new Float32Array(P), new Uint32Array(I)); };
+    this.dome = M.domes.map(([, , a, h]) => this.body(lump(9, 22, (u, v) => { const r = u * a, q = v * TAU; return [Math.cos(q) * r, swell(r, a, h), -Math.sin(q) * r]; }), { f: .9, r: .1 }));
+    const [, , l, wd, h] = M.trough; this.tr = this.body(lump(20, 4, (u, v) => [(u - .5) * l, swell(Math.abs(u - .5) * l, l / 2, h), (v - .5) * wd]), { f: .9, r: .1 });
+    const p = M.pin; this.pn = this.body(R.ColliderDesc.capsule(p.l / 2 - p.r, p.r).setRotation({ x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 }), { g: UNSEEN | 2, f: .2, r: .2 });
+    this.sp = spot(T, [p.x, p.y, p.z], 12); this.so = spot(T, [M.belt.x1, M.belt.y, M.belt.z], 12); this.st = spot(T, [M.trough[0], M.dy, M.trough[1]], 9);
+  }
+  // how far a lump has risen at t, 0 to 1: slowly up, quickly down again, one after the other along the way
+  up(k, t) { const u = mod(t / this.M.dper - k * .27, 1); return u < .62 ? ss(0, .62, u) : 1 - ss(.70, .98, u); }
+  rise(t) { const u = mod(t / this.M.tper, 1); return u < .55 ? ss(0, .55, u) : 1 - ss(.66, .97, u); }
+  pin(t) { const p = this.M.pin, a = t * TAU / p.per; return { p: V(p.x, p.y + p.r + .06, p.z + Math.sin(a) * p.a), v: V(0, 0, Math.cos(a) * p.a * TAU / p.per), roll: Math.sin(a) * p.a / p.r }; }
+  // the two belts, k 0 on the left as one drives in: v how fast, d how far they have run
+  belt(k, t) { const b = this.M.belt, w = TAU / b.per, m = (b.hi + b.lo) / 2, a = (b.hi - b.lo) / 2 * (k ? -1 : 1); return { v: m + a * Math.sin(w * t), d: m * t - a / w * Math.cos(w * t) }; }
+  tick(dt, t) {
+    const M = this.M; this.bt = t; M.domes.forEach(([x, z, , h], k) => this.move(this.dome[k], V(x, M.dy + .05 - (h + .3) * (1 - this.up(k, t)), z), null, dt)); this.move(this.tr, V(M.trough[0], M.dy + .05 - (M.trough[4] + .3) * (1 - this.rise(t)), M.trough[1]), null, dt);
+    const q = this.pin(t), p = M.pin, b = M.belt, v = [this.belt(0, t).v, this.belt(1, t).v]; this.move(this.pn, q.p, null, dt);
+    this.cars(c => {
+      const on = c.p.x > b.x0 && c.p.x < b.x1 && Math.abs(c.p.z - b.z) < 9 && c.p.y > b.y - .5 && c.p.y < b.y + 3 && c.ground > 0; c.belt = on ? V(-v[c.p.z > b.z ? 0 : 1], 0, 0) : null;
+      if (Math.abs(c.p.x - p.x) < p.l / 2 + 2 && Math.abs(c.p.z - q.p.z) < p.r + 3.2 && c.p.y < p.y + 7 && c.p.y > p.y - 1) { const e = p.l / 2 - p.r; if (knock(c, V(clamp(c.p.x, p.x - e, p.x + e), q.p.y, q.p.z), q.v, p.r, dt, { max: 20, e: .6 }) > 4) this.say('pin', q.p, .8); }
+      const [tx, tz, l, w_, h] = M.trough, over = Math.abs(c.p.x - tx) < l / 2 && Math.abs(c.p.z - tz) < w_ / 2 && c.p.y < M.dy + h + 3, u = this.rise(t); if (over && !c.dough && u > .3) this.say('dough', c.p, .7); c.dough = over;
+      M.domes.forEach(([x, z, a], k) => { const i = Math.hypot(c.p.x - x, c.p.z - z) < a * .7 && c.p.y < M.dy + 5; if (i && c.lump !== k && this.up(k, t) > .35) { c.lump = k; this.say('dough', c.p, .6); } else if (!i && c.lump === k) c.lump = undefined; });
+      steady(c, t, dt);
+    });
+  }
+  busy(p) { const M = this.M; return p.y > M.dy - 2 && p.y < M.dy + 12 && (Math.abs(p.x - M.pin.x) < M.pin.l / 2 + 4 && Math.abs(p.z - M.pin.z) < 14 || Math.abs(p.x - M.trough[0]) < M.trough[2] / 2 + 2 && Math.abs(p.z - M.trough[1]) < 12 || M.domes.some(([x, z, a]) => Math.hypot(p.x - x, p.z - z) < a)); }
+  hums() { const b = this.M.belt, t = this.bt || 0, q = this.pin(t); return [['oven', V((b.x0 + b.x1) / 2, b.y + 4, b.z), .7, .9], ['pin', q.p, sat(Math.abs(q.v.z) / 7), .9]]; }
+  mind(c, b) {
+    const T = this.w.track, t = this.bt || 0, M = this.M, v = Math.max(12, c.speed), d = ahead(T, c.s, this.sp), n = M.pin.l / 2;
+    if (d > -n - 3 && d < n + 44) { const q = this.pin(t + Math.max(0, d - n * .5) / v), i = T.idx(this.sp); return { lat: dot(sub(q.p, T.P[i]), T.R[i]), r: 5.4 }; }
+    const o = ahead(T, c.s, this.so), L = M.belt.x1 - M.belt.x0; if (o > 0 && o < 30) { const e = t + (o + L * .4) / v, k = this.belt(0, e).v > this.belt(1, e).v ? 0 : 1, i = T.idx(this.so); return { aim: (k ? -4.1 : 4.1) * (T.R[i].z > 0 ? 1 : -1) }; }
+    if (o <= 0 && o > -L) { const i = T.idx(this.so), side = c.p.z > M.belt.z ? 1 : -1; return { aim: side * 4.1 * (T.R[i].z > 0 ? 1 : -1) }; }
+    return null;
+  }
+}
+KINDS.bakery = Bakery;
