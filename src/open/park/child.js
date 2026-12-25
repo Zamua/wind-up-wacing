@@ -45,6 +45,6 @@ export class Child {
   }
   calm(no = 2) { const S = this.S; S.hud.bubble('kid', null); if (this.dead && S.mode === 'roam') { S.mood(S.sess.me, 'awake'); S.hop(S.sess.me, .4); } this.dead = 0; this.no = no; this.seen = 0; this.kid.look(null); this.kid.stand(); this.mode('go'); }
   // after the lift it plays on, a good way off
-  back() { const S = this.S, q = S.sess.me.v.mid, k = this.kid; let b = 0, bd = 0; ROUTE.forEach((r, i) => { const d = Math.hypot(r[0] - q.x, -r[1] - q.z); if (d > bd) { bd = d; b = i; } }); k.p.set(ROUTE[b][0], 0, -ROUTE[b][1]); k.p.y = S.ground(k.p.x, k.p.z); k.reach(null).fly(0).look(null); k.set({ crouch: 0, hp: 0, hr: 0, jaw: 0, joy: 0 }).stand(); this.i = b; this.dead = 0; this.no = 14; this.mode('next'); k.act(0); }
+  back() { const S = this.S, q = S.sess.me.v.mid, k = this.kid; let b = 0, bd = 0; ROUTE.forEach((r, i) => { const d = Math.hypot(r[0] - q.x, -r[1] - q.z); if (d > bd) { bd = d; b = i; } }); k.p.set(ROUTE[b][0], 0, -ROUTE[b][1]); k.p.y = S.ground(k.p.x, k.p.z); k.reach(null).fly(0).look(null); k.set({ crouch: 0, hp: 0, hr: 0, jaw: 0, joy: 0 }).stand(); this.i = b; this.dead = 0; this.no = 14 + 22 * Math.min(4, this.had = (this.had || 0) + 1); this.mode('next'); k.act(0); }
   dispose() { this.kid.dispose(); }
 }

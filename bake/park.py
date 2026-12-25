@@ -39,13 +39,16 @@ def isle(x,y): return np.hypot(x-ISLE[0],(y-ISLE[1])*1.15)-ISLE[2]
 def water0(x,y): return np.minimum(np.minimum(pondd(x,y),pd(x,y,CREEK)-(26+3*np.sin(np.asarray(x)*.03))),pd(x,y,INLET)-16)
 def water(x,y): return np.maximum(water0(x,y),-4.-isle(x,y))      # below 0: in the water, above: so far from it
 FLAT=[(950,-262,56,64),(1150,-214,60,50),(SBOX[0],SBOX[1],150,130),(1400,-960,60,150),(918,-600,30,30),(BLANK[0],BLANK[1],80,70),(SHED[0],SHED[1],80,70),(1010,-420,30,34),(1060,-1183,58,20)]
+JA,JB=(1524,-590),(1592,-622); JZ,JTOP=6.4,7.42      # the landing: from where to where, how high it lies over the water and where it begins
 def level(x,y):      # 1 where the ground is level
     m=np.zeros(np.broadcast(x,y).shape)
     for cx,cy,a,b in FLAT: m=np.maximum(m,1-ss((np.maximum(np.abs(x-cx)-a,np.abs(y-cy)-b))/60.))
     return np.maximum(m,np.maximum(1-ss((y-Y0)/70.),np.maximum(1-ss((X1-x)/70.),np.maximum(1-ss((x-X0-24)/50.),1-ss((-204-y)/50.)))))
 def Hx(x,y):
     x,y=np.asarray(x,float),np.asarray(y,float); g=2.6*np.sin(x*.017+1)*np.sin(y*.019+.5)+1.8*np.sin(x*.031+y*.023+2)+.7*np.sin(x*.058+.4)*np.sin(y*.055)+1.2; g=g+HILL[3]*.5*(1+np.cos(np.pi*np.minimum(1,np.hypot(x-HILL[0],y-HILL[1])/HILL[2]))); do=np.hypot(x-OAK[0],y-OAK[1]); g=g+5.*np.exp(-(do/95.)**2); z=KH+g*(1-level(x,y))
-    d=water0(x,y); w=np.where(d>0,WL+(z-WL)*ss((d+2)/30.),WL-12.5*ss(-d/46.)-.6*ss(-d/6.)); di=isle(x,y); return np.maximum(w,9.5-24*ss((di+16)/26.))
+    d=water0(x,y); w=np.where(d>0,WL+(z-WL)*ss((d+2)/30.),WL-12.5*ss(-d/46.)-.6*ss(-d/6.)); di=isle(x,y); z=np.maximum(w,9.5-24*ss((di+16)/26.))
+    z=np.where((x<925)&(np.abs(y+600)<26),np.minimum(z,1.5),z)      # under the dry pipe, or the lawn grows inside it
+    u,v=(x-JA[0])*.9048+(y-JA[1])*-.4258+30,(x-JA[0])*.4258+(y-JA[1])*.9048; k=(1-ss((-u-4)/14.))*(1-ss((u-13)/12.))*(1-ss((np.abs(v)-20)/16.)); return z*(1-k)+np.maximum(z,JTOP-(JTOP-JZ)*np.clip(u,0,30)/30-.15)*k      # one gets onto the landing from the side as well
 D_=12; gx,gy=np.arange(X0,X1+1,D_),np.arange(-200,Y0-1,-D_); HG=Hx(*np.meshgrid(gx,gy,indexing='ij')); NOTCH=(924,972,-308,-200)
 def ground(x,y):
     """what one stands on: straight between the corners of the grid, as in the page (src/open/turf.js)"""
@@ -118,7 +121,7 @@ def solid(x0,x1,y0,y1,z0,z1,su='prop'): return bx(x0,x1,y0,y1,z0,z1,None,su,0,'p
 def flat(x0,x1,y0,y1,z,m,lm='floor',col='tile',n=2): return flatp(s,x0,x1,y0,y1,z,m,lm,col,n)
 def fix(o): b=bmesh.new(); b.from_mesh(o.data); bmesh.ops.recalc_face_normals(b,faces=b.faces); b.to_mesh(o.data); b.free(); return o
 def hedge(x0,x1,y0,y1,h=58,seed=1,z=KH,lm='far',col='prop',size=(3.2,5.4),thick=30.):
-    s.box(((x0+x1)/2,(y0+y1)/2,z+h/2),(abs(x1-x0)-5,abs(y1-y0)-5,h-3),'hedg',col,3,seg=2,lm=lm); q=np.random.RandomState(seed); a,b=abs(x1-x0),abs(y1-y0); n=int((a*h*2+b*h*2+a*b)/thick/1.75); size=(size[0]*1.18,size[1]*1.18); P=[]
+    s.box(((x0+x1)/2,(y0+y1)/2,z+h/2-2),(abs(x1-x0)-5,abs(y1-y0)-5,h+1),'hedg',col,3,seg=2,lm=lm); q=np.random.RandomState(seed); a,b=abs(x1-x0),abs(y1-y0); n=int((a*h*2+b*h*2+a*b)/thick/1.75); size=(size[0]*1.18,size[1]*1.18); P=[]
     for _ in range(n):
         u,v,c=q.uniform(x0,x1),q.uniform(y0,y1),q.uniform(2,h); k=q.choice(5,p=np.array([b*h,b*h,a*h,a*h,a*b])/(2*b*h+2*a*h+a*b)); u=(x0,x1,u,u,u)[k]; v=(v,v,y0,y1,v)[k]; c=h if k==4 else c; P.append((u,v,z+c))
     leaves(s,P[::2],'hedg2',size,seed*5,lm); leaves(s,P[1::2],'hedg',size,seed*5+1,lm)
@@ -254,7 +257,7 @@ for i,(cx,cy) in enumerate(((1660,-610),(1930,-600),(1700,-805),(1940,-760),(185
 # the landing in the north west: a jetty of old planks. In the south flat stones
 def planks(a,b,w,z,m='timd',n=None,col='wood',th=1.6,gap=.6,lm='near'):
     a,b=np.array(a,float),np.array(b,float); L=np.linalg.norm(b-a); n=n or int(L/7.2); rz=math.atan2(b[1]-a[1],b[0]-a[0]); [s.box((*(a+(b-a)*(i+.5)/n),z-th/2+.12*math.sin(i*2.3)),(L/n-gap,w+1.4*math.sin(i*1.7),th),m,None,.25,(0,0,rz+.012*math.sin(i*3.1)),lm) for i in range(n)]; c=(a+b)/2; s.box((*c,z-th/2),(L,w,th),None,col,0,(0,0,rz),'phys'); return rz
-JA,JB=(1524,-590),(1592,-622); JZ=6.4; jr=planks(JA,JB,24,JZ); [s.cyl((*(np.array(JA)*(1-u)+np.array(JB)*u+np.array((-math.sin(jr),math.cos(jr)))*e*12.6),JZ-6),1.7,22,'timd','Z','prop',12,.3) for u in(.42,.72,.985) for e in(1,-1)]; JL=(JA[0]-30*math.cos(jr),JA[1]-30*math.sin(jr)); jl=float(ground(*JL))+.1; [s.box((JA[0]-(30-.5-(i+.5)*7.5)*math.cos(jr),JA[1]-(30-.5-(i+.5)*7.5)*math.sin(jr),jl+(JZ-jl)*(i+.5)/4-.8),(7.0,24+1.2*math.sin(i*1.9),1.6),'timd','wood',.25,(0,-math.atan2(JZ-jl,30),jr+.01*math.sin(i*2.7))) for i in range(4)]
+jr=planks(JA,JB,24,JZ); [s.cyl((*(np.array(JA)*(1-u)+np.array(JB)*u+np.array((-math.sin(jr),math.cos(jr)))*e*12.6),JZ-6),1.7,22,'timd','Z','prop',12,.3) for u in(.42,.72,.985) for e in(1,-1)]; JL=(JA[0]-30*math.cos(jr),JA[1]-30*math.sin(jr)); jl=JTOP; [s.box((JA[0]-(30-.5-(i+.5)*7.5)*math.cos(jr),JA[1]-(30-.5-(i+.5)*7.5)*math.sin(jr),jl+(JZ-jl)*(i+.5)/4-.8),(7.0,24+1.2*math.sin(i*1.9),1.6),'timd','wood',.25,(0,-math.atan2(JZ-jl,30),jr+.01*math.sin(i*2.7))) for i in range(4)]
 for i,(x,y,R) in enumerate(((1590,-846,15),(1612,-836,14),(1600,-862,13),(1622,-852,12))): rock(x,y,R,ground(x,y)-R*.30,'step','tile',(1.2,1.,.42),n=20)
 # the island: a willow, and a sailing boat somebody has lost
 ix,iy=ISLE[0]+6,ISLE[1]-4; iz=ground(ix,iy); s.tube([(ix,iy,iz-2),(ix-3,iy+1,iz+30),(ix+2,iy-2,iz+62),(ix+10,iy-4,iz+92)],[9,7,6,4.6],'barkt',False,'prop',12)
@@ -328,7 +331,7 @@ bin_(1052,-400); bin_(1960,-520); bin_(1506,-1168); bin_(1318,-302)
 def board_(x,y,rz): T=R2(x,y,rz); z=ground(x,y); [s.box(T(0,e*27,z+30),(3.4,3.4,62),'timd','prop',.4,(0,0,rz)) for e in(1,-1)]; s.box(T(0,0,z+38),(2.2,54,36),'timb','prop',.4,(0,0,rz)); [s.box(T(0,0,z+c),(3.2,57,3),'timd',None,.4,(0,0,rz)) for c in(20,56)]; [s.box(T(e*5,0,z+63),(12,64,1.6),'rfB',None,.3,(0,e*.5,rz)) for e in(1,-1)]; return T,z
 NT,nz_=board_(1216,-238,-math.pi*.62); lost(s,NT(1.3,-14,nz_+38),-math.pi*.62,15)
 # a stake with a board at the landing, for one more notice
-PX_,PY_,PW_=1490,-580,1.45; z=ground(PX_,PY_); s.box((PX_,PY_,z+13),(2.6,2.6,28),'timd','prop',.4,(0,.03,PW_)); T=R2(PX_,PY_,PW_); s.box(T(1.9,0,z+20),(1.2,18,15),'timb','prop',.3,(0,0,PW_)); [s.cyl(T(2.6,e*7.4,z+20+d*5.8),.35,.3,'iron','Z',None,8,.1) for e in(1,-1) for d in(1,-1)]
+PX_,PY_,PW_=1483,-592,1.2; z=ground(PX_,PY_); s.box((PX_,PY_,z+13),(2.6,2.6,28),'timd','prop',.4,(0,.03,PW_)); T=R2(PX_,PY_,PW_); s.box(T(1.9,0,z+20),(1.2,18,15),'timb','prop',.3,(0,0,PW_)); [s.cyl(T(2.6,e*7.4,z+20+d*5.8),.35,.3,'iron','Z',None,8,.1) for e in(1,-1) for d in(1,-1)]
 s.meta['stake']=[round(float(v),2) for v in(*T(2.7,0,z+20),PW_)]
 s.meta['board']=[round(float(v),2) for v in(*NT(1.6,10,nz_+38),-math.pi*.62)]
 # ---------------------------------------------------------------- the sandbox, and the castle in it
@@ -438,13 +441,15 @@ tl=[tuple(K4[2]+np.array((4*math.sin(i*.8),4*math.cos(i*.7)-i*1.2,-i*7.))) for i
 def puddle(x,y,a,b,seed=1,m='puddle'):
     P=[(x,y)]+[(x+q*a*math.cos(t)*(1+.16*math.sin(3*t+seed)),y+q*b*math.sin(t)*(1+.2*math.sin(2*t+seed))) for q in(.5,1) for t in np.linspace(0,2*np.pi,40,endpoint=False)]; o=mesh('pud',[(u,v,float(ground(u,v))+.3) for u,v in P],[(0,1+i,1+(i+1)%40) for i in range(40)]+[(1+i,41+i,41+(i+1)%40,1+(i+1)%40) for i in range(40)],None,False); s.add(o,m,None,'share')
 PUDS=[(1160,-398,20,12),(1092,-352,17,9),(1480,-264,24,10),(1322,-776,16,9),(1746,-931,22,10)]; [puddle(*p,i) for i,p in enumerate(PUDS)]; s.meta['puddles']=[list(p) for p in PUDS]
-TRK=[(953,-300),(964,-332),(1004,-352),(1080,-354),(1140,-344),(1200,-322),(1290,-306),(1380,-330),(1452,-392),(1490,-462),(1512,-540),(1525,-588)]; M('trk','plain','#4a3a26',.8,0,16)
-def tracks(P,m,z=.28,w=.44,hw=.82):
+TRK=[(953,-300),(964,-332),(1004,-352),(1080,-354),(1140,-344),(1200,-322),(1290,-306),(1380,-330),(1462,-396),(1508,-450),(1517,-503),(1501,-545),(1504,-574),(1524,-589.6),(1556,-604.8),(1586,-619)]; M('trk','plain','#4a3a26',.8,0,16)
+def tracks(P,m,z=.28,w=.44,hw=.82,ground=ground):
     Q=spl(P,5); T_=np.gradient(Q,axis=0); T_/=np.linalg.norm(T_,axis=1,keepdims=True); N=np.stack([-T_[:,1],T_[:,0]],1)
     for e in(1,-1):
         V_=[]; [V_.extend([(p[0]+n_[0]*(e*hw+a),p[1]+n_[1]*(e*hw+a),float(ground(p[0]+n_[0]*(e*hw+a),p[1]+n_[1]*(e*hw+a)))+z) for a in(-w/2,w/2)]) for p,n_ in zip(Q,N)]; o=mesh('tr',V_,[(2*i,2*i+1,2*i+3,2*i+2) for i in range(len(Q)-1) if i%2==0 or i%7],None,False); o.data.flip_normals() if o.data.polygons[0].normal.z<0 else None; s.add(o,m,None,'share')
     return Q
-QT=tracks(TRK,'trk'); PATHS.append([3.4,[[round(float(a),1),round(float(b),1)] for a,b in QT[::3]]])
+def jetty(x,y):      # the ground, or the landing where one stands on that
+    u,v=(x-JA[0])*math.cos(jr)+(y-JA[1])*math.sin(jr)+30,-(x-JA[0])*math.sin(jr)+(y-JA[1])*math.cos(jr); return JTOP-(JTOP-JZ)*min(u,30)/30+.12 if u>0 and abs(v)<12 else ground(x,y)
+QT=tracks(TRK,'trk',ground=jetty); PATHS.append([3.4,[[round(float(a),1),round(float(b),1)] for a,b in QT[::3]]])
 # ---------------------------------------------------------------- the soldiers' race: the north path, up the gangway, down the slide, past the swings, over the seesaw, round the sandbox
 G_=lambda x,y,w=17,st='ttape',z=.1:(x,y,float(ground(x,y))+z,w,st); W_=lambda y,z,w=22:(LX,y,z+.1,w,'wood')
 s.course([[G_(1130,-806),G_(1190,-804),G_(1246,-796),G_(1306,-776),G_(1346,-748,17,'lawn',.05),G_(1376,-727,17,'lawn',.05),G_(1394,-728,18,'lawn',.05),W_(-752,gz+.6,20),W_(-790,float(np.interp(-790,(ry1,ry0),(PZ_,gz+.2)))),W_(-860,float(np.interp(-860,(ry1,ry0),(PZ_,gz+.2)))),W_(-934,PZ_),W_(-960,PZ_),W_(-984,PZ_),W_(-1000,PZ_-9),W_(-1080,KH+17.5),W_(-1100,KH+9.6),W_(-1124,KH+7.6),G_(1398,-1150,20,'lawn',.05),G_(1374,-1178),G_(1330,-1195),G_(1270,-1200),G_(1190,-1202),G_(1130,-1198),G_(1088,-1191),G_(1034,-1174),G_(990,-1144),G_(962,-1100),G_(948,-1050),G_(944,-990),G_(948,-930),G_(966,-876),G_(996,-838),G_(1040,-814),G_(1080,-807)]])

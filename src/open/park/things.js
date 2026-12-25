@@ -2,7 +2,8 @@
 import * as T from 'three'; import R from '@dimforge/rapier3d-compat'; import { Thing } from '../../tale/props.js'; import { V, clamp, lerp, ease, turn, facing } from '../../tale/stage.js'; import { sfx } from '../../audio.js'; import { tsfx } from '../../tale/sound.js'; import { BRIDGE, GATE } from './day.js';
 const PI = Math.PI, H = PI / 2, bx = (w, h, d, x, y, z, c, r = .6, m = 0) => [new T.BoxGeometry(w, h, d).translate(x, y, z), c, r, m], cy = (r, h, x, y, z, c, ro = .5, me = 0, ax) => { const g = new T.CylinderGeometry(r, r, h, 20); if (ax === 'x') g.rotateZ(H); if (ax === 'z') g.rotateX(H); return [g.translate(x, y, z), c, ro, me]; };
 const WOOD = '#b98a58', DARK = '#8a6440';
-const ends = (S, a, b) => { const A = V(a.x, S.turf.y(a.x, a.z) + .5, a.z), B = V(b.x, S.turf.y(b.x, b.z) + .5, b.z); return [A, B, A.distanceTo(B)]; };
+// both ends lie in the lawn, with their top as high as the grass: a car can't climb a step
+const ends = (S, a, b) => { const A = V(a.x, S.turf.y(a.x, a.z) - .42, a.z), B = V(b.x, S.turf.y(b.x, b.z) - .42, b.z); return [A, B, A.distanceTo(B)]; };
 // It stands upright on the far bank until those who guard it let it down. From then on it is a bridge
 export class Bridge {
   constructor(S, down) {

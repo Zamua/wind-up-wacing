@@ -24,11 +24,11 @@ export class Park extends Place {
     const me = this.sess.me.v.mid, k = this.k; if ((this.pT = (this.pT || 0) - dt) > 0) return; this.pT = .5; const M = this.men, q = M.mine; if (!q.busy && this.mode !== 'race') q.march(q.p.x > 1160 ? [[1060, 792]] : [[1240, 782]], 5); if (this.mode !== 'roam') return;
     for (const s of [...M.gate, ...M.bridge, ...M.rim, M.boss]) { const d = flat(s.p, me); if (d < 60 && !s.busy) { s.face(me); if (k < 5 && d < 15 && M.gate.includes(s) && !(s.no > this.sess.t)) { s.no = this.sess.t + 3; s.shake(2); } else if (k > 4 && d < 26 && !(s.hi > this.sess.t)) { s.hi = this.sess.t + 24; s.salute(); } } }
   }
-  spawn() { const k = this.k; return k < 1 ? DAY.start() : k < 4 ? P(1500, -566, 6, -.9) : k < 5 ? P(1590, -884, 6, -H) : P(1136, -890, 8, H); }
+  spawn() { const k = this.k; return k < 1 ? DAY.start() : k < 4 ? P(1470, -562, 8, -.5) : k < 5 ? P(1590, -884, 6, -H) : P(1136, -890, 8, H); }
   outside(p) { return p.y > -5; }
   arrive(by) { if (by === 'toad' && !this.k) this.later(2.4, () => this.mode === 'roam' && this.hud.bubble('a', 'friend', () => this.above(this.sess.me), { t: 1.8 })); }
   // ---- what the scenes leave behind
-  after_wish() { this.to(Math.max(this.k, 1)); this.pad.come(DOCK); this.duck.look(null); const me = this.sess.me; this.put(me, this.back_()); this.roam(); }
+  after_wish() { this.to(Math.max(this.k, 1)); this.pad.come(DOCK); this.duck.look(null); this.put(this.sess.me, this.back_(PI)); this.roam(); }
   after_feed() { this.flag('duck', 1); this.to(3); this.pad.come(DOCK); this.duck.set({ beak: 0, dab: 0, preen: 0 }); this.duck.look(null); this.put(this.sess.me, this.back_()); this.roam(); }
   after_aboard() { this.fade = Math.min(this.fade, 1); this.fadeTo = 0; this.ride_(true); }
   after_ashore() { const d = this.duck, south = this.south; this.ride_(false); const me = this.sess.me; if (south) { this.put(me, P(1624, -872, 7, -H)); d.p.set(SHORE.x, this.land.wl, SHORE.z); d.dir = SHORE.yaw; } else { this.put(me, this.back_(PI)); d.p.set(DOCK.x, this.land.wl, DOCK.z); d.dir = DOCK.yaw; } d.set({ ramp: 0, low: 0 }).swim(0); this.pad.m = 'wait'; if (south && this.k < 4) this.to(4); this.roam(); }
@@ -36,7 +36,7 @@ export class Park extends Place {
     this.dunk_ = 0; this.fadeTo = 0; this.fadeV = 3; this.put(this.sess.me, g); this.roam(); const me = this.sess.me; this.mood(me, 'cross'); this.hop(me, .5); for (let i = 0; i < 12; i++) this.later(.12 * i, () => this.drip(me.v.mid)); this.later(1.6, () => this.mood(me, 'awake')); }
   after_picked() { const g = this.lift(); this.held = null; this.fade = Math.min(this.fade, 1); this.fadeTo = 0; this.fadeV = 4; this.put(this.sess.me, g); this.child.back(); this.roam(); this.mood(this.sess.me, 'happy'); this.later(1.6, () => this.mode === 'roam' && this.mood(this.sess.me, 'awake')); }
   // where the child thinks a car like you should be
-  lift() { return this.k > 3 ? P(1196, -912, 12, -2.5) : this.k < 1 || this.have('bread') ? P(1500, -566, 6, -.5) : P(1556, -444, 6, 1.2); }
+  lift() { return this.k > 4 ? P(1150, -262, 8, H) : this.k > 3 ? P(1196, -912, 12, -2.5) : this.k < 1 || this.have('bread') ? P(1470, -562, 8, -.5) : P(1556, -444, 6, 1.2); }
   after_gate() { this.bridge.lower(true); this.bar.lift(true); this.flag('soldiers', 1); this.to(5); this.put(this.sess.me, this.after_()); this.roam(); }
   back_(t = 0) { return P(1549, -601.8, 6.5, -.44 + t); }
   freed() { if (this.k < 5) this.next_ = 'gate'; }
