@@ -331,7 +331,7 @@ bench_(1012,-424,math.pi/2); bench_(2008,-500,math.pi*.86); bench_(1470,-1176,2.
 def lamppost(x,y): z=ground(x,y); s.lathe((x,y,z-1),[(0,0),(9,0),(9,4),(6,8),(5,30),(3.4,34),(2.8,170),(4,174),(0,176)],'iron','prop',18); s.box((x,y,z+188),(17,17,26),'trim',None,0); [s.box((x+a*8.6,y+b*8.6,z+188),(1.6,1.6,28),'iron',None,0) for a in(1,-1) for b in(1,-1)]; s.lathe((x,y,z+201),[(15,0),(13,3),(4,14),(2,20),(0,22)],'iron',None,8)
 LAMPS=((1186,-262),(1122,-470),(1400,-232),(1690,-262),(1930,-474),(1112,-762),(1010,-1194),(1440,-1130),(1720,-958)); [lamppost(*p) for p in LAMPS]
 def bin_(x,y,m='plG'): z=ground(x,y); s.lathe((x,y,z),[(0,0),(10,0),(11.4,2),(12.6,34),(13.2,35),(13.2,37),(11.6,37),(10.6,4),(0,4)],m,'prop',26); [s.box((x+12.*math.cos(t),y+12.*math.sin(t),z+19),(1.2,3.6,33),'timb',None,.3,(0,-.05,t)) for t in np.arange(0,6.28,.42)]
-bin_(1052,-400); bin_(1960,-520); bin_(1506,-1168); bin_(1318,-302)
+bin_(1052,-400); bin_(1960,-520); bin_(1506,-1168); bin_(1331,-283)
 def board_(x,y,rz): T=R2(x,y,rz); z=ground(x,y); [s.box(T(0,e*27,z+30),(3.4,3.4,62),'timd','prop',.4,(0,0,rz)) for e in(1,-1)]; s.box(T(0,0,z+38),(2.2,54,36),'timb','prop',.4,(0,0,rz)); [s.box(T(0,0,z+c),(3.2,57,3),'timd',None,.4,(0,0,rz)) for c in(20,56)]; [s.box(T(e*5,0,z+63),(12,64,1.6),'rfB',None,.3,(0,e*.5,rz)) for e in(1,-1)]; return T,z
 NT,nz_=board_(1216,-238,-math.pi*.62); lost(s,NT(1.3,-14,nz_+38),-math.pi*.62,15)
 # a stake with a board at the landing, for one more notice
@@ -463,7 +463,7 @@ for idx in s.segs(('ttape',)): s.tapes(idx,'near','chalk',lambda x,y:float(groun
 for q_ in range(2):
     for b in range(15): c=s.P[0]+s.T[0]*(q_*1.3)+s.R[0]*((b-7)*17/15); (q_+b)%2 and s.box((c[0],c[1],float(ground(c[0],c[1]))+.28),(1.25,17/15*.96,.06),'chalk',None,0,lm='share')
 for f_ in(-1,1): s.cyl((1130,-806+f_*10.6,float(ground(1130,-806))+3.6),.55,7.4,'chalkb' if f_>0 else 'chalkp','Z','prop',12,.1)
-for k,x,y in(('ball',1700,-300),('ball',1160,-720),('marble',1096,-930),('marble',1102,-933),('marble',1168,-918),('duck',1070,-930),('can',1330,-310),('cork',1546,-330),('crayon',1520,-392),('can',1494,-1152),('cork',1980,-520)): s.prop(k,x,y,float(sand(x,y) if abs(x-SX)<SA and abs(y-SY)<SB else ground(x,y))+.3,x*.1)
+for k,x,y in(('ball',1700,-300),('ball',1160,-720),('marble',1096,-930),('marble',1102,-933),('marble',1168,-918),('duck',1070,-930),('can',1346,-294),('cork',1546,-330),('crayon',1520,-392),('can',1494,-1152),('cork',1980,-520)): s.prop(k,x,y,float(sand(x,y) if abs(x-SX)<SA and abs(y-SY)<SB else ground(x,y))+.3,x*.1)
 BARE=[[x,y,k*1.5+3] for x,y,k in TREES]+[[OAK[0],OAK[1],58],[BX,BY,0],[SHED[0],SHED[1],0]]+[[x,y,R+1] for x,y,R in HEAPS]+[[x,y,11] for x,y in LAMPS]+[[DX_,DY_,16]]
 dome(s,'day',SUN,'#a9cdee'); s.meta.update(title='The park',walls=[870,X1,Y0-60,48,470],dome=7.5,haze=[.80,.80,.76,.00034],bare=BARE,beds=[[SX-SA-7,SX+SA+5,SY-SB-5,SY+SB+5],[BX-BW/2-1,BX+BW/2+1,BY-BD/2-1,BY+BD/2+1],[SHED[0]-58,SHED[0]+58,SHED[1]-44,SHED[1]+44],[LX-16,LX+16,-940,-742],[LX-14,LX+14,-1126,-1090]])
 s.meta['pits']=[[928,972,-306,-214,float(KH),TZ],[TX-TW,TX+TW,-214,60,TZ,TZ]]; s.meta['creek']=[[round(float(a),1),round(float(b),1)] for a,b in list(CREEK[::4])+[CREEK[-1]]]; s.meta['square']=[72,-24]; s.meta['jetty']=[*JA,*JB,JZ]

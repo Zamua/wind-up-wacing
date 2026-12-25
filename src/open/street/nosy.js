@@ -4,7 +4,7 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), PI = Math.PI;
 export class Nosy {
   constructor(S, sq, home) { this.S = S; this.q = sq; this.home = home; this.m = 'sit'; this.t = 0; this.miss = 0; this.still = 0; this.calm = 0; this.sn = 0; sq.onland = () => { const n = S.near(sq.p); if (n.v > .05) tsfx('pat', { ...n, k: .15, v: n.v * .5 }); }; }
   get me() { return this.S.sess.me; }
-  mode(m, o = {}) { const q = this.q; this.m = m; this.t = 0; this.o = o; q.nib = q.dig = q.pat = 0; q.set({ up: 1, lean: 0, crou: 0, curl: 0, tw: 0, hr: 0, ear: 0, tb: 0, ...PAWS.rest }); if (o.route) { this.R = o.route; this.i = 0; } return this; }
+  mode(m, o = {}) { const q = this.q; this.m = m; this.t = 0; this.o = o; q.nib = q.dig = q.pat = 0; q.set({ up: 1, lean: 0, crou: 0, curl: 0, tw: 0, hr: 0, ear: 0, tb: 0, ...PAWS.rest }); if (o.route) { this.R = o.route; this.len = o.route.slice(1).map((g, i) => Math.hypot(g[0] - o.route[i][0], g[1] - o.route[i][1])); this.i = 0; this.done = false; this.waits = undefined; } return this; }
   // a honk nearby
   fright(k = 1) { const q = this.q; if (flat(q.p, this.me.v.mid) > 40) return false; if (this.m === 'nosy' && this.st !== 'leap') { q.jump(12, 15); this.go_('shy', 2.4); this.calm = this.S.sess.t + 3; } else if (['sit', 'lead', 'eat'].includes(this.m) && !q.hop) q.jump(6, 0); else return false; tsfx('huh', { ...this.S.near(q.p), v: .5 }); this.S.puff(q.p.clone(), 6, .6); return true; }
   go_(st, t = 0) { this.st = st; this.t = 0; this.left = t; const q = this.q; q.nib = 0; q.set({ lean: 0, crou: 0, tb: 0, hr: 0, tw: 0, up: 1, ...PAWS.rest }); }
@@ -33,14 +33,15 @@ export class Nosy {
       if (sp > 3.5) { me.eye = null; this.go_('crouch'); this.t = .3; return; } if (this.t > 3.4) { me.eye = null; q.hit({ flick: 7 }); this.calm = t + 16; this.go_('bored', 8); S.dull(); }
     }
   }
-  // away with what it has taken: always a little ahead, and it waits where one can see it
-  on_flee(dt) {
-    const q = this.q, me = this.me, p = me.v.mid, d = flat(q.p, p), R = this.R, w = d > 92; if (q.hop) { if (d < 34) q.v = 82; return; } if (this.i >= R.length) { if (this.o.end) { const f = this.o.end; this.o.end = null; f(); } return; } if (w) { q.stop(); q.set({ up: 1, ...PAWS.hold, tb: 0 }); q.face(p); q.look(p); if (this.t > 1.3) { this.t = 0; q.hit({ flick: 8, up: 2 }); } return; }
-    const g = R[this.i]; if (Math.hypot(g[0] - q.p.x, g[1] - q.p.z) < 9) { this.i++; return; } q.set({ hy: 0, hp: 0 }); q.v = d < 34 ? 82 : d < 55 ? 60 : 46; const l = Math.hypot(g[0] - q.p.x, g[1] - q.p.z), k = Math.min(1, 26 / l); q.todo = [[q.p.x + (g[0] - q.p.x) * k, q.p.z + (g[1] - q.p.z) * k]];
+  // away with what it has taken, or a friend that knows the way: it keeps a little ahead and goes as fast as whoever follows. Only when nobody comes after it does it sit down and wait
+  on_flee(dt) { this.ahead(dt, 50, PAWS.hold); }
+  on_lead(dt) { this.ahead(dt, 44, PAWS.rest); }
+  ahead(dt, gap, paws) {
+    const q = this.q, me = this.me, p = me.v.mid, R = this.R; if (q.hop) return; const e = R[R.length - 1]; if (this.done ||= Math.hypot(e[0] - q.p.x, e[1] - q.p.z) < 9) { if (this.o.end) { const f = this.o.end; this.o.end = null; f(); } else if (this.m === 'lead') this.on_sit(dt); return; }
+    const a = this.on_way(q.p), d = flat(q.p, p), g = this.on_way(p).s > a.s ? -d : d; this.i = a.i; q.v = clamp(Math.abs(me.c.speed) + (gap - g) * 1.2, 0, 118);
+    if (q.v < (this.waits ? 10 : 6)) { q.stop(); if (!this.waits) { this.waits = true; this.t = 0; q.set({ up: 1, ...paws, tb: 0 }); } const y = q.look(p); if (this.t > 1 && Math.abs(y) > 1.2) q.face(p); if (this.t > 3) { this.t = 1; q.hit({ up: 2.4, flick: 7 }); } return; }
+    if (this.waits !== false) { this.waits = false; q.set({ hy: 0, hp: 0, tb: 0 }); } let s = a.s + 26, k = 0; while (k < R.length - 2 && s > this.len[k]) s -= this.len[k++]; const c = R[k], b = R[k + 1], n = Math.min(1, s / this.len[k]); q.todo = [[lerp(c[0], b[0], n), lerp(c[1], b[1], n)]];
   }
-  // a friend that knows the way
-  on_lead(dt) {
-    const q = this.q, me = this.me, p = me.v.mid, d = flat(q.p, p), R = this.R; if (q.hop) return; if (this.i >= R.length) { if (this.o.end) { const f = this.o.end; this.o.end = null; f(); } else this.on_sit(dt); return; } let b = 0, bd = 1e9; R.forEach((g, i) => { const e = Math.hypot(g[0] - p.x, g[1] - p.z); if (e < bd) { bd = e; b = i; } }); const near = d < 62 || b >= this.i; if (!near) { q.face(p); q.look(p); if (this.t > 2.2) { this.t = 0; q.hit({ up: 3, flick: 7 }); } return; }
-    const g = R[this.i], l = Math.hypot(g[0] - q.p.x, g[1] - q.p.z); if (l < 9) { this.i++; return; } q.set({ hy: 0, hp: 0 }); q.v = clamp(36 + Math.abs(me.c.speed) * .8, 40, 88); const k = Math.min(1, 26 / l); q.todo = [[q.p.x + (g[0] - q.p.x) * k, q.p.z + (g[1] - q.p.z) * k]];
-  }
+  // the nearest spot of its way: how far along, and on which piece
+  on_way(p) { const R = this.R; let best = { d: 1e9 }, s = 0; for (let i = 0; i < R.length - 1; i++) { const [x, z] = R[i], l = this.len[i], u = (R[i + 1][0] - x) / l, w = (R[i + 1][1] - z) / l, k = clamp((p.x - x) * u + (p.z - z) * w, 0, l), d = Math.hypot(x + u * k - p.x, z + w * k - p.z); if (d < best.d) best = { d, s: s + k, i }; s += l; } return best; }
 }

@@ -83,6 +83,9 @@ export class Place extends Tale {
   // with the flag `spring` your winding lasts for good, and the fourth lamp burns
   lamps_() { super.lamps_(); if (this.flag('spring')) { this.sess.me.a.set({ p3: 1 }); this.hud.fourth(); this.hud.light(Math.ceil(this.W) + 1); } }
   drain(dt) { if (this.flag('spring')) { if (this.W < 3) { this.W = 3; this.lamps_(); } dt = 0; } const W = this.W; if (this.map.has) { if (W < .5) { this.W = .5; this.lamps_(); } dt = 0; } super.drain(dt); if (W >= .5 && this.W < .5 || W > 0 && !this.W) this.hud.bubble('me', 'key', () => this.above(this.sess.me), { t: 2.6 }); this.trip.W = this.W; }
+  // whoever drives into a scene stops there and then, within a car's length, and is not carried on into somebody or over an edge while it plays. Once the scene itself drives or carries the car, it is free again
+  scene(gen, name) { this.stops = this.mode === 'roam' && !this.rides ? 1.2 : 0; super.scene(gen, name); if (this.stops) this.brake_(0); }
+  brake_(dt) { const me = this.sess.me, c = me.c; if (this.mode !== 'scene' || !me.pi.done || this.held || this.rides || c.ride) { this.stops = 0; return; } this.stops = Math.max(0, this.stops - dt); const b = c.body, l = b.linvel(), w = b.angvel(), k = Math.exp(-dt * 16); b.setLinvel({ x: l.x * k, y: Math.min(l.y, 4), z: l.z * k }, true); b.setAngvel({ x: w.x * k, y: w.y * k, z: w.z * k }, true); c.boost = c.drift = c.wind = c.level = 0; c.hop = null; }
   end_(snap) { const f = this['after_' + this.name]; if (f) { this.tws = []; f.call(this, snap); } else super.end_(snap); this.host = this.clown; }
   // ---- driving about. can: what the horn would do here, each [what, picture, over whom, how urgent, who or a function that does it]
   think(dt, can = []) {
@@ -123,7 +126,7 @@ export class Place extends Tale {
   far(at) { if (this.mode === 'scene' || this.mode === 'race') return 0; const C = this.core.cam, v = V(at.x, at.y + 4, at.z).applyMatrix4(C.matrixWorldInverse), d = -v.z, w = Math.tan(C.fov * Math.PI / 360) * C.aspect; return d < -14 || Math.abs(v.x) > w * Math.max(0, d) + 14 ? 2 : d > 120 ? 1 : 0; }   // 2: out of sight, 1: far away
   // ---- every picture
   // once everybody is where they are, and before it is drawn (D.tick in the rooms)
-  live_all(dt) { const me = this.sess.me; if (this.turf) this.turf.tick(); if (!this.paused && this.leaves) this.leaves.tick(dt, me, this.outside(me.v.mid)); if (this.acorns) this.acorns.tick(this.paused ? 0 : dt); this.live(dt); this.locks.tick(this.paused ? 0 : dt); this.birds.tick(this.paused ? 0 : dt); if (this.life) this.life.tick(this.paused ? 0 : dt); me.aboard = !!this.held; me.swims = !!this.rides; if (this.held) this.carry(me, ...this.held()); this.top.tick(dt); if (this.mode === 'roam') this.map.tick(dt, me.v.mid, Math.atan2(-me.v.f.z, me.v.f.x), this.marks_()); }
+  live_all(dt) { const me = this.sess.me; if (this.stops && !this.paused) this.brake_(dt); if (this.turf) this.turf.tick(); if (!this.paused && this.leaves) this.leaves.tick(dt, me, this.outside(me.v.mid)); if (this.acorns) this.acorns.tick(this.paused ? 0 : dt); this.live(dt); this.locks.tick(this.paused ? 0 : dt); this.birds.tick(this.paused ? 0 : dt); if (this.life) this.life.tick(this.paused ? 0 : dt); me.aboard = !!this.held; me.swims = !!this.rides; if (this.held) this.carry(me, ...this.held()); this.top.tick(dt); if (this.mode === 'roam') this.map.tick(dt, me.v.mid, Math.atan2(-me.v.f.z, me.v.f.x), this.marks_()); }
   live() { }
   outside() { return true; }   // where leaves fall
   face(o, dt) { super.face(o, dt); if (!this.D.dark) o.v.lamps = this.trip.inside(this, o.v.mid) ? 1 : 0; }   // D.dark: a place where one needs lamps
