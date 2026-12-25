@@ -33,7 +33,13 @@ for z,q in((ZP-.25,.5),(.3,.4)): s.lathe((C[0],C[1],z),[(RP-.1,-q),(RP+.35,-q*.6
 def stage(a0,a1,r1,z=ZP):      # a fixed landing beside the platform: where one gets on and off
     n=14; A_=[math.radians(a0+(a1-a0)*i/n) for i in range(n+1)]; r0=RP+.55; p=lambda a,q,zz:(C[0]+q*math.cos(a),C[1]+q*math.sin(a),zz)
     V_=[p(a,q,zz) for a in A_ for q,zz in((r0,z-.14),(r0+1.6,z),(r1,z),(r1,z-1.4),(r0,z-1.4))]; F_=[(5*i+k,5*i+(k+1)%5,5*i+5+(k+1)%5,5*i+5+k) for i in range(n) for k in range(5)]+[(4,3,2,1,0),(5*n,5*n+1,5*n+2,5*n+3,5*n+4)]; o=mesh('stg',V_,F_,None,False); bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(o.data); bm.free(); s.add(o,'duckb','wood','near')
-    [s.box(p(a,q,(z-1.4)/2),(1.6,1.6,z-1.4),'red2','prop',.2,(0,0,a)) for a in(A_[1],A_[n//2],A_[-2]) for q in(r0+2,min(r1-2,78))]; s.tube([p(a,r1-.3,z+.1) for a in A_],.3,'goldp',res=4)
+    [s.box(p(a,q,(z-1.4)/2),(1.6,1.6,z-1.4),'red2','prop',.2,(0,0,a)) for a in(A_[1],A_[n//2],A_[-2]) for q in(r0+2,min(r1-2,78))]
+    run=[]     # a gold edge, open where the slides come and go
+    for a in[*np.linspace(A_[0],A_[-1],n*6+1),None]:
+        q=p(a,r1-.3,z+.1) if a is not None else None
+        if q is not None and (np.hypot(s.P[:,0]-q[0],s.P[:,1]-q[1])>s.Wd/2+.3).all(): run.append(q); continue
+        if len(run)>1: s.tube(run,.3,'goldp',res=4)
+        run=[]
 W_=.19; s.meta['spins']=[dict(pre='cr_',c=[C[0],-C[1]],w=W_),dict(pre='wf_',c=[WF[0],-WF[1]],w=.42)]
 s.meta['discs']=[[C[0],-C[1],RP,ZP,ZP,W_],[WF[0],-WF[1],WF[2]+.2,.35,.35,.42]]
 stage(42,113,86); an=[math.radians(42.5+(103.5-42.5)*i/22) for i in range(23)]; q_=[(C[0]+85.4*math.cos(a),C[1]+85.4*math.sin(a)) for a in an]     # its railing
