@@ -4,7 +4,7 @@ DZ=72; TX=(-146,96,21,84,6.53,3.5*math.pi)   # the tube slide: middle, radius, h
 TUBE=[(TX[0]+TX[2]*math.sin(a),TX[1]-TX[2]*math.cos(a),TX[3]-1-11.2-a*TX[4],14) for a in np.linspace(.35,TX[5],24)]
 s=Room('play',(-200,200,-125,140,150)); r=s.rng; SUN=(-.45,.55,.62); s.meta.update(zs=[1.4,6,14,28,50,76,110],baseSurf='grass'); hour(s,SUN,'#16264e','#3a5488','#6a86c0',.42,.8,3)
 M('mown','lawn','#d6f0a0',1,0,34,'#5c7434',surf='grass')
-oneway(s,([(-178,40,DZ,30,'deck'),(-158,40,DZ,30,'deck')],[(-130,40,DZ,20.6,'deck'),(-122.8,40,DZ+.05,20,'chute'),(-119,40,DZ-.55,20,'chute'),(-100,40,DZ-9,20,'chute'),(-62,40,DZ-34,20,'chute'),(-30,40,DZ-51,20,'chute'),(-10,41,14.4,20,'chute',-6),(6,45,11.6,19,'chute',-14),(17,56,10.2,18,'chute',-18),(19,71,9.2,18,'chute',-18),(13,83,8.0,17,'chute',-12),(3,90,6.9,16,'chute',-3),(-3,91.5,6.3,15,'chute'),(-9,90,6.06,13,'disc'),(-22,87,6.06,12,'disc'),(-38,89.6,6.06,13,'disc'),(-41,91,5.94,14,'board'),(-51,95,5.9,14,'board'),(-66,99,.7,15,'board'),(-72,100,.05,16,'lawn'),(-92,101,0,17,'lawn'),(-114,95,0,16,'lawn'),(-132,86,0,16,'lawn'),(-150,82,0,15,'lawn'),(-164,72,0,14,'lawn'),(-168.6,56,0,14,'lawn'),(-168.5,38,0,14,'lawn'),(-168,14,0,14,'lawn'),(-163,-12,0,16,'lawn'),(-147,-34,0,16,'lawn'),(-122,-46,0,16,'lawn'),(-90,-49,0,16,'lawn'),(-56,-49,.05,14,'lawn'),(-44,-49,.6,14,'saw'),(12,-49,14.5,14,'saw'),(64,-49,27.4,14,'saw'),(74,-49,29,14,'air'),(102,-49,18,16,'air'),(126,-49,0,18,'lawn'),(142,-48,0,18,'lawn'),(158,-40,0,17,'lawn'),(170,-22,0,17,'lawn'),(173,0,0,17,'lawn'),(167,24,0,16,'lawn'),(154,39,.05,16,'lawn'),(140,45,.6,15,'lawn'),(131,46,1.5,15,'sand'),(116,44,1.6,15,'sand'),(98,41,1.6,15,'sand'),(76,46,1.6,13,'sand'),(56,45,1.6,15,'sand'),(43,37,1.6,16,'sand'),(38.5,22,1.6,16,'sand'),(41,7,1.8,16,'sand'),(44,-6,.6,16,'lawn'),(47,-18,0,16,'lawn'),(49,-36,0,16,'lawn'),(45,-56,0,16,'lawn'),(31,-73,0,16,'lawn'),(8,-83,0,16,'lawn'),(-20,-87,0,16,'lawn'),(-52,-95,0,16,'lawn'),(-84,-104,0,16,'lawn'),(-116,-106,0,16,'lawn'),(-146,-98,0,16,'lawn'),(-164,-85.5,0,16,'lawn'),(-176,-80.4,.4,15,'lawn'),(-188,-80,.8,14,'pipe'),(-199,-80,-2,14,'pipe')]))
+oneway(s,([(-178,40,DZ,30,'deck'),(-158,40,DZ,30,'deck')],[(-130,40,DZ,20.6,'deck'),(-122.8,40,DZ+.05,20,'chute'),(-119,40,DZ-.55,20,'chute'),(-100,40,DZ-9,20,'chute'),(-62,40,DZ-34,20,'chute'),(-30,40,DZ-51,20,'chute'),(-10,41,14.4,20,'chute',-6),(6,45,11.6,19,'chute',-14),(17,56,10.2,18,'chute',-18),(19,71,9.2,18,'chute',-18),(13,83,8.0,17,'chute',-12),(3,90,6.9,16,'chute',-3),(-3,91.5,6.3,15,'chute'),(-9,90,6.06,13,'disc'),(-22,87,6.06,12,'disc'),(-38,89.6,6.06,13,'disc'),(-41,91,5.94,14,'board'),(-51,95,5.9,14,'board'),(-66,99,.7,15,'board'),(-72,100,.05,16,'lawn'),(-92,101,0,17,'lawn'),(-114,95,0,16,'lawn'),(-132,86,0,16,'lawn'),(-150,82,0,15,'lawn'),(-164,72,0,14,'lawn'),(-168.6,56,0,14,'lawn'),(-168.5,38,0,14,'lawn'),(-168,14,0,14,'lawn'),(-163,-12,0,16,'lawn'),(-147,-34,0,16,'lawn'),(-122,-46,0,16,'lawn'),(-90,-49,0,16,'lawn'),(-56,-49,.05,14,'lawn'),(-44,-49,.6,14,'saw'),(12,-49,14.5,14,'saw'),(64,-49,27.4,14,'saw'),(74,-49,29,14,'air'),(102,-49,18,16,'air'),(126,-49,0,18,'lawn'),(142,-48,0,18,'lawn'),(158,-40,0,17,'lawn'),(170,-22,0,17,'lawn'),(173,0,0,17,'lawn'),(167,24,0,16,'lawn'),(154,39,.04,16,'lawn'),(142,44.4,.55,15,'lawn'),(134.5,46,1.32,15,'lawn'),(130.8,46,1.36,15,'sand'),(126,45.6,1.47,15,'sand'),(116,44,1.6,15,'sand'),(98,41,1.6,15,'sand'),(76,46,1.6,13,'sand'),(56,45,1.6,15,'sand'),(43,37,1.6,16,'sand'),(38.5,22,1.6,16,'sand'),(40.6,8,1.6,16,'sand'),(42,3,1.35,16,'lawn'),(42.7,0,1.355,16,'lawn'),(43.4,-3,1.33,16,'lawn'),(45,-10,.7,16,'lawn'),(47,-18,.04,16,'lawn'),(49,-36,0,16,'lawn'),(45,-56,0,16,'lawn'),(31,-73,0,16,'lawn'),(8,-83,0,16,'lawn'),(-20,-87,0,16,'lawn'),(-52,-95,0,16,'lawn'),(-84,-104,0,16,'lawn'),(-116,-106,0,16,'lawn'),(-146,-98,0,16,'lawn'),(-164,-85.5,0,16,'lawn'),(-176,-80.4,.4,15,'lawn'),(-188,-80,.8,14,'pipe'),(-199,-80,-2,14,'pipe')]))
 for i in range(len(s.P)):     # keep the made stretches as straight planes
     if s.St[i]=='saw': s.P[i][2]=.6+(s.P[i][0]+44)*(27.4-.6)/108
 short(s,[(-158,43,DZ,24),(-149,54,DZ,22),(-146,66,DZ,16),*TUBE,(-167,84,.4,16),(-168,66,.1,15)],(-134,40),(-168,60))
@@ -12,12 +12,17 @@ s.build('chuteY'); s.startline('near')
 # ---- ground
 flatp(s,-200,200,-125,140,0,'lawn','floor','grass',36)
 for idx in s.segs(('board',)): s.sweep(idx,lambda w:[(-w/2-.6,0),(w/2+.6,0),(w/2+.6,-1.1),(-w/2-.6,-1.1)],'timber','wood')
-for idx in s.segs(('lawn',)): s.sweep(idx,lambda w:[(w/2+.2,.035),(-w/2-.2,.035)],'mown',None,False,lm='share')
-# where the grass path climbs to a board, the sandpit or the pipe there is earth under it: without it a car drives in under the sand
-hi=[i for i in range(len(s.P)) if s.St[i]=='lawn' and s.P[i][2]>.03]
+# where the grass path climbs to a board, the sandpit or the pipe there is earth under it: without it a car drives in under the sand. At the sandpit it is seen, with its own light and sides
+hi=[i for i in range(len(s.P)) if s.St[i]=='lawn' and s.P[i][2]>.03]; own=set()
 for j,i in enumerate(hi):
     if j==0 or i!=hi[j-1]+1: k=j
-    if j+1==len(hi) or hi[j+1]!=i+1: s.sweep(range(max(0,hi[k]-1),min(len(s.P),i+2)),lambda w:[(w/2+4,-1.6),(w/2+.4,0),(-w/2-.4,0),(-w/2-4,-1.6)],'mown','grass',False,lm='phys')
+    if j+1==len(hi) or hi[j+1]!=i+1:
+        seen='sand' in(s.St[hi[k]-1],s.St[i+1]); own|=set(hi[k:j+1]) if seen else set()
+        s.sweep(range(max(0,hi[k]-1),min(len(s.P),i+2)),lambda w:[(-w/2-4,-1.6),(-w/2-.4,0),(w/2+.4,0),(w/2+4,-1.6)],'mown','grass',False,lm='phys')
+        if seen: s.sweep(range(max(0,hi[k]-1),min(len(s.P),i+2)),lambda w:[(-w/2-4,-1.565),(-w/2-.4,.035),(w/2+.4,.035),(w/2+4,-1.565)],'mown',None,False,lm='near')   # drawn as high above it as the rest of the path: no slit where they meet
+for idx in s.segs(('lawn',)):
+    if own&set(idx): idx=[i for i in idx if s.St[i]=='lawn' and i not in own]
+    s.sweep(idx,lambda w:[(w/2+.2,.035),(-w/2-.2,.035)],'mown',None,False,lm='share')
 # ---- the tower
 TX0,TX1,TY0,TY1=-186,-122,12,68
 for x in(TX0+3,(TX0+TX1)/2,TX1-3):
@@ -56,7 +61,7 @@ for k in range(1,10):   # rings where the pieces meet
 s.cyl((hx,hy,DZ/2),2,DZ,'steel','Z','prop',18,.1); d=(Vector(pts[-1])-Vector(pts[-2])).normalized(); c=Vector(pts[-1]); a=d.cross(Vector((0,0,1))).normalized(); b=a.cross(d); s.tube([tuple(c+a*12*math.cos(t)+b*12*math.sin(t)) for t in np.linspace(0,2*np.pi,30,endpoint=False)],1.3,'chuteY',True,None,8)
 # ---- the sandpit
 sx0,sx1,sy0,sy1=27,134,-2,86; X,Y=np.meshgrid(np.linspace(sx0+1,sx1-1,90),np.linspace(sy0+1,sy1-1,76),indexing='ij')
-SP=s.P[[i for i in range(len(s.P)) if s.St[i]=='sand' and s.P[i][2]>-.5]][:,:2]; dd=np.min(np.hypot(X[...,None]-SP[None,None,:,0],Y[...,None]-SP[None,None,:,1]),-1); hill=np.clip((dd-8.5)/9,0,1); Z=1.55+hill*(1.6+fbm(X*.07,Y*.07,4,3)*5.5+1.2)-.10*np.exp(-((dd-3.2)/.8)**2); ed=np.minimum(np.minimum(X-sx0,sx1-X),np.minimum(Y-sy0,sy1-Y)); Z=1.4+(Z-1.4)*np.clip(ed/6,0,1); s.sheet(X,Y,Z,'sand','rug')
+SP=s.P[[i for i in range(len(s.P)) if s.St[i]=='sand' and s.P[i][2]>-.5 or i in own]][:,:2]; dd=np.min(np.hypot(X[...,None]-SP[None,None,:,0],Y[...,None]-SP[None,None,:,1]),-1); hill=np.clip((dd-8.5)/9,0,1); Z=1.55+hill*(1.6+fbm(X*.07,Y*.07,4,3)*5.5+1.2)-.10*np.exp(-((dd-3.2)/.8)**2); ed=np.minimum(np.minimum(X-sx0,sx1-X),np.minimum(Y-sy0,sy1-Y)); Z=1.4+(Z-1.4)*np.clip(ed/6,0,1); s.sheet(X,Y,Z,'sand','rug')
 zf=lambda x,y: float(Z[int(np.clip((x-sx0-1)/(sx1-sx0-2)*89,0,89)),int(np.clip((y-sy0-1)/(sy1-sy0-2)*75,0,75))])
 for (c,d_) in((((sx0+sx1)/2,sy1,2),(sx1-sx0+4,4,5)),((sx1,17,2),(4,36,5)),((sx1,72,2),(4,30,5)),((sx0,42,2),(4,90,5)),((29.7,sy0,2),(7.4,4,5)),((93.9,sy0,2),(82.2,4,5))): s.box(c,d_,'timber','prop',.5)
 # the castle: a gate to drive through, four towers, a wall with teeth, a moat of footprints
