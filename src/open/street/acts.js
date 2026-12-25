@@ -70,7 +70,7 @@ export const ACT = {
     const me = S.sess.me, p = me.v.mid.clone(), q = S.sq; me.eye = null; S.mood(me, 'happy'); S.go(me, [[916, -150]], 14); const b = { x: 916, y: 6, z: -150, yaw: 0 }; S.cam(b, [15, 1.6, 5.4], [0, 1.3, 0], 38, { e2: [13.4, 1.4, 4.2], d: 4 }); yield () => me.pi.done; yield* S.spin(me, 0, .4); S.hop(me, 1); S.honk(me, .8); yield .8; S.mood(me, 'curious'); me.a.set({ gx: .3, gy: .12 }); yield .9;
     // the one who pressed the button stays on its side
     me.eye = () => q.top; S.mood(me, 'warm'); q.face(me.v.mid); q.a.set({ ...PAWS.cheeks }); S.cam({ x: q.p.x, y: 6, z: q.p.z, yaw: 0 }, [31, 6, 15], [0, 7, 0], 34, { e2: [29, 5.6, 13], d: 3 }); q.hit({ flick: 10, up: 3 }); yield .5; q.jump(7); S.honk(me, .6); yield 1.0; me.eye = null; S.map.high(916, 150, 420);
-    // up, and up
-    shot(S, [931, 145, 9], [908, 151, 7], 46, { e2: [937, 142, 17], a2: [904, 150, 2], d: 1.6, ease: 'l' }); yield 1.5; shot(S, [937, 142, 17], [904, 150, 2], 46, { e2: [1010, 40, 330], a2: [420, 20, 0], f2: 54, d: 6.6 }); tsfx('call', { v: .6 }); tsfx('won', { v: .5 }); yield 5.6; yield* S.black(1.1); yield .3;
+    // the tracks go on: round the corner, past the sign with the toad on it and down under the road
+    S.go(me, [[916, -158]], 6); shot(S, [908, 137, 13], [917, 178, 7], 50, { e2: [913, 196, 30], a2: [926, 300, 8], d: 3.4 }); me.eye = () => V(918, 7, -220); yield 3.3; tsfx('call', { v: .6 }); shot(S, [944, 366, 17], [964, 296, 24], 46, { e2: [950, 337, 12], a2: [950, 226, -9], d: 4.6 }); S.map.high(944, 262, 210); yield 2.2; sfx('gust', { v: .3 }); yield 2.0; me.eye = null; S.mood(me, 'firm');
   },
 };

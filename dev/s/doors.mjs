@@ -1,6 +1,6 @@
 // Drives through the openings between the places (src/open/doors.js), there and back, as somebody does who doesn't stop. Says how long the place next door takes to come, whether one gets through, how far the picture jumps and whether anybody falls out of the world.
 // ONLY=gully: one of them. FAR=90: how far in front of the opening it begins. FAST=20: no faster than that. LOOK=1: pictures
-const STEP = { button: 5, park: 5, square: 9, under: 6, site: 5, night: 1 };   // how far one is in each place, so that everything is open
+const STEP = { button: 6, park: 5, square: 9, under: 6, site: 5, night: 1 };   // how far one is in each place, so that everything is open
 export default async ({ open, log }) => {
   const bad = [], ok = (v, m) => { log(v ? 'ok  ' : 'BAD ', m); if (!v) bad.push(m); }, FAR = +(process.env.FAR || 90), FAST = +(process.env.FAST || 99), only = (process.env.ONLY || '').split(',').filter(Boolean), p = await open('Robin', { races: 2, seen: {}, tale: 99, vol: 0 }); await p.scr('home');
   const all = await p.evaluate(() => __sh.Trip.DOORS.map(d => [d.id, d.from, d.to])); if (!all.length) return log('no openings yet');

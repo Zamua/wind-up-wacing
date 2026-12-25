@@ -1,8 +1,8 @@
 // Lullaby Lane: the street in front of your house, where the trip begins. Whoever lives on it goes about its own business.
 import { Place, flat } from '../place.js'; import { Host, V, facing } from '../../tale/stage.js'; import { SC } from '../../tale/scenes.js'; import { tsfx } from '../../tale/sound.js'; import { sfx } from '../../audio.js'; import * as T from 'three';
-import { DAY, P, HOLE, DEN, DRIP, FLEE, LEAD, PERCH, LOOP } from './day.js'; import { ACT } from './acts.js'; import { Squirrel, PAWS } from './squirrel.js'; import { Nosy } from './nosy.js'; import { Item } from '../things.js'; import { Gnomes, SHRINE } from './gnomes.js'; import { Corner, POST, X_IN, X_OUT } from './corner.js'; import { Postie, BOX, TOP } from './postie.js'; import { settle, morning, after_morning } from '../night/morning.js';
+import { DAY, P, HOLE, DEN, DRIP, FLEE, LEAD, PERCH, LOOP } from './day.js'; import { ACT } from './acts.js'; import { Squirrel, PAWS } from './squirrel.js'; import { Nosy } from './nosy.js'; import { Item } from '../things.js'; import { Gnomes, SHRINE } from './gnomes.js'; import { Corner, POST, X_IN, X_OUT } from './corner.js'; import { Postie, BOX, TOP } from './postie.js'; import { Shut } from './shut.js'; import { qstill } from '../square/sound.js'; import { log } from '../log.js'; import { Glide } from '../glide.js'; import { settle, morning, after_morning } from '../night/morning.js';
 const PI = Math.PI, H = PI / 2, YARD = P(112, 232), E = new T.Euler();
-// how far you are. 0: wind me up. 1: tracks lead away from the door. 2: the squirrel has your friend's hubcap. 3: it wants an acorn. 4: you have one. 5: the hubcap is yours, and the tracks go on. 6: across the road
+// how far you are. 0: wind me up. 1: tracks lead away from the door. 2: the squirrel has your friend's hubcap. 3: it wants an acorn. 4: you have one. 5: the hubcap is yours, and the tracks go on. 6: across the road, where the tracks go down into the way for toads
 export class Street extends Place {
   static id = 'button'; static D = DAY; static ACT = ACT; static bodies = ['squirrel', 'post', 'bird_pigeon']; static again = { 2: 1, 4: 3 };
   // everybody takes their place
@@ -11,9 +11,10 @@ export class Street extends Place {
     const at = k < 2 ? YARD : k > 5 ? POST : DEN; this.sq = new Squirrel(this.core, S.rv, this.shapes.squirrel, w, { x: at.x, y: this.turf.y(at.x, at.z), z: at.z, yaw: -2 }); this.nosy = new Nosy(this, this.sq, YARD); this.yard = YARD; yield; this.gnomes = new Gnomes(this, k > 4 ? 'follow' : 'calm'); yield* this.gnomes.raise(); this.corner = new Corner(this); yield; this.cap = new Item(this, 'cap', { ...DRIP, y: 6.06 }); this.nut = new Item(this, 'acorn', { ...SHRINE, y: this.turf.y(SHRINE.x, SHRINE.z) }); this.post = new Postie(this, this.shapes.post);
     this.extra.push(this.sq, this.gnomes, this.corner, this.cap, this.nut, this.post); if (k < 5) for (const q of ['cap', 'acorn']) if (this.have(q)) this.lose(q); if (k === 3) this.cap.to(() => [this.sq.at('chest', V(2.6, -1.6, 0)), this.flat(this.sq.dir + H, 1.4), 1.35]); if (k > 4) { this.cap.to(me); if (!this.have('cap')) this.gain('cap'); this.nut.lie(DEN.x + 5, this.turf.y(DEN.x + 5, DEN.z - 5), DEN.z - 5); } this.nut.spin = k < 4 ? .8 : 0;
     yield; this.perch({ id: 'button', at: { ...PERCH, y: this.ground(PERCH.x, PERCH.z) }, yaw: PERCH.yaw, loop: LOOP });
+    if (S.J.meta.garden) { this.shut = new Shut(this); this.extra.push(this.shut); } this.glide = new Glide(this); this.glide.trees = S.J.meta.bare.filter(q => q[2] > 9).map(q => P(q[0], q[1])); this.extra.push(this.glide); yield; this.poster('owl', P(-305.1, -128, 50), PI, 16); this.poster('hen', P(104.9, -128, 50), PI, 16); this.poster('octopus', P(534.9, -128, 50), PI, 16); this.poster('kite', P(-330, 190.6, 28), -H, 12);
     this.nosy.mode(k < 2 ? 'nosy' : k === 5 ? 'lead' : 'sit', { route: LEAD }); if (this.flag('home')) settle(this);
   }
-  spawn() { const k = this.k; return k < 2 ? P(0, 446, 26, -H) : k > 5 ? P(610, 150, 6, PI) : P(-392, -240, 6, PI + .4); }
+  spawn() { const k = this.k; return k < 2 ? P(0, 446, 26, -H) : k > 5 ? P(908, 158, 6, 1.1) : P(-392, -240, 6, PI + .4); }
   start() { if (this.k) return false; this.settle_(); this.scene(ACT.door(this), 'door'); return true; }
   arrive(by) { if (by === 'dawn') this.scene(morning(this), 'morning'); }
   after_morning() { after_morning.call(this); }
@@ -28,8 +29,7 @@ export class Street extends Place {
   after_plant() { const me = this.sess.me, y = this.turf.y(HOLE.x, HOLE.z); this.held = null; const a = this.down ?? 2.4; this.stuck = { n: 0, a, w: 0, s: 0, y }; this.pose_(0); const q = this.sq; this.nosy.mode('nosy'); this.nosy.go_('bored', 14); this.nosy.calm = this.sess.t + 26; if (flat(q.p, HOLE) < 12) q.go([[YARD.x + 20, YARD.z]], 50); this.roam(); this.mood(me, 'cross'); this.cam({ x: HOLE.x, y, z: HOLE.z, yaw: a }, [-10, 5.6, 9], [0, 1.9, 0], 38, { e2: [-8.4, 4.6, 7.8], d: 9 }); }
   after_post() { this.since = this.sess.t; this.roam(); this.mood(this.sess.me, 'asleep'); this.dead = true; }
   after_lifted() { const b = this.post, B = this.boxAt(this.sess.me.v.mid); this.held = null; this.fade = Math.min(this.fade, 1); this.fadeTo = 0; this.fadeV = 5; this.onto(B); b.p.set(B.x + b.to * 60, 6, B.z + 20); b.yaw = b.to > 0 ? 0 : Math.PI; b.a.set({ go: 1, card: 1, reach: 0, hy: 0, cp: .05, hp: -.42, hd: -.1 }); b.done = 1; this.flag('post', 1); this.map.high(B.x, -B.z, 330); this.roam(); this.mood(this.sess.me, 'awake'); }
-  // the end of what there is so far: the map, with the tracks going on off the paper
-  after_over() { this.to(6); this.put(this.sess.me, P(610, 150, 6, PI)); this.roam(); this.big({ x: 916, z: -150 }); }
+  after_over() { this.to(6); this.put(this.sess.me, P(916, 152, 6, H)); this.roam(); }
   // ---- things that happen
   boxAt(p) { return BOX.reduce((a, b) => Math.abs(b.x - p.x) < Math.abs(a.x - p.x) ? b : a); }
   onto(B) { this.put(this.sess.me, { x: B.x, y: 6 + TOP - 5.6, z: B.z, yaw: -H }); }
@@ -40,7 +40,7 @@ export class Street extends Place {
     if (past && d > 72 && !b.done) { b.done = 1; this.flag('post', 1); if (this.dead) { this.dead = false; this.mood(me, 'warm'); this.hop(me, .7); tsfx('found', { v: .5 }); this.later(1.3, () => this.mood(me, 'awake')); } } return false;
   }
   sniff(q) { const n = this.near(q.nose); sfx('scratch', { ...n, v: (n.v ?? .5) * .22 }); q.a.hit({ hp: -1.4 }); }
-  soil(p, n = 6) { const D = this.sess.dust; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = 3 + Math.random() * 6; D.add(p.x, p.y + .3, p.z, Math.cos(a) * v, 5 + Math.random() * 7, Math.sin(a) * v, .10 + Math.random() * .16, 1.1, [.10, .055, .03], .95, 20, .4); } }
+  soil(p, n = 6) { const D = this.sess.dust; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = 3 + Math.random() * 6; D.add(p.x, p.y + .3, p.z, Math.cos(a) * v, 5 + Math.random() * 7, Math.sin(a) * v, .10 + Math.random() * .16, 1.1, [.10, .055, .03], .95, 3); } }
   caught() { this.free(); this.scene(ACT.plant(this), 'plant'); }
   dodged(n) { const me = this.sess.me; this.mood(me, n > 2 ? 'happy' : 'startled'); this.later(1, () => this.mood(me, 'awake')); tsfx('hop', { v: .5 }); }
   dull() { const me = this.sess.me; me.a.hit({ bob: .5 }); this.mood(me, 'warm'); this.later(1.6, () => this.mood(me, 'awake')); }
@@ -66,8 +66,12 @@ export class Street extends Place {
   }
   toot() { const S = this.sess, c = this.can; if (this.mode === 'roam' && !(S.hornT > S.t - .35)) { if (this.stuck) this.stuck.n += .5; if (!c || c[0] === 'boo') this.nosy.fright(); } super.toot(); }
   // what is worth finding, as it is drawn on the map
-  marks() { const L = [], a = (k, p) => L.push([k, p.x, p.z]), k = this.k; if (k === 1) a('friend', DRIP); if (k === 2 || k === 4) a('sq', this.sq.p); if (k === 3) a('acorn', SHRINE); if (k === 5) a('walk', POST); if (this.stage === 1) a('flag', this.lead.v.mid); return L; }
+  marks() { const L = [], a = (k, p) => L.push([k, p.x, p.z]), k = this.k; if (k === 1) a('friend', DRIP); if (k === 2 || k === 4) a('sq', this.sq.p); if (k === 3) a('acorn', SHRINE); if (k === 5) a('walk', POST); if (k > 5 && log().k.park === undefined) a('friend', P(950, 306)); if (this.stage === 1) a('flag', this.lead.v.mid); return L; }
+  pause() { super.pause(); qstill(this.paused); }
+  big(at) { const r = super.big(at); qstill(this.paused); return r; }
+  away_() { super.away_(); qstill(true); }
+  stop_() { qstill(true); super.stop_(); }
   live(dt) {
-    const roam = this.mode === 'roam'; if (roam) this.nosy.tick(dt); this.sq.act(dt); if (!this.paused) { this.post.tick(dt); this.post.act(dt); } this.cap.tick(dt); this.nut.tick(dt); if (roam) this.gnomes.tick(dt); this.corner.tick(dt); if (this.pump) this.pump.tick(dt);
+    if (!this.paused) { qstill(this.mode === 'away'); this.shut && this.shut.tick(dt); this.glide.tick(dt); } const roam = this.mode === 'roam'; if (roam) this.nosy.tick(dt); this.sq.act(dt); if (!this.paused) { this.post.tick(dt); this.post.act(dt); } this.cap.tick(dt); this.nut.tick(dt); if (roam) this.gnomes.tick(dt); this.corner.tick(dt); if (this.pump) this.pump.tick(dt);
   }
 }

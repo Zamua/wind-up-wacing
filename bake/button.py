@@ -14,7 +14,7 @@ def tube_(self,pts,r,m,cyc=False,col=None,res=6,lm='near'):
 Room.tube=tube_
 X0,X1,Y1=-620,1000,420; RY,PV,KH,FY,PORCH=110,190,6.,400,26.
 _bx=Room.box; Room.box=lambda self,c,d,m,col='wood',bev=.3,rot=(0,0,0),lm='near',seg=2: _bx(self,c,d,m,col,bev,rot,lm,seg if bev>.7 else 1)      # a small round edge needs one step
-s=Room('button',(X0,X1,-Y1,Y1,420)); r=s.rng; SUN=(.80,-.345,.50); s.meta.update(zs=[1.4,7.6,14,27,44,80,140,230],baseSurf='tile',probes=(98,52),far=2900)
+s=Room('button',(X0,X1,-Y1,Y1,420)); r=s.rng; SUN=(.80,-.345,.50); s.meta.update(zs=[1.4,7.6,14,27,44,80,140,230],baseSurf='tile',base=-20.,probes=(98,52),far=2900)
 NIGHT=os.environ.get('NIGHT')=='1'      # the same street after dark: the same shapes, other light (night.py). Writes night_*.webp, and night.bin/.json with only what the day doesn't have
 if NIGHT: import night; night.sky(s)
 else:

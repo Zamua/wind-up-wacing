@@ -1,6 +1,6 @@
 // A place of the open story. It stands on the same stage as the story in rooms (tale/), so cars, clowns, scenes and races work the same, and it has a scene, a physics and actors of its own. trip.js puts one place beside the next. How a place is made: README.md
 import * as T from 'three'; import { Tale } from '../tale/tale.js'; import { Session } from '../session.js'; import { Host, V, clamp } from '../tale/stage.js'; import { SC } from '../tale/scenes.js'; import { curve } from '../tale/props.js'; import { music, hush, sfx } from '../audio.js'; import { song } from '../tale/sound.js'; import { input } from '../input.js'; import { ROOMS } from '../rooms.js'; import { save } from '../save.js';
-import R from '@dimforge/rapier3d-compat'; import { World } from '../sim/world.js'; import { Track } from '../sim/track.js'; import { RoomView } from '../gfx/room.js'; import { Wander } from '../tale/wander.js'; import { beast } from './beast.js'; import { Turf } from './turf.js'; import { Leaves } from './leaves.js'; import { Top } from './things.js'; import { log, note } from './log.js'; import { Birds } from './birds.js'; import { Locks } from './locks.js';
+import R from '@dimforge/rapier3d-compat'; import { World } from '../sim/world.js'; import { Track } from '../sim/track.js'; import { RoomView } from '../gfx/room.js'; import { Wander } from '../tale/wander.js'; import { beast } from './beast.js'; import { Turf } from './turf.js'; import { Leaves } from './leaves.js'; import { Top } from './things.js'; import { log, note } from './log.js'; import { Birds } from './birds.js'; import { Locks } from './locks.js'; import { qsfx } from './square/sound.js';
 export const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z); const E = new T.Euler(), LAPS = 2, v3 = p => V(p.x, p.y, p.z);
 export class Place extends Tale {
   static id = ''; static D = null; static ACT = {};
@@ -66,7 +66,7 @@ export class Place extends Tale {
   // under an umbrella (glide.js): off an edge, into warm air, through a tree
   flies(on, down) { if (on) return; const me = this.sess.me; this.mood(me, down ? 'happy' : 'startled'); this.later(1.2, () => this.mode === 'roam' && !this.glide.on && this.mood(me, 'awake')); }
   warm() { const me = this.sess.me; me.a.hit({ bob: 1.2 }); this.mood(me, 'startled'); this.later(.8, () => this.mood(me, 'happy')); }
-  leafy() { }
+  leafy(p, n = 3) { const D = this.sess.dust, C = [[.62, .22, .05], [.70, .40, .06], [.45, .10, .04]]; for (let i = 0; i < n; i++) D.add(p.x + (Math.random() - .5) * 8, p.y + (Math.random() - .3) * 6, p.z + (Math.random() - .5) * 8, (Math.random() - .5) * 16, 4 + Math.random() * 8, (Math.random() - .5) * 16, .5 + Math.random() * .5, 1.8, C[Math.random() * 3 | 0], .95, 2, .9); if (!(this.lfT > this.sess.t)) { this.lfT = this.sess.t + .16; qsfx('leaf', { ...this.near(p), v: .5 }); } }
   lock(o) { return this.locks.add(o); }                           // a locked spot (locks.js)
   poster(toy, at, yaw, w) { return this.locks.poster(toy, at, yaw, w); }
   perch(o) { return this.birds.add(o); }                          // where a pigeon sits (birds.js)
@@ -89,7 +89,8 @@ export class Place extends Tale {
   toot() { const S = this.sess, c = this.can; if (this.mode === 'roam' && !(S.hornT > S.t - .35) && c) { if (c[0] === 'wind') { S.hornT = S.t; this.honk(S.me); this.host = c[4]; return this.scene(SC.refill(this), 'refill'); } if (typeof c[4] === 'function') { S.hornT = S.t; this.honk(S.me); return c[4](); } } super.toot(); }
   rest(dt, p) { if (this.trip.near(this, 40)) { this.idle = 0; if (this.lazy) { this.lazy = false; this.free(); } } super.rest(dt, p); }   // in an opening the camera stays behind the car
   // ---- the drawn map
-  after_lock(snap) { this.locks.done(snap); }
+  after_lock(snap) { this.tidy(); this.locks.done(snap); }
+  tidy() { const f = this.junk; this.junk = null; f && f(); }     // S.junk: what a scene has made and has to take away again, also when it is skipped
   after_perch(snap) { this.birds.done(snap); }
   marks() { return []; }   // what is worth finding, each [picture, x, z]
   marks_() { const L = [...this.marks(), ...this.locks.marks(), ...this.birds.marks()]; if (this.W < 1 && !this.map.has) { const p = this.sess.me.v.mid, w = this.winders().sort((a, b) => flat(p, a.at) - flat(p, b.at))[0]; if (w) L.push(['key', w.at.x, w.at.z]); } return L; }

@@ -10,7 +10,7 @@ export const ROUND = [[1610, -664], [1664, -760], [1744, -806], [1850, -806], [1
 // the first flight: over the creek, round the pond under the open sky, past the slide and the castle, and home
 export const LOOP = [[1330, -648, 46], [1450, -690, 80], [1640, -766, 96], [1800, -856, 104], [1716, -968, 112], [1440, -960, 116], [1210, -890, 114], [1112, -752, 96], [1130, -640, 60]];
 export const DAY = {
-  room: 'park', look: 'dozer', no: 'fold', wind: 3, quiet: false, look_: { mirror: 0, ex: 1.42 }, crew: [['dozer', ['#5d7f4a', '#efe3c4', '#2b2a2c', 0, '1'], .89], ['dozer', ['#7a8a4a', '#2b2a2c', '#e6b21c', 0, '7'], .86], ['dozer', ['#4a5f3a', '#c2502a', '#efe3c4', 0, '12'], .84]],
+  room: 'park', look: 'dozer', no: 'fold', rise: 1.1, wind: 3, quiet: false, look_: { mirror: 0, ex: 1.42 }, crew: [['dozer', ['#5d7f4a', '#efe3c4', '#2b2a2c', 0, '1'], .89], ['dozer', ['#7a8a4a', '#2b2a2c', '#e6b21c', 0, '7'], .86], ['dozer', ['#4a5f3a', '#c2502a', '#efe3c4', 0, '12'], .84]],
   start: () => P(950, -314, 6, -H - .4), clown: S => P(1136, -964, S.ground(1136, 964), H), dress: () => { }, ways: () => TRACKS, way: S => S.k < 1 ? 0 : S.k > 4 && !S.done_ ? 1 : -1, tick: (S, dt) => S.turf && S.live(dt), opened: S => S.freed(),
   seats: S => [[9.4, 5.6, .5], [7.0, -6.4, -.6], [12.6, -8.4, -.4]].map(q => { const p = S.host.spot(...q); p.y = S.ground(p.x, p.z) + .6; return p; }),
 };
