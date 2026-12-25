@@ -50,6 +50,7 @@ export class Night extends Place {
   drain(dt) {
     const o = this.sess.me, k = this.k, was = Math.ceil(this.W); if (k > 2) return; if (k === 1) { this.far_ = Math.min(this.far_, o.v.mid.x); this.W = Math.min(this.W, lerp(.3, 1.6, clamp((this.far_ - 330) / 320, 0, 1))); if (Math.ceil(this.W) !== was) { tsfx('lampoff', { v: .6 }); this.lamps_(); o.a.hit({ sq: 1, bob: -.8 }); } else if (this.W < .5) this.lamps_(); o.c.pace = .5 + .5 * clamp(this.W / .5, 0, 1); } this.trip.W = this.W;
   }
+  shots(s) { return this.k === 2 ? [s, -s].map(q => [[2.0, 1.1, 11.5 * q], [2.1, .5, 0], [4.6, 1.6, 10.5 * q]]) : super.shots(s); }   // both of you
   // you are behind, it is in front, and what is left of your winding has to do for two
   shove(dt) {
     const me = this.sess.me, c = me.c, g = this.pal, m = g.a.v, { mid: p, f, r } = me.v, dx = m.x - p.x, dz = m.z - p.z, a = dx * f.x + dz * f.z, l = dx * r.x + dz * r.z, d = Math.hypot(dx, dz); let on = false; if (a > 0 && a < 4.3 && Math.abs(l) < 2.6) { const k = 4.3 - a, q = l * (1 - Math.exp(-dt * 2.4)), y = Math.atan2(-f.z, f.x), x = clamp(m.x + f.x * k - r.x * q, STOP - 2, 334), z = clamp(m.z + f.z * k - r.z * q, -183, -119); nail(g, { x, y: this.turf.y(x, z), z, yaw: m.yaw + turn(y - m.yaw) * (1 - Math.exp(-dt * 6)) }); g.dist += k; on = true; }
