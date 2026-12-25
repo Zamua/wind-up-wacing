@@ -15,15 +15,20 @@ export class Trip {
   // open(): go on where you were. open('square', 3): that place at that step. open(3): the same in the street. open(0): all over again
   async begin(id, k) { if (typeof id === 'number') { k = id; id = 'button'; } if (id === 'button' && k === 0) anew(); const L = log(), on = id === undefined; if (on) id = PLACES[L.at] ? L.at : 'button'; const P = this.cur = this.hud.T = this.app.match = new PLACES[id](this); await P.begin(k ?? L.k[id] ?? 0, on); }
   // that is where you are now
-  here(P, by) { const L = log(); L.at = P.id; if (by) L.by = by; this.t = 0; this.far = false; note(); }
+  here(P, by) { const L = log(); L.at = P.id; if (by) L.by = by; this.t = 0; this.look_ = 0; this.far = new Set(); note(); }
   last(id) { const q = log().pos; return q && q[0] === id ? { x: q[1], y: q[2], z: q[3], yaw: q[4] } : null; }
   gates(id) { const L = log(), G = []; for (const D of DOORS) { if (!D.open(L)) continue; if (D.from === id && made(D.to)) G.push([D, 1, D.to, D.a]); if (D.to === id && !D.once && made(D.from)) G.push([D, -1, D.from, D.b]); } return G; }
   // in the tunnel of one of the openings, where one needs lamps by day too
   inside(P, p) { return DOORS.some(D => D.len && (D.from === P.id && in_t(D, 1, p) || D.to === P.id && in_t(D, -1, p))); }
   near(P, r) { const p = P.sess.me.v.mid; return this.gates(P.id).some(g => way(g, p) < r); }
   // ---- the place next door
+  // its files lie ready before anybody comes near. An opening may open later on: that is looked at again and again, and after a while the places behind closed ones are fetched as well
+  ahead(P) {
+    if (this.t < this.look_) return; this.look_ = this.t + 1; const L = [...this.gates(P.id).map(g => g[2]), ...P.next()]; if (this.t > 30) for (const D of DOORS) if (D.from === P.id) L.push(D.to);
+    for (const id of L) if (made(id) && !this.far.has(id)) { this.far.add(id); fetchAhead(PLACES[id].D.room); }
+  }
   watch(P, dt) {
-    this.t += dt; if (!this.far && this.t > 4) { this.far = true; for (const id of [...this.gates(P.id).map(g => g[2]), ...P.next()]) if (made(id)) fetchAhead(PLACES[id].D.room); }   // its files lie ready before anybody comes near
+    this.t += dt; if (this.t > 4) this.ahead(P);
     const s = P.sess.me.c.spots, q = s && s[s.length - 1]; if (q && q !== this.q_) { this.q_ = q; const r = v => Math.round(v * 100) / 100; log().pos = [P.id, r(q.p.x), r(q.p.y), r(q.p.z), r(Math.atan2(-q.f.z, q.f.x))]; } if ((this.nT = (this.nT || 0) + dt) > 8) { this.nT = 0; note(); }
     if (this.bound || P.mode === 'race' || this.wait > performance.now()) return; const p = P.sess.me.v.mid, N = this.side; let b = null, d = NEAR; for (const g of this.gates(P.id)) { const e = way(g, p); if (e < d) { d = e; b = g; } } if (!b) return; const [D, w, id] = b; if (N && N.D === D) return;
     if (N && N.id === id) { if (N.up) { N.D = D; N.w = w; this.join(N); } return; } if (N && N.D && (D.len && in_t(D, w, p) ? N.D.len && in_t(N.D, N.w, p) : way([N.D, N.w, 0, N.w > 0 ? N.D.a : N.D.b], p) < d * 1.4 + 60)) return; this.bring(id, D, w);
