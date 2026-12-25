@@ -18,8 +18,12 @@ for j,i in enumerate(hi):
     if j==0 or i!=hi[j-1]+1: k=j
     if j+1==len(hi) or hi[j+1]!=i+1:
         seen='sand' in(s.St[hi[k]-1],s.St[i+1]); own|=set(hi[k:j+1]) if seen else set()
-        s.sweep(range(max(0,hi[k]-1),min(len(s.P),i+2)),lambda w:[(-w/2-4,-1.6),(-w/2-.4,0),(w/2+.4,0),(w/2+4,-1.6)],'mown','grass',False,lm='phys')
-        if seen: s.sweep(range(max(0,hi[k]-1),min(len(s.P),i+2)),lambda w:[(-w/2-4,-1.565),(-w/2-.4,.035),(w/2+.4,.035),(w/2+4,-1.565)],'mown',None,False,lm='near')   # drawn as high above it as the rest of the path: no slit where they meet
+        mound=range(max(0,hi[k]-1),min(len(s.P),i+2))
+        if not seen: s.sweep(mound,lambda w:[(-w/2-4,-1.6),(-w/2-.4,0),(w/2+.4,0),(w/2+4,-1.6)],'mown','grass',False,lm='phys'); continue
+        # it widens towards the pit until it fills the whole opening between the boards: no way in under the sand. As high above the lawn as the rest of the path
+        A=[]
+        for q in mound: P_,w=s.P[q],s.Wd[q]/2+.4; e=w+max(0,(11.6 if P_[0]>100 else 12.6)-w)*min(1,max(0,(P_[2]-.35)/.75)); A.append([P_+s.R[q]*a+Vector((0,0,b+.035)) for a,b in((-e-3.6,-1.6),(-e,0),(-w,0),(-w/2,0),(0,0),(w/2,0),(w,0),(e,0),(e+3.6,-1.6))])
+        A=np.array(A); s.sheet(A[...,0],A[...,1],A[...,2],'mown','grass')
 for idx in s.segs(('lawn',)):
     if own&set(idx): idx=[i for i in idx if s.St[i]=='lawn' and i not in own]
     s.sweep(idx,lambda w:[(-w/2-.2,.035),(w/2+.2,.035)],'mown',None,False,lm='share')
