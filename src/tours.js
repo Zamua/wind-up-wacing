@@ -7,7 +7,7 @@ export const TOURS = [
   { id: 'night', name: 'A Night Out', rooms: ['bowling', 'laundromat', 'theater', 'arcade'], yours: 'The night is yours', wins: 'wins the night' },
   { id: 'far', name: 'Far from Home', rooms: ['toystore', 'museum', 'airport', 'longway'], yours: 'The world is yours', wins: 'wins the world' },
   { id: 'town', name: 'Around Town', after: 'house', rooms: ['school', 'library', 'bakery', 'pool'], yours: 'The town is yours', wins: 'wins the town' },
-  { id: 'fair', name: 'At the Fair', after: 'house', rooms: ['fair1', 'fair2', 'fair3', 'fair4'], yours: 'The fair is yours', wins: 'wins the fair' },
+  { id: 'fair', name: 'At the Fair', after: 'house', rooms: ['carousel', 'stalls', 'mirrors', 'coaster'], yours: 'The fair is yours', wins: 'wins the fair' },
   { id: 'holiday', name: 'On Holiday', after: 'house', rooms: ['train', 'cabin', 'beach', 'ship'], yours: 'The holiday is yours', wins: 'wins the holiday' }];
 const LATER = { yard: 'Backyard', attic: 'Attic', garage: 'Garage', street: 'Over the Street', laundromat: 'Laundromat', theater: 'Movie theater', toystore: 'Toy store', museum: 'Museum', airport: 'Airport', longway: 'The Long Way Home',
   school: 'Classroom', library: 'Library', bakery: 'Bakery', pool: 'Swimming pool', train: 'Night train', cabin: 'Ski cabin', beach: 'Beach', ship: 'Cruise ship' };

@@ -1,6 +1,6 @@
 // The physical room: what you drive on, what you bump into, and the loose things that fly.
 import { V, add, sub, mul, dot, len, norm, basis, rot, qmul, qconj, clamp, lerp, sat } from './math.js';
-import { Track } from './track.js'; import { Car, G, SURF } from './car.js'; import { machines } from './machines.js'; import './far.js'; import './night.js'; import './street.js'; import './holiday.js'; import './town.js';
+import { Track } from './track.js'; import { Car, G, SURF } from './car.js'; import { machines } from './machines.js'; import './far.js'; import './night.js'; import './street.js'; import './holiday.js'; import './town.js'; import { discs } from './fair.js';
 export const DT = 1 / 120, LINE = .3;   // LINE: the middle of the car may stand this far outside the middle of the tape for nothing
 export const NUDGE = { side: 2.2, yaw: .22, rest: 1.2 };   // how much sideways speed and turning a bump may give a car at once, and the seconds until it may again, once they are apart
 export const PROPS = { // half sizes in units, mass, how it is drawn
@@ -16,7 +16,7 @@ export class World {
       const h = b[4], cx = one ? 0 : (b[0] + b[1]) / 2, cz = one ? 0 : -(b[2] + b[3]) / 2, wx = one ? 330 : (b[1] - b[0]) / 2 + 11, wz = one ? 330 : (b[3] - b[2]) / 2 + 11; const o = J.meta.open, side = o ? [[-o - 165, 165], [o + 165, 165]] : [[cx, wx]]; for (const [x, z, sx, sz] of [[b[0] - 6, cz, 5, wz], [b[1] + 6, cz, 5, wz], ...side.flatMap(([x, l]) => [[x, -b[2] + 6, l, 5], [x, -b[3] - 6, l, 5]])]) this.walls.push(this.fixed(R.ColliderDesc.cuboid(sx, h * 2, sz).setTranslation(x + ox, h, z + oz), 'prop'));
       const base = meta.base || 0; this.fixed(R.ColliderDesc.cuboid(wx, 5, wz).setTranslation(cx + ox, base - 5.05 - (base ? 0 : 1.95), cz + oz), meta.baseSurf || 'wood');   // base: the lowest floor of a room on two levels
     } this.base = J.meta.base || 0; this.bases = J.parts ? J.parts.map(p => p.meta.base || 0) : null; this.drops = J.parts ? J.parts.map(p => p.drop || 0) : null;   // drops: how far below the course nobody needs to fall any further
-    if (!opt.bare) for (const p of J.props) this.prop(p); if (!opt.slow) w.step();   // without a first step no ray hits anything
+    discs(this, opt.bare); if (!opt.bare) for (const p of J.props) this.prop(p); if (!opt.slow) w.step();   // without a first step no ray hits anything
     if (J.meta.stick) this.hugs = Float32Array.from({ length: this.track.n }, (_, i) => { const y = this.track.U[i].y, k = sat((.985 - y) / .185); return this.track.St[i] === 'loop' ? 0 : k * k * (3 - 2 * k); });   // walls that hold a car like a magnet
     this.surfOf = c => this.surf.get(c.handle) || 'prop'; this.mach = opt.bare ? null : machines(this);   // balls, sweepers, water and claws
   }
