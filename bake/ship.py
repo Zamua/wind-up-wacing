@@ -124,7 +124,7 @@ s.lathe((HX,HY,0),[(0,0),(6,0),(6,2),(3.4,4),(3.2,80),(4.4,82),(0,84)],'hullw','
 PL=[i for i in s.segs(('plastic',))[0]]; last=-99; 
 for i in PL:
     p=s.P[i]
-    if math.dist(p[:2],(HX,HY))<31 and s.L[i]-last>26 and p[2]>28: last=s.L[i]; limb(s,[(HX,HY,p[2]-10),(p[0],p[1],p[2]-.75)],[1.1,.8],'steelp',8,2)
+    if math.dist(p[:2],(HX,HY))<31 and s.L[i]-last>26 and p[2]>28: last=s.L[i]; limb(s,[(HX,HY,p[2]-10),(p[0],p[1],p[2]-2.0)],[1.1,.8],'steelp',8,2)
 for x,y in((42,50),(-22,49),(-42,42.4),(-60,34)):
     i=min(PL,key=lambda k:math.hypot(s.P[k][0]-x,s.P[k][1]-y)+(abs(s.P[k][2]-75)*.5 if x>0 else abs(s.P[k][2]-22)*.5)); p,r_=s.P[i],s.R[i]; [s.cyl((p[0]+r_[0]*q*9.4,p[1]+r_[1]*q*9.4,(p[2]+2)/2),1.1,p[2]+2,'steelp','Z','prop',12) for q in(1,-1)]; s.tube([tuple(p+r_*q*9.4-np.array([0,0,2])) for q in(1,-1)],.9,'steelp',False,None,8)
 signbox(s,(WX0+1.2,50,UP+37),40,10.5,0,'nosplash',back=False,t=1.4); [B_((WX0+1.2,50+q*20,UP+20),(1.6,1.6,42),'steelp','prop',.2) for q in(1,-1)]
