@@ -5,7 +5,7 @@ AREA=(-260*Q,260*Q,-400*Q,60*Q)
 def draw(g):
     from types import SimpleNamespace as N
     q=N(**{k:v for k,v in g.items() if not k.startswith('__')}); INK=q.INK; R=g['np'].random.RandomState(5); up=lambda P:[(x*Q,y*Q) for x,y in P]
-    fill=lambda P,*a,**k:q.fill(up(P),*a,**k); line=lambda P,*a,**k:q.line(up(P),*a,**k); shape=lambda P,*a,**k:q.shape(up(P),*a,**k); S_=lambda P,*a,**k:q.S_(up(P),*a,**k); L=lambda P,*a,**k:q.L(up(P),*a,**k); rect,circ=q.rect,q.circ
+    fill=lambda P,*a,**k:q.fill(up(P),*a,**k); line=lambda P,*a,**k:q.line(up(P),*a,**k); shape=lambda P,*a,**k:q.shape(up(P),*a,**k); S_=lambda P,c,a=1,d=.88,w=2.6:q.shape(up(P),c,a,d,INK,w); L=lambda P,*a,**k:q.L(up(P),*a,**k); rect,circ=q.rect,q.circ
     Y='#ffd65c'; C=('#c65a46','#d9a55c','#5f8fa3','#9a6aa0','#6fa36a','#e0a52c','#cf8a72','#4f7fb4')
     # ---- the floor, the walls round it, the arch, the water
     fill(rect(-241,-357,241,44),'#a9b0bd',4,.5); fill(rect(-241,-377,241,-357),'#5fa5d6',1,.8); [L([(x+i*3.4,-367+2*math.sin(i*1.9)) for i in range(5)],'#2f6f9f',3) for x in(-214,-150,-88,-20,54,120,190)]
@@ -30,7 +30,7 @@ def draw(g):
     n=0
     for (x0,x1) in X:
         for (y0,y1) in YB:
-            fill(rect(x0,y0,x1,y1),'#d8c8a6',2,.55)
+            fill(rect(x0,y0,x1,y1),'#d8c8a6',2,.55); line(rect(x0,y0,x1,y1)+[(x0,y0)],INK,2,crayon=False)
             for y in(y1-19,(y0+y1)/2-8,y0+3) if y1-y0>60 else(y1-20,y0+3):
                 x=x0+8
                 while x<x1-6:
@@ -47,7 +47,7 @@ def draw(g):
     T_=[(0,y) for y in range(-2,-236,-6)]+[(-30+30*math.cos(t),-234-30*math.sin(t)) for t in(math.pi/2*i/8 for i in range(9))]+[(x,-264) for x in range(-34,-52,-6)]
     for i,(a,b) in enumerate(zip(T_,T_[1:])):
         d=math.hypot(b[0]-a[0],b[1]-a[1]) or 1; nx,ny=-(b[1]-a[1])/d*4.6,(b[0]-a[0])/d*4.6; L([(a[0]+nx,a[1]+ny),(a[0]-nx,a[1]-ny)],'#a8743c',3.6)
-    for e in(3,-3): L([(e,y) for y in(-2,-120,-236)]+[(-30+(30+e)*math.cos(t),-234-(30+e)*math.sin(t)) for t in(math.pi/2*i/8 for i in range(1,9))]+[(-50,-264-e)],'#4d5560',3.2)
+    for e in(3,-3): L([(e,y) for y in(-2,-120,-236)]+[(-30+(30+e)*math.cos(t),-234-(30+e)*math.sin(t)) for t in(math.pi/2*i/8 for i in range(1,9))]+[(-50,-264-e)],'#4d5560',3.2,) or line([(e,-2),(e,-120),(e,-236)],INK,2,crayon=False)
     S_(rect(-21,-163,-12,-101),'#d9a55c',1,.9); [L([(-14.5,y),(-12.4,y)],INK,2) for y in range(-160,-101,6)]; S_(circ(-37,-131,11.5),'#c63f34',1,.92); S_(circ(-37,-131,8.6),'#fbf6e6',0,.3); L([(-37,-126),(-37,-131),(-33,-133)],INK,4); [S_(circ(-37+e*7,-118,3.6,12),Y,0,.9,2) for e in(1,-1)]
     S_(rect(-21,-318,-17,-276),'#b98a5c',0,.9); [S_(rect(-16,y-3,-11.6,y+3),'#fbf6e6',0,.3,2) for y in(-311,-302,-293,-284)]
     S_(rect(-85,-276,-49,-252),'#8a5a30',1,.85); S_(circ(-67,-262,7),Y,0,1.); [L([(-67+9*math.cos(a),-262+9*math.sin(a)),(-67+13*math.cos(a),-262+13*math.sin(a))],'#f0a51e',3.4) for a in(i*math.pi/4+.2 for i in range(8))]

@@ -36,14 +36,14 @@ export class Map_ {
   // the sheet of that place comes to the top. A place without one has no map
   go(id) { id = SAME[id] || id; if (this.s && this.s.dirty) this.s.store(); this.s = AREA[id] ? this.all[id] ||= new Sheet(id) : null; this.e.style.visibility = this.s ? '' : 'hidden'; this.t = 0; }
   // seen from high up: the pencil runs over it from here outwards
-  high(x, y, r = 330) { const s = this.s; if (!s || !s.img) return; x *= s.u; y *= s.u; for (let q = 0; q < r; q += 34) { const n = Math.max(1, Math.round(q * 6.28 / 44)); for (let i = 0; i < n; i++) { const a = i / n * 6.28 + q, u = x + Math.cos(a) * q, v = y + Math.sin(a) * q; if (s.mark(u, v, 30, 1)) s.todo.push([u, v, 34, 'pencil']); } } s.store(); }
+  high(x, y, r = 330) { const s = this.s; if (!s || !s.img) return; x *= s.u; y *= s.u; if (s.u > 1) r *= 1.4; for (let q = 0; q < r; q += 34) { const n = Math.max(1, Math.round(q * 6.28 / 44)); for (let i = 0; i < n; i++) { const a = i / n * 6.28 + q, u = x + Math.cos(a) * q, v = y + Math.sin(a) * q; if (s.mark(u, v, 30, 1)) s.todo.push([u, v, 34, 'pencil']); } } s.store(); }
   known(x, y) { const s = this.s; if (s) { x *= s.u; y *= s.u; } return s ? s.f[Math.floor((s.Y1 - y) / CE) * s.NX + Math.floor((x - s.X0) / CE)] || 0 : 0; }
   // what lies on the roof (pockets.js)
   get has() { return this.pock.has; }
   carry(k) { this.pock.carry(k); }
   // p: where you are, yaw: where to. marks: [icon, x, z, only] what is worth finding. only: not on the edge when it is further off
   tick(dt, p, yaw, marks) {
-    const s = this.s; if (!s || !s.img) return; const { X0, Y1, W, H, u } = s, x = p.x * u, y = -p.z * u; s.rub(); if (!s.last || Math.hypot(s.last[0] - x, s.last[1] - y) > 13) { s.last = [x, y]; if (s.mark(x, y, 58, 2)) { s.stamp(x, y, 64, 'crayon'); s.dirty = true; } }
+    const s = this.s; if (!s || !s.img) return; const { X0, Y1, W, H, u } = s, x = p.x * u, y = -p.z * u; s.rub(); if (!s.last || Math.hypot(s.last[0] - x, s.last[1] - y) > 13) { s.last = [x, y]; const r = u > 1 ? 1.7 : 1; if (s.mark(x, y, 58 * r, 2)) { s.stamp(x, y, 64 * r, 'crayon'); s.dirty = true; } }
     if (s.dirty && (this.sT = (this.sT || 0) + dt) > 6) { this.sT = 0; s.store(); } if ((this.t -= dt) > 0) return; this.t = 1 / 15; const c = this.c, w = this.e.clientWidth, h = this.e.clientHeight; if (!w) return; const D = Math.min(2, devicePixelRatio || 1); if (c.width !== Math.round(w * D)) { c.width = Math.round(w * D); c.height = Math.round(h * D); }
     const g = c.getContext('2d'), z = w * D / 330, sw = c.width / z * K, sh = c.height / z * K, cx = Math.min(W - sw / 2, Math.max(sw / 2, (x - X0) * K)), cy = Math.min(H - sh / 2, Math.max(sh / 2, (Y1 - y) * K)); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
     g.save(); g.beginPath(); EDGE.forEach(([a, b], i) => i ? g.lineTo(a * c.width, b * c.height) : g.moveTo(a * c.width, b * c.height)); g.closePath(); g.clip(); for (const L of [s.img.paper, s.lay.pencil, s.lay.crayon]) g.drawImage(L, cx - sw / 2, cy - sh / 2, sw, sh, 0, 0, c.width, c.height);
