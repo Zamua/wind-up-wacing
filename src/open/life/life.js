@@ -7,7 +7,7 @@ export class Life {
   constructor(S) { this.S = S; this.L = []; this.def = LIFE[S.id]; }
   *raise() { for (const f of this.def.has) { const o = f(this.S); if (o) this.L.push(o); yield; } }
   of(C) { return this.L.find(o => o instanceof C); }
-  honk(p) { for (const o of this.L) if (o.honk) o.honk(p); }
+  honk(p) { if (this.def.deaf && this.def.deaf(this.S)) return; for (const o of this.L) if (o.honk) o.honk(p); }
   tick(dt) { for (const o of this.L) o.tick(dt); }
   dispose() { for (const o of this.L) if (o.dispose) o.dispose(); }
 }

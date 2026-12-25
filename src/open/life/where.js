@@ -1,6 +1,7 @@
 // What lives where. Places are written as in bake/: x to the east, y to the north, z up.
 import { Bubbles } from './bubbles.js'; import { Hoppers } from './hoppers.js'; import { Geese } from './geese.js'; import { Hedgehog } from './hedgehog.js'; import { Bats } from './bats.js'; import { Fish } from './fish.js'; import { Flock } from './birds.js'; import { Cat } from './cat.js'; import { Parked } from './cars.js'; import { Wet } from './wet.js'; import { Flits } from './flits.js'; import { Fires } from './fires.js'; import { Ants } from './ants.js'; import { Frogs } from './frogs.js'; import { Piano, Spots, Whirl, Echo } from './spots.js';
 const POSTS = [[-500, 128], [-70, 128], [330, 128], [-300, -128], [110, -128], [540, -128]], LAMPS = [[-1010, 498], [-820, 574], [-560, 498], [-330, 574], [-130, 498], [120, 574], [330, 498], [560, 574], [770, 498], [985, 574]], BAYS = [-200, -120, -40, 40, 120, 200].flatMap(x => [-127, -42, 42, 127].map(y => [x, y])), PI = Math.PI, STREET = [['nickel', -400, 79, PI], ['sundae', 44, -79, 0], ['biscuit', 420, -79, 0], ['dozer', -430, -79, 0], ['midnight', 446, 79, PI]], POOLS = [[-30, 162, 24, 13, 6], [270, 98, 40, 8], [-150, -98, 46, 7], [210, -60, 24, 10], [520, 150, 22, 12, 6], [-330, 150, 26, 11, 6], [330, 20, 30, 13], [-560, -150, 22, 11, 6], [483, -221, 9, 6, 6]];
+const ROOF = [-160, -80, 0, 80, 160].flatMap(x => [-110, -190, -270].map(y => [x, y]));
 const row = (x0, x1, y, z, n) => Array.from({ length: n }, (_, i) => [x0 + (x1 - x0) * i / (n - 1), y, z]);
 export const LIFE = {
   button: { bodies: [...Flock.bodies, ...Cat.bodies], has: [
@@ -48,6 +49,12 @@ export const LIFE = {
     S => new Flits(S, { beds: [[1760, -1420, 8, 40], [1960, -1420, 8, 40], [1700, -1640, 8, 26], [1500, -2150, 12, 30]].map(q => [q[0], q[1], S.ground(q[0], -q[1]), q[3]]), n: 12 }),
     S => new Spots(S, [{ what: 'cricket', at: [1300, -1560, 8], every: .9, far: 300, shy: 1, k: .97 }, { what: 'cricket', at: [1100, -1900, 8], every: 1.1, far: 300, shy: 1, k: 1.04 }, { what: 'cricket', at: [2320, -1500, 8], every: 1, far: 300, shy: 1 }, { what: 'song', at: [1690, -1392, 90], every: 6, far: 320 }, { what: 'song', at: [2100, -1360, 90], every: 7, far: 320, k: .92 }, { what: 'wind', every: 8, v: .3 }]),
     S => new Whirl(S, { path: [[[1600, -1360], [1610, -1440], [1604, -1540], [1606, -1660]], [[2200, -1420], [2280, -1500], [2360, -1480], [2440, -1600]], [[1760, -1500], [1840, -1460], [1930, -1600], [2020, -1560]]] }),
+  ] },
+  town: { bodies: [...Flock.bodies], deaf: S => S.k < 4, has: [
+    S => new Flits(S, { moth: true, posts: true, on: S => S.power && S.power.k > .8, n: 10, beds: S.sess.J.meta.lamps.map(([x, y, z]) => [x, -z, y - .6, 3]) }),
+    S => new Bats(S, { awake: true, high: true, dim: .5, z: [62, 108], bays: ROOF, roost: [[-120, -120, 90, 2], [40, -190, 90, 2], [120, -270, 90, 2]] }),
+    S => new Flock(S, { at: [-46, -289, 0], n: 5, r: 9, houses: true, perch: row(-311, -283, 0, 0, 5).map(([y]) => [-19, y, 24.6]) }),
+    S => new Spots(S, [{ what: 'wind', every: 10, v: .18 }]),
   ] },
   under: { has: [
     S => new Echo(S),

@@ -1,5 +1,5 @@
 // What flutters: butterflies over the flowers, which sit down on you if you stand still long enough, and at night moths, which come to your own lamps when you stand still. All of them together are two draw calls.
-// new Flits(S, { beds: [[x, y, z, how far], ...], n } or { moth: true, n }), places as in bake/
+// new Flits(S, { beds: [[x, y, z, how far], ...], n } or { moth: true, n }), places as in bake/. With posts: true the moths keep to the lamps in beds, as long as on(S) says these are lit
 import { V, clamp, turn, PI, T } from '../beast.js';
 const R = Math.random, M = new T.Matrix4(), Q = new T.Quaternion(), Q2 = new T.Quaternion(), P = V(), S1 = V(), Y = V(0, 1, 0), X = V(1, 0, 0), E = new T.Euler();
 const TINT = [[1, .95, .82], [1, .50, .10], [.42, .62, 1], [1, .84, .22]], MOTH = [[.80, .70, .55], [.66, .58, .48]];
@@ -14,7 +14,7 @@ export class Flits {
   inst(g, n) { const G = g; const a = (k, s) => { const q = new T.InstancedBufferAttribute(new Float32Array(n * s), s); G.setAttribute(k, q); return q; }, m = new T.InstancedMesh(G, this.mat, n); m.a = a('iTop', 3); m.s = a('iSide', 3); m.t = a('iTint', 4); m.frustumCulled = false; m.userData.nosh = m.userData.norefl = 1; this.core.scene.add(m); return m; }
   honk(p) { for (const f of this.L) if (f.p.distanceTo(p) < 60) { f.st = 'fly'; f.t = 4 + R() * 4; f.v.y += 14; f.go = null; f.sat = null; } this.still = -3; }
   tick(dt) {
-    const S = this.S; if (!dt) return; const me = S.sess.me, m = me.v.mid, v = Math.abs(me.c.speed), roam = S.mode === 'roam', C = S.core.cam.position; this.fr++; this.still = roam && v < 1.5 ? this.still + dt : Math.min(0, this.still); let near; if (this.moth) { near = this.lamp(dt, me, m); } else near = this.beds.some(b => Math.hypot(b.p.x - C.x, b.p.z - C.z) < 260 + b.r); this.W.visible = this.B.visible = near; if (!near) return;
+    const S = this.S; if (!dt) return; const me = S.sess.me, m = me.v.mid, v = Math.abs(me.c.speed), roam = S.mode === 'roam', C = S.core.cam.position; this.fr++; this.still = roam && v < 1.5 ? this.still + dt : Math.min(0, this.still); let near; if (this.o.posts) near = this.post(m, C); else if (this.moth) { near = this.lamp(dt, me, m); } else near = this.beds.some(b => Math.hypot(b.p.x - C.x, b.p.z - C.z) < 260 + b.r); this.W.visible = this.B.visible = near; if (!near) return;
     for (const f of this.L) {
       f.ph += dt * (f.st === 'sit' ? 0 : this.moth ? 34 : 17 + f.k * 5); f.t -= dt;
       if (f.st === 'sit') { const q = f.sat; if (q === 'car') { const r = this.roof(f); f.p.copy(r); f.yaw = Math.atan2(-me.v.f.z, me.v.f.x) + f.tw; if (v > 9 || !roam || S.map.has) { f.st = 'fly'; f.v.set(0, 9, 0); f.t = 5; } } f.open += ((.5 + .5 * Math.sin(S.sess.t * 1.6 + f.i)) - f.open) * Math.min(1, dt * 6); if (f.t < 0) { f.st = 'fly'; f.t = 4 + R() * 6; f.v.set(0, 7, 0); f.go = null; } }
@@ -27,6 +27,11 @@ export class Flits {
       if (this.fr % 6 === f.i % 6 || this.fr < 3) { const A = S.sess.rv.light(f.p, 0, this.six), sd = P.set(0, 0, 0); for (const k of [0, 1, 3, 4, 5]) sd.addScaledVector(A[k], .2); for (const [q, j] of [[this.W, f.i * 2], [this.W, f.i * 2 + 1], [this.B, f.i]]) { q.a.setXYZ(j, A[2].x, A[2].y, A[2].z); q.s.setXYZ(j, sd.x, sd.y, sd.z); q.a.needsUpdate = q.s.needsUpdate = true; } }
     }
     this.W.instanceMatrix.needsUpdate = this.B.instanceMatrix.needsUpdate = true;
+  }
+  // round street lamps: two at each of those nearest to you. Whose lamp is no longer among them turns up at one that is, too far off to be seen doing it
+  post(m, C) {
+    if (this.o.on && !this.o.on(this.S)) return false; if (this.fr % 20 === 1) { const D = q => Math.hypot(q.p.x - m.x, q.p.z - m.z), L = this.beds.slice().sort((a, b) => D(a) - D(b)).slice(0, this.n >> 1), at = q => this.L.filter(f => f.d === q).length; for (const f of this.L) if (!L.includes(f.d) || at(f.d) > 2) { const q = L.find(q => at(q) < 2); if (!q) continue; f.d = q; f.go = null; f.p.copy(q.p).add(V((R() - .5) * 5, 1 + R() * 3, (R() - .5) * 5)); } }
+    return this.L.some(f => Math.hypot(f.p.x - C.x, f.p.z - C.z) < 150);
   }
   // where the light of your lamps is. They come out of the dark when you have stood there for a while, and lose you when you go
   lamp(dt, me, m) { const d = this.beds[0]; if (this.still > 2.2) { if (!this.lit) { this.lit = true; for (const f of this.L) { const a = R() * 6.28; f.p.set(m.x + me.v.f.x * 9 + Math.cos(a) * 26, m.y + 8 + R() * 8, m.z + me.v.f.z * 9 + Math.sin(a) * 26); f.go = null; } } d.p.copy(m).addScaledVector(me.v.f, 6.5); d.p.y += 1.6; if (this.S.flame && this.S.flame.lit) { d.p.copy(this.S.flame.tip); d.p.y += .4; } this.gone = 0; } else if (this.lit) { d.p.y += dt * 9; if ((this.gone += dt) > 3) this.lit = false; } return !!this.lit; }

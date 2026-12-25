@@ -146,7 +146,7 @@ What lives and stirs in a place besides those who have a part in the story. A pl
 - `Cat` one for a place: `beds` where it sleeps, `run` the way across the road.
 - `Parked` big cars that answer the horn in its rhythm: `[[kind, x, y, yaw, height], ...]`, exactly where bake/ has parked them.
 - `Wet` puddles `[[x, y, half length, half width, height], ...]`: splash and wet tracks. With a pot: paint, whose tracks stay (flag `paint`, one pot in all the places).
-- `Flits` butterflies over `beds`; `{ moth: true, n }` moths that come to your lamps (dark places). `Fires` fireflies. `Ants` along a `path`. `Frogs` where there is `water`. `Whirl` a whirl of leaves along `path` (needs turf).
+- `Flits` butterflies over `beds`; `{ moth: true, n }` moths that come to your lamps (dark places); with `posts: true, on: S => ...` they keep to the lamps in `beds`. `Flock` with `houses: true` where there are houses close by, `Bats` with `awake: true, high: true` under a roof. `deaf: S => ...` in the entry: nobody hears the horn yet. `Fires` fireflies. `Ants` along a `path`. `Frogs` where there is `water`. `Whirl` a whirl of leaves along `path` (needs turf).
 - `Spots` sounds that belong to a place, `Piano` somebody practising behind a window, `Echo` for a tunnel.
 - `Bats` with `roost` places and `bays` they fly through, or `awake: true` round lamps. `Fish` schools in shallow water. `Bubbles` out of a pot. `Hoppers` in any turf. `Geese` over a place by day. `Hedgehog` on a `way` by night.
 - `Swarm` (swarm.js) draws many of one thing in one call. `Loose` (loose.js): something that stands about must give way, or a car drives through it.
