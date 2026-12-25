@@ -1,4 +1,4 @@
-// The line and the light, with a real finger (size with a t) or real keys: the left button says Wind and shows when to let go; when somebody comes it says Stop,
+// The line and the light, with a real finger (size with a t) or real keys: the left button says Wind and the ring round the key shows when to let go; when somebody comes it says Stop,
 // stops the car dead and straight, and nobody who brakes is seen. Whoever drives on is seen, stands until the light is off and starts a little further back. ROOM=, ONLY=line,light
 export default async ({ open, log, W, H }) => {
   let bad = 0; const touch = process.argv.slice(3, 5).some(a => /^\d+x\d+t$/.test(a)), ONLY = (process.env.ONLY || 'line,light').split(','), p = await open('Una', { races: 3, gas: 'thumb', seen: { start: 1, gas: 1, self: 1, use: 1 } }); await p.scr('home');
@@ -14,7 +14,7 @@ export default async ({ open, log, W, H }) => {
   const me = () => p.evaluate(() => { const S = __sh.sess, o = S.me, c = o.c; return { t: +S.clock.toFixed(2), hold: +(o.hold || 0).toFixed(2), hl: o.hl || 0, v: +c.speed.toFixed(1), over: +(c.over || 0).toFixed(1), prog: +c.prog.toFixed(1), limp: +c.limp.toFixed(2), boost: +c.boost.toFixed(2), caught: !!o.caught && o.caught === S.hallT, yaw: Math.atan2(c.f.x, c.f.z), call: [...document.querySelectorAll('#calls > *')].map(e => e.textContent).join('/'), sub: document.querySelector('#subT').textContent }; });
   await p.evaluate(() => { __sh.app.match.hallAt = 0; });
   if (ONLY.includes('line')) {
-    let l = await label(); ok(/^(Wind|hold)/i.test(l), 'before winding:', l, '|', (await me()).sub); await pic('w0'); await down('.tslide'); await run(40); l = await label(); ok(/keep/i.test(l), 'winding:', l); await pic('w1'); await run(86); const m = await me(); l = await label(); ok(m.hl === 3 && /let go/i.test(l), 'full:', l, m.hold); await pic('w2');
+    let l = await label(); ok(/^(Wind|hold)/i.test(l), 'before winding:', l, '|', (await me()).sub); await pic('w0'); await down('.tslide'); await run(40); l = await label(); { const c = await p.evaluate(() => document.querySelector('#wring').getAttribute('class')); ok(/^Wind/.test(l) && / on$/.test(c), 'winding:', l, c); }; await pic('w1'); await run(86); const m = await me(); l = await label(); { const c = await p.evaluate(() => document.querySelector('#wring').getAttribute('class')); ok(m.hl === 3 && /^Wind/.test(l) && /full/.test(c), 'full:', l, c, m.hold); }; await pic('w2');
     await up('.tslide'); await run(12); const k = await me(); l = await label(); ok(k.hl === 3, 'let go, still wound:', l, k.hold); await pic('w3'); while ((await me()).t < 0) await run(2); await run(3); const g = await me(); ok(g.boost > 1, 'go, boost', g.boost, 'label', await label());
   } else await run(230);
   if (ONLY.includes('light')) {
