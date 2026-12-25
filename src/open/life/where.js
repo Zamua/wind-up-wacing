@@ -53,7 +53,7 @@ export const LIFE = {
   town: { bodies: [...Flock.bodies], deaf: S => S.k < 4, has: [
     S => new Flits(S, { moth: true, posts: true, on: S => S.power && S.power.k > .8, n: 10, beds: S.sess.J.meta.lamps.map(([x, y, z]) => [x, -z, y - .6, 3]) }),
     S => new Bats(S, { awake: true, high: true, dim: .5, z: [62, 108], bays: ROOF, roost: [[-120, -120, 90, 2], [40, -190, 90, 2], [120, -270, 90, 2]] }),
-    S => new Flock(S, { at: [-46, -289, 0], n: 5, r: 9, houses: true, perch: row(-311, -283, 0, 0, 5).map(([y]) => [-19, y, 24.6]) }),
+    S => new Flock(S, { at: [-46, -289, 0], n: 5, r: 9, houses: true, far: 170, perch: row(-311, -283, 0, 0, 5).map(([y]) => [-19, y, 24.6]) }),
     S => new Spots(S, [{ what: 'wind', every: 10, v: .18 }]),
   ] },
   under: { has: [

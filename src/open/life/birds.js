@@ -1,5 +1,5 @@
 // Sparrows, always a few together. They hop about, peck and chatter, all rush off at once when something loud or fast comes, and sit on the nearest fence until they dare come down again. Whoever stands still is soon one of them, and a warm tin roof is a good place for a bird.
-// new Flock(S, { at: [x, y], n, r: how far around, perch: [[x, y, z], ...], houses: true if there are any close by }), places as in bake/. The shape is bake/sparrow.py, how it moves is pigeon.js.
+// new Flock(S, { at: [x, y], n, r: how far around, perch: [[x, y, z], ...], houses: true if there are any close by, far: how far off they are still drawn }), places as in bake/. The shape is bake/sparrow.py, how it moves is pigeon.js.
 import { V, clamp, lerp, turn, PI, T } from '../beast.js'; import { Pigeon } from '../pigeon.js'; import { lsfx, far } from './sound.js'; import { dye } from '../square/folk.js';
 const R = Math.random, K = .42, W = V(), W2 = V(), E = new T.Euler(), hen = new WeakMap();
 const ladies = s => { if (!hen.has(s)) hen.set(s, dye(s, { '#1f1a18': '#9c8a74', '#7e3f1c': '#8a6f52', '#6f6a66': '#7d6b56', '#e6ded0': '#c4b59e' })); return hen.get(s); };
@@ -32,7 +32,7 @@ export class Flock {
   // ---- somebody honks
   honk(p) { let n = 0; for (const b of this.L) { const d = b.p.distanceTo(p); if (d > 150) continue; if (b.st === 'ride' || b.st === 'ground' && d < 85) { b.a.in(R() * .16, () => { if (b.st === 'ground' || b.st === 'ride') this.up(b); }); n++; } else if (b.st !== 'fly') b.startle(.7); } this.calm = 0; this.fear = 3; if (n) lsfx('fright', far(this.S, this.home, 220, .55)); }
   tick(dt) {
-    if (!dt) return; const S = this.S, me = S.sess.me, p = me.v.mid, v = Math.abs(me.c.speed), dh = Math.hypot(p.x - this.home.x, p.z - this.home.z), roam = S.mode === 'roam'; if (dh > 420 && !this.L.some(b => b.st === 'ride')) { if (this.L[0].on) for (const b of this.L) b.on = false; return; }
+    if (!dt) return; const S = this.S, me = S.sess.me, p = me.v.mid, v = Math.abs(me.c.speed), dh = Math.hypot(p.x - this.home.x, p.z - this.home.z), roam = S.mode === 'roam'; if (dh > (this.o.far || 420) && !this.L.some(b => b.st === 'ride')) { if (this.L[0].on) for (const b of this.L) b.on = false; return; }
     this.fear = Math.max(0, this.fear - dt); this.calm = roam && v < 2.5 && dh < this.r + 34 && !this.fear ? this.calm + dt : v > 5 ? 0 : this.calm; if ((this.say -= dt) < 0) { const b = this.L[R() * this.L.length | 0]; this.say = .5 + R() * R() * 5; if (dh < 190) { const n = 1 + (R() * 3 | 0); for (let i = 0; i < n; i++) lsfx('chirp', { ...far(S, b.p, 210, .42), k: .9 + (b.i % 3) * .1, in: i * .13 }); b.a.hit({ beak: 9 }); } }
     const on = this.L.some(b => b.st === 'ride'); if (on !== this.up_) { this.up_ = on; S.sess.tall = on ? 2.6 : 0; } this.odd = !this.odd; for (const b of this.L) {
       const see = b.st === 'ride' ? 0 : S.far(b.p); b.on = see < 2 || b.st === 'fly'; if (b.fl) this.air(b, dt); if (b.hp) { const h = b.hp; h.t += dt; const u = clamp(h.t / h.d, 0, 1); b.p.lerpVectors(h.a, h.b, u); b.p.y += 4 * h.h * u * (1 - u) * .5; if (u >= 1) { b.hp = null; b.hit({ sq: 3, bob: -2 }); } }
