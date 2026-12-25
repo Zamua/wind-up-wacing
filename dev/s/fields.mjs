@@ -1,0 +1,20 @@
+// the fields. PART=stops,scenes,all, and FILM=name (dev/scenes.mjs). all: everything from the gate to the arch in one go, carried from one spot to the next, the sheep really driven
+import { kit, START } from '../scenes.mjs';
+export default async t => {
+  const { log } = t, { E, p, ok, go, run, film, scenes, end } = await kit(t, 'farm', 'eng'), parts = (E.PART || 'stops').split(','); if (E.FILM) return film();
+  if (parts.includes('stops')) for (const at of [0, 1, 2, 3, 4, 5]) { await go(at); const s = await run(60); ok(s.mode === 'roam' && s.k === at, `start at ${at}: ${JSON.stringify(s)}`); }
+  if (parts.includes('scenes')) await scenes([[0, 'found', "M.scene(A.found(M),'found')", 1], [1, 'hen', "M.scene(A.hen(M),'hen')", 1], [1, 'swap', "M.gain('wheat');M.scene(A.swap(M),'swap')", 1], [1, 'whole', "for(const i of [0,1,2])M.hook(i);M.scene(A.whole(M),'whole')", 2], [2, 'penned', "M.scene(A.penned(M),'penned')", 3], [3, 'free', "M.flag('won_farm',1);M.stage=2;M.scene(A.free(M),'free')", 4], [4, 'cross', "M.scene(A.cross(M),'cross')", 5], [2, 'rolled', "M.scene(A.rolled(M),'rolled')", 2], [2, 'lick', "M.put(me,P(1900,-1560,20,1.2));M.scene(A.lick(M),'lick')", 2]]);
+  if (parts.includes('all')) {
+    await go(0); await run(20); const put = (x, y, z = 30, yaw = 0) => p.evaluate(START, `M.put(me,{...P(${x},${y},0,${yaw}),y:M.ground(${x},${-y},${z})+.8})`), wait = async (what, f, n = 60) => { let s; for (let i = 0; i < n; i++) { s = await run(15); if (await p.evaluate(f)) { ok(true, `${what}: ${JSON.stringify(s)}`); return true; } } ok(false, `${what}: ${JSON.stringify(s)}`); return false; };
+    { const q = await p.evaluate(() => { const M = window.M = __sh.app.match, e = M.eng.p; return [e.x, -e.z]; }); await put(q[0] + 14, q[1], 40, 3); } await wait('engine found', () => M.k === 1 && M.mode === 'roam', 90);
+    await put(1330, -1600, 30, 1.57); await run(4); await p.evaluate(START, 'M.put(me,{...P(1330,-1590,0,1.5),y:M.ground(1330,1590,30)+.8})'); await wait('ear of wheat', () => M.have('wheat'));
+    const w = i => p.evaluate(i => [M.wag[i].p.x, -M.wag[i].p.z, M.wag[i].p.y], i); { const q = await w(0); await put(q[0] - 20, q[1] + 8, 20, 0); await wait('hen lets go', () => (M.flag('wagons') & 1) && M.mode === 'roam', 90); }
+    for (const i of [1, 2]) { const q = await w(i); await put(q[0] - 7, q[1] - 9, i === 1 ? 82 : 30, 1.2); await wait('wagon ' + i, `M.flag('wagons') >> ${i} & 1`); }
+    { await wait('engine at the bay', () => !M.eng.busy && Math.hypot(M.eng.p.x - 1572, M.eng.p.z - 1806) < 20, 200); await put(1590, -1782, 30, 3.6); await wait('train is whole', () => M.k === 2 && M.mode === 'roam', 90); }
+    await p.evaluate(() => { const F = M.flock, me = M.sess.me; M.put(me, { x: 1610, y: 7, z: 1990, yaw: -1.5 }); window.DOG = () => { if (M.mode !== 'roam' || F.done) return; const c = F.L.filter(s => !F.in(s)).sort((a, b) => Math.hypot(b.p.x - 1750, b.p.z - 2057) - Math.hypot(a.p.x - 1750, a.p.z - 2057))[0]; if (!c) return; const dx = c.p.x - 1690, dz = c.p.z - 2057, l = Math.hypot(dx, dz) || 1, X = c.p.x + dx / l * 27, Z = c.p.z + dz / l * 27; me.auto = true; me.pi.done = true; me.pi.think = () => { const I = me.c.input, q = me.c.p, ax = X - q.x, az = Z - q.z, a = Math.atan2(ax * me.c.r.x + az * me.c.r.z, ax * me.c.f.x + az * me.c.f.z); I.steer = Math.max(-1, Math.min(1, a * 1.8)); I.gas = me.c.speed < 28 ? 1 : 0; I.brake = 0; I.drift = false; }; }; });
+    { let n = 0; for (; n < 300; n++) { await p.evaluate(() => DOG()); await run(9); if (await p.evaluate(() => M.flag('sheep') && M.mode === 'roam')) break; } ok(n < 300, `sheep in the pen after ${(n * .3).toFixed(0)} s`); }
+    await p.evaluate(() => { delete M.sess.me.pi.think; M.sess.me.auto = false; M.stage = 2; M.flag('won_farm', 1); M.next_ = 'free'; }); await wait('rails are free', () => M.k === 4 && M.mode === 'roam', 90); await wait('engine at the crossing', () => !M.eng.busy, 90);
+    { const q = await p.evaluate(() => [M.eng.p.x, -M.eng.p.z]); await put(q[0] - 24, q[1] + 16, 40, -1.2); await wait('over the line', () => M.k === 5 && M.mode === 'roam', 200); } await p.shot('end');
+  }
+  end();
+};
