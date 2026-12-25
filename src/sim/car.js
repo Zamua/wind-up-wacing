@@ -1,4 +1,5 @@
 // One toy car: a rigid body on four sprung rays, a tyre model that likes to slide, and a wind-up spring.
+import { each } from '../prizes.js';
 import { V, add, sub, mul, dot, cross, len, norm, clamp, sat, lerp, flat, rot, qconj, basis } from './math.js';
 export const G = 26, RIDE = .62;                                   // the body's origin sits this far above the bottom of the wheels
 export const SURF = {                                              // grip, drag, how loud and rough it is
@@ -7,7 +8,7 @@ export const SURF = {                                              // grip, drag
 };
 export const HANDLING = { // small differences only: every car can win
   captain: {}, biscuit: { acc: 1.08, top: .975, turn: 1.10 }, midnight: { slide: 1.15, wind: 1.12, acc: .97 }, picnic: { top: 1.01, turn: .95, mass: 1.15 }, dozer: { mass: 1.45, acc: 1.02, top: .98, turn: .96, soft: 1.3 },
-  sundae: { mass: 1.3, turn: .95, wind: 1.15, soft: 1.15 }, zip: { top: 1.03, acc: .95, turn: 1.02 }, nickel: { acc: 1.04, wind: .95, turn: 1.02 }, gold: { top: 1.02, acc: 1.03, turn: 1.03, wind: 1.05 },
+  sundae: { mass: 1.3, turn: .95, wind: 1.15, soft: 1.15 }, zip: { top: 1.03, acc: .95, turn: 1.02 }, nickel: { acc: 1.04, wind: .95, turn: 1.02 }, gold: { top: 1.02, acc: 1.03, turn: 1.03, wind: 1.05 }, ...each(p => p.h),
 };
 const STEP = 1.6;   // as high as a step may be that a car climbs
 const TURN = .6;   // how much of the turning of a turning floor a car takes on

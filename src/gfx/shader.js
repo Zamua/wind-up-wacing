@@ -119,9 +119,16 @@ vec3 paint(vec3 o, vec3 n, inout float ro, inout float me){ vec3 c=uA; float az=
   else if(uSty==6){ float k=o.x*.55-o.y*1.2+.55; c=mix(c,uBc,smoothstep(0.,.015,k)*sd); c=mix(c,uCc,stripe(k,-.10,-.02)*sd); c=mix(c,uBc,(1.-sd)*smoothstep(0.,.012,(1.9-o.x)*.20-az+.02)*step(-.4,o.x)); }                  // an arrow
   else if(uSty==7){ vec2 g=vec2(o.x*6.,(o.y-.50)*12.); float k=mod(floor(g.x)+floor(g.y),2.); c=mix(c,mix(uBc,uCc,k),sd*stripe(o.y,.50,.6667)); c=mix(c,uCc,sd*(stripe(o.y,.485,.50)+stripe(o.y,.6667,.682))); }                 // chequers
   else if(uSty==8){ c=mix(c,uBc,sd*stripe(o.y,.50,.518)); }                 // a car from the street: one thin line and no number
+  // the prize cars (bake/prizes.py): no numbers, but what the thing itself looks like
+  else if(uSty==10){ float g=sin(o.y*46.+sin(o.x*5.)*2.4+sin(o.x*17.+o.z*3.)*.7)*.5+.5; c=mix(c,c*.55,g*.65); ro=.38; float a=sd*stripe(abs(o.x),-.1,1.62)*stripe(o.y,.44,.80), b=sd*stripe(abs(o.x),-.1,1.58)*stripe(o.y,.47,.77); c=mix(c,uCc,a-b); c=mix(c,uBc*(1.-g*.3),b); }   // a wooden box with an inlay
+  else if(uSty==11){ float y=(o.y-.60-.10*smoothstep(-.2,-1.7,o.x))/.058; int b=int(floor(y)); vec3 r=b==0?vec3(.30,.09,.55):b==1?vec3(.03,.20,.65):b==2?vec3(.02,.42,.16):b==3?vec3(.86,.60,.03):b==4?vec3(.86,.22,.02):vec3(.66,.03,.02); if(y>=0.&&y<6.) c=mix(c,r,(1.-smoothstep(1.35,1.38,o.x))*step(.25,abs(n.z))); c=mix(c,uCc,stripe(o.x,1.52,1.60)); }   // a rainbow behind it
+  else if(uSty==12){ c=mix(c,uBc,stripe(o.x,.74,.86)+stripe(o.x,.97,1.09)); }   // the two rings round a pin's neck
+  else if(uSty==13){ c=mix(c,uBc,1.-smoothstep(.575,.585,o.y)); c=mix(c,uCc,stripe(o.y,.60,.622)); vec2 e=vec2(o.x+.1,o.y-1.15); float q=length(e), w=fwidth(q)+.002; if(sd>.5){ c=mix(c,uBc,smoothstep(.30-w,.30,q)*(1.-smoothstep(.36,.36+w,q))*step(-.55,sin(atan(e.y,e.x)*3.))); c=mix(c,uBc,1.-smoothstep(.10,.10+w,q)); } }   // round and round
+  else if(uSty==14){ float u=abs(n.z)>.5?o.x*2.65+.5:o.z*3.5+.5, f=fract(u), w=fwidth(u)+.002; c=mix(c,uBc,smoothstep(0.,w,f)*(1.-smoothstep(.5,.5+w,f))*step(.36,o.y)); }   // striped card
+  else if(uSty==15){ c=mix(c,uCc,1.-smoothstep(.640,.648,o.y)); c=mix(c,uBc,stripe(o.y,.66,.735)); vec2 q=vec2((fract((o.x+.02)*4.6)-.5)/4.6,o.y-.93); float d=length(q*vec2(1.,.78)); c=mix(c,vec3(.02,.03,.05),(1.-smoothstep(.052,.058,d))*stripe(o.x,-1.15,1.02)*step(.3,abs(n.z))); }   // an airliner
   // a number in a circle, on both doors and the bonnet
   vec2 q=vec2(9.); if(sd>.5&&o.x<.62&&o.x>-.62) q=vec2((o.x+.02)*sign(o.z),o.y-.60)/.25; else if(top>.5&&o.x>.72) q=vec2(o.z,(o.x-1.22))/.27; else if(top>.5&&o.x<.1&&o.x>-.9&&o.y>1.) q=vec2(o.z,(o.x+.36))/.30;
-  float d=length(q); if(d<1.05&&uSty!=8){ float w=fwidth(d); vec4 t=texture2D(tNum,vec2(q.x*.5+.5,q.y*.5+.5)); c=mix(c,vec3(.86,.83,.76),(1.-smoothstep(1.-w,1.,d))); c=mix(c,vec3(.03),t.r*step(d,.99)); }
+  float d=length(q); if(d<1.05&&uSty<8){ float w=fwidth(d); vec4 t=texture2D(tNum,vec2(q.x*.5+.5,q.y*.5+.5)); c=mix(c,vec3(.86,.83,.76),(1.-smoothstep(1.-w,1.,d))); c=mix(c,vec3(.03),t.r*step(d,.99)); }
   return c; }
 #endif
 // CUT: a floor that mirrors shows nothing from below it, and an opening to another place nothing from this side of it. All other pictures do without the test

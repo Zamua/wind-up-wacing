@@ -1,15 +1,15 @@
-// The places that are built. A new one gets a line here (and its picture img/room_<id>.webp); src/tours.js knows where on the map it belongs.
+// The places that are built, and the car that first place wins there: every place has its own. A new one gets a line here (and its picture img/room_<id>.webp); src/tours.js knows where on the map it belongs.
 export const ROOMS = {
-  living: { name: 'Living room', champs: ['biscuit', 'nickel'], laps: 3 }, kitchen: { name: 'Kitchen', champs: ['picnic', 'sundae'], laps: 3 }, bathroom: { name: 'Bathroom', champs: ['midnight'], laps: 3 }, bedroom: { name: 'Bedroom', champs: ['dozer', 'zip'], laps: 3 },
-  bowling: { name: 'Bowling alley', champs: ['zip'], laps: 3 },
-  laundromat: { name: 'Laundromat', champs: ['nickel'], laps: 4 },
-  theater: { name: 'Movie theater', champs: ['midnight'], laps: 3 },
-  arcade: { name: 'Pizza arcade', champs: ['sundae'], laps: 3 },
-  yard: { name: 'Backyard', champs: ['dozer'], laps: 3 },
-  attic: { name: 'Attic', champs: ['midnight'], laps: 3 },
-  garage: { name: 'Garage', champs: ['dozer'], laps: 3 },
-  toystore: { name: 'Toy store', champs: ['nickel'], laps: 3 },
-  museum: { name: 'Museum at night', champs: ['midnight'], laps: 3 },
-  airport: { name: 'Airport', champs: ['captain'], laps: 3 },
-  street: { name: 'Over the Street', champs: ['nickel'], laps: 3 },
-  longway: { name: 'The Long Way Home', champs: ['midnight'], laps: 1 } };
+  living: { name: 'Living room', prize: 'biscuit', laps: 3 }, kitchen: { name: 'Kitchen', prize: 'sundae', laps: 3 }, bathroom: { name: 'Bathroom', prize: 'tubby', laps: 3 }, bedroom: { name: 'Bedroom', prize: 'zip', laps: 3 },
+  bowling: { name: 'Bowling alley', prize: 'kingpin', laps: 3 },
+  laundromat: { name: 'Laundromat', prize: 'tumble', laps: 4 },
+  theater: { name: 'Movie theater', prize: 'kernel', laps: 3 },
+  arcade: { name: 'Pizza arcade', prize: 'nickel', laps: 3 },
+  yard: { name: 'Backyard', prize: 'picnic', laps: 3 },
+  attic: { name: 'Attic', prize: 'crackle', laps: 3 },
+  garage: { name: 'Garage', prize: 'dozer', laps: 3 },
+  toystore: { name: 'Toy store', prize: 'brick', laps: 3 },
+  museum: { name: 'Museum at night', prize: 'fossil', laps: 3 },
+  airport: { name: 'Airport', prize: 'layover', laps: 3 },
+  street: { name: 'Over the Street', prize: 'comet', laps: 3 },
+  longway: { name: 'The Long Way Home', prize: 'midnight', laps: 1 } };

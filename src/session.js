@@ -1,9 +1,9 @@
 // One race (or free run) in one room: the world, everything you see in it, and the rules.
-import * as T from 'three'; import R from '@dimforge/rapier3d-compat';
+import { each } from './prizes.js'; import * as T from 'three'; import R from '@dimforge/rapier3d-compat';
 import { World, DT } from './sim/world.js'; import { Bot } from './sim/bot.js'; import { place, slotsOf, PIECES } from './sim/pieces.js'; import { V, add, sub, mul, dot, len, rng, lerp, clamp, sat } from './sim/math.js';
 import { RoomView } from './gfx/room.js'; import { WayView } from './gfx/way.js'; import { CarView } from './gfx/cars.js'; import { Glows, Dust, Skids, PropsView } from './gfx/fx.js'; import { PieceView } from './gfx/pieces.js';
 import { sfx, motor, hush, hum, unhum, A } from './audio.js'; import { rumble } from './input.js'; import { hand } from './sim/feel.js'; import { Gifts } from './sim/gifts.js'; import { GiftsView } from './gfx/gifts.js';
-const TONE = { captain: 1, biscuit: 1.26, midnight: .86, picnic: .92, dozer: .72, sundae: .82, zip: 1.16, nickel: 1.05, gold: 1.1 }, SPK = [[1, .62, .18], [1, .62, .18], [1, .85, .6], [.55, .75, 1]];
+const TONE = { captain: 1, biscuit: 1.26, midnight: .86, picnic: .92, dozer: .72, sundae: .82, zip: 1.16, nickel: 1.05, gold: 1.1, ...each(p => p.tone) }, SPK = [[1, .62, .18], [1, .62, .18], [1, .85, .6], [.55, .75, 1]];
 const v3 = v => new T.Vector3(v.x, v.y, v.z), ONE = { x: 0, y: 0, z: 0, w: 1 }, M_ = new T.Matrix4(), Q_ = new T.Quaternion();
 const LIFT = { living: [30, 10], attic: [20, 8], theater: [10, 4] };   // the hall light in rooms where it hardly comes in: how much brighter, and how soon that stops
 export const WOUND = 2.9;   // so long the spring can be wound on the line, in seconds. From 2 on it's full

@@ -1,7 +1,8 @@
 // The other drivers. They steer with the same wheel and spring you have.
+import { each } from '../prizes.js';
 import { V, add, sub, mul, dot, clamp, lerp, sat, rng, norm, cross } from './math.js';
 export const DRIVERS = { // nerve: corner speed, wob: how untidy, slide: how fond of the spring, elbow: how close they squeeze
-  captain: { nerve: .97, wob: .5, slide: .7, elbow: .6 }, biscuit: { nerve: .95, wob: 1.1, slide: .9, elbow: .5 }, midnight: { nerve: 1.03, wob: .3, slide: 1, elbow: .7 }, picnic: { nerve: .93, wob: .5, slide: .4, elbow: .2 }, dozer: { nerve: .95, wob: .6, slide: .6, elbow: 1 }, sundae: { nerve: .94, wob: .8, slide: .8, elbow: .4 }, zip: { nerve: 1.04, wob: .4, slide: .7, elbow: .5 }, nickel: { nerve: .98, wob: .7, slide: .6, elbow: .8 }, gold: { nerve: 1.06, wob: .2, slide: 1, elbow: .6 },
+  captain: { nerve: .97, wob: .5, slide: .7, elbow: .6 }, biscuit: { nerve: .95, wob: 1.1, slide: .9, elbow: .5 }, midnight: { nerve: 1.03, wob: .3, slide: 1, elbow: .7 }, picnic: { nerve: .93, wob: .5, slide: .4, elbow: .2 }, dozer: { nerve: .95, wob: .6, slide: .6, elbow: 1 }, sundae: { nerve: .94, wob: .8, slide: .8, elbow: .4 }, zip: { nerve: 1.04, wob: .4, slide: .7, elbow: .5 }, nickel: { nerve: .98, wob: .7, slide: .6, elbow: .8 }, gold: { nerve: 1.06, wob: .2, slide: 1, elbow: .6 }, ...each(p => p.bot),
 };
 const EASE = .89;   // since they catch their slides in time they lose little on the way: this keeps their best laps where they were
 export class Bot {
