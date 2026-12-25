@@ -9,6 +9,7 @@ export const HANDLING = { // small differences only: every car can win
   captain: {}, biscuit: { acc: 1.08, top: .975, turn: 1.10 }, midnight: { slide: 1.15, wind: 1.12, acc: .97 }, picnic: { top: 1.01, turn: .95, mass: 1.15 }, dozer: { mass: 1.45, acc: 1.02, top: .98, turn: .96, soft: 1.3 },
   sundae: { mass: 1.3, turn: .95, wind: 1.15, soft: 1.15 }, zip: { top: 1.03, acc: .95, turn: 1.02 }, nickel: { acc: 1.04, wind: .95, turn: 1.02 }, gold: { top: 1.02, acc: 1.03, turn: 1.03, wind: 1.05 },
 };
+const STEP = 1.15;   // as high as a step may be that a car climbs
 const TURN = .6;   // how much of the turning of a turning floor a car takes on
 const LEVELS = [.55, 1.35, 2.4];                                   // seconds of good sliding for each click of the spring
 export class Car {
@@ -26,6 +27,14 @@ export class Car {
   imp(v, p) { this.body.applyImpulseAtPoint(v, p, true); }
   push(v) { this.body.applyImpulse(mul(v, this.m), true); }
   release(pop) { if (this.level > 0) { const k = this.level; this.boost = [0, .55, 1.0, 1.55][k] * this.h.wind; this.boostK = [0, .8, 1, 1.15][k]; this.push(mul(this.f, [0, 4, 6, 8][k])); this.events.push(['boost', k]); } this.wind = this.level = 0; }
+  // A step no higher than a wheel is no wall: whoever wants over it gets the end that goes first lifted, as a child's hand would. Only where one can stand on top of it (a rim stays a rim), and only in places that ask for it (world.climbs)
+  climb(dt, inp) {
+    const { R, world, u, r, p, n } = this; if (this.lift > 0) { this.lift -= dt; const l = this.body.linvel(), k = dot(l, V(0, 1, 0)), m = this.rise + this.lift * 26; if (k > m) this.body.setLinvel(V(l.x, m, l.z), true); }   // up and over, no leap
+    const go = inp.gas > 0 ? 1 : inp.brake > 0 && this.speed < 1 ? -1 : this.speed > 4 ? 1 : 0; if (!go || this.ground < 2 || u.y < .7) return;
+    const f = mul(this.f, go), v = Math.max(0, dot(this.v, f)), nose = go > 0 ? this.dims.nose : -this.dims.tail, reach = nose + .25 + v * .07, base = add(p, u, -RIDE), at = (x, z) => { const h = world.castRayAndGetNormal(new R.Ray(add(add(add(base, f, x), r, z), u, STEP + 1), mul(u, -1)), STEP + 1.6, true, undefined, (4 << 16) | 0xfffd, undefined, this.body); return h && h.normal.y > .7 && h.timeOfImpact > 0 ? STEP + 1 - h.timeOfImpact : null; };
+    let up = 0, on = 0; for (const z of [-.7, 0, .7]) { const h = at(reach, z); if (h === null || h < .15 || h > STEP) continue; const b = at(reach - .5, z), far = at(reach + 1, z); if (far === null || Math.abs(far - h) > .7) continue; if (h - (b ?? 0) - Math.max(0, far - h) * .6 > .2 && h > up) { up = h; on = Math.max(0, far - h) * v; } }   // a slope is no step: wheels and springs do that better
+    if (!up) return; const e = add(p, f, nose), w = this.body.angvel(), now = dot(add(this.body.linvel(), cross(w, sub(e, this.body.worldCom()))), n), t = Math.max(.05, (reach - nose) / Math.max(v, 5)), want = Math.min(16, (up + .1) / t); this.lift = .22; this.rise = 4 + on; if (now < want) { const d = want - now; this.push(mul(n, d * .55)); const q = cross(sub(e, this.body.worldCom()), n), l = len(q); this.body.setAngvel(add(this.body.angvel(), mul(q, 1 / l), d * .45 / l), true); } if (v < 7) this.push(mul(f, 22 * dt));
+  }
   step(dt) {
     this.read(); if (this.slick > 0) this.slick -= dt; if (this.sticky > 0) this.sticky -= dt; if (this.calm > 0) this.calm -= dt; const { R, world, m, f, u, r, p } = this, firm = this.firm > 0; let inp = this.limp > 0 ? { steer: 0, gas: 0, brake: firm ? 1 : .25, drift: false } : this.runup > 0 && this.input.brake > 0 ? { steer: this.input.steer * .3, gas: 1, brake: 0, drift: false } : this.input; if (this.limp > 0) this.limp -= dt; if (this.runup > 0) this.runup -= dt;
     // firm: somebody may be looking. Then the brake stops a car dead and in a straight line and holds it there, and the button that drifts is a brake too (a slide that was going on may end first)
@@ -75,6 +84,7 @@ export class Car {
     } else {   // in the air: come down on your wheels, and let the player nose it about
       const up = this.air < .5 ? this.n : V(0, 1, 0), ax = cross(u, up); this.body.applyTorqueImpulse(mul(ax, 9 * m * dt), true); this.body.applyTorqueImpulse(mul(this.w, -1.9 * m * dt), true); this.body.applyTorqueImpulse(add(mul(V(0, 1, 0), -inp.steer * 2.6 * m * dt), r, (inp.gas - inp.brake * 1.6) * -.0 * m * dt), true);
     }
+    if (this.world_ && this.world_.climbs && !this.remote) this.climb(dt, inp);
     this.flip = (u.y < .25 && sp < 5 && nG < 3) || (nG < 2 && sp < 1.2 && this.air > .6) ? this.flip + dt : 0;
     for (let i = 0; i < 4; i++) { const w = this.wheels[i]; w.spin += (inp.drift && i > 1 && vf < 30 ? .3 : 1) * vf / this.wr * dt; }
   }

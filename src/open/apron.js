@@ -1,0 +1,21 @@
+// Where a board or a ledge meets a lawn that slopes across it, one side is smooth and the other a step. An apron closes that: a skin of boards from the edge down to the ground, as wide as the edge, with its sides sloping off too, so that there is no wrong side to drive up on.
+// spec: [x, y (middle of the edge, bake coordinates), way out (the angle it leads away from the edge), half as wide, how long, options]. The edge's height is taken from what lies there. o.cheeks: how far out the rails of the ramp stand; short slanting boards in front of their ends lead a car in
+import * as T from 'three'; import R from '@dimforge/rapier3d-compat'; import { Thing } from '../tale/props.js'; import { lerp, clamp } from '../tale/stage.js';
+const WOOD = ['#8f7a58', '#846e4c', '#957f5c'], ss = k => k * k * (3 - 2 * k);
+export class Aprons {
+  constructor(S, list) { this.S = S; this.t = list.map(q => this.lay(...q)); }
+  lay(x0, y0, a, half, long, o = {}) {
+    const S = this.S, w = S.sess.w, c = Math.cos(a), s = Math.sin(a), side = o.side ?? 7, E = [-1, ...Array.from({ length: 9 }, (_, i) => -1 + i / 4), 1], n = Math.max(4, Math.round(long / 2.6)), at = (u, e) => [x0 + c * u - s * e, y0 + s * u + c * e], top = o.top ?? 40, H = (u, e) => { const [x, y] = at(u, e); return S.ground(x, -y, top) ?? 0; };
+    const col = E.map((e, j) => { const out = j === 0 || j === E.length - 1; return { e: e * (half + (out ? side : 0)), out }; }), edge = col.map(q => q.out ? null : (o.z ?? H(-.35, q.e)) + .02);
+    const rows = Array.from({ length: n + 1 }, (_, i) => col.map((q, j) => { const u = i / n * long, g = H(Math.max(u, .1), q.e); if (q.out) return g - .25; const k = i / n; return Math.max(i === n ? g - .25 : g + .05, lerp(edge[j], H(long, q.e) - .25, o.soft ? ss(k) : k)); }));
+    const V = [], I = [], m = col.length, lx = (u, e) => { const [x, y] = at(u, e); return [x - x0, y0 - y]; }, p = (i, j, d = 0) => { const [x, z] = lx(i / n * long, col[j].e); return [x, rows[i][j] - d, z]; };
+    for (let i = 0; i <= n; i++) for (let j = 0; j < m; j++) { const q = p(i, j); V.push(q[0] + x0, q[1], q[2] - y0); } for (let i = 0; i < n; i++) for (let j = 0; j < m - 1; j++) { const k = i * m + j; I.push(k, k + m, k + 1, k + 1, k + m, k + m + 1); }
+    this.w = w; const body = w.mesh(new Float32Array(V), new Uint32Array(I), o.surf || 'wood'), parts = [], tri = (L, colour) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(L), 3)); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(L.length / 3 * 2), 2)); g.computeVertexNormals(); parts.push([g, colour, .75]); };
+    // every board a strip of its own, with a dark gap before the next
+    const gap = .09; for (let i = 0; i < n; i++) { const L = [], q = (k, j, d = 0) => { const a = p(i, j), b = p(i + 1, j); return [lerp(a[0], b[0], k), lerp(a[1], b[1], k) - d, lerp(a[2], b[2], k)]; }; for (let j = 0; j < m - 1; j++) { const A = q(gap, j), B = q(1 - gap * .2, j), C = q(gap, j + 1), D = q(1 - gap * .2, j + 1); L.push(...A, ...B, ...C, ...C, ...B, ...D); for (const k of [gap, 1 - gap * .2]) { const f = [q(k, j), q(k, j + 1), q(k, j, .8), q(k, j + 1, .8)], w = k === gap ? [0, 1, 2, 2, 1, 3] : [0, 2, 1, 1, 2, 3]; for (const t of w) L.push(...f[t]); } } tri(L, (o.colours || WOOD)[(i * 5 + (x0 | 0)) % 3]); }
+    const under = []; for (let i = 0; i < n; i++) for (let j = 0; j < m - 1; j++) { const d = .35; under.push(...p(i, j, d), ...p(i + 1, j, d), ...p(i, j + 1, d), ...p(i, j + 1, d), ...p(i + 1, j, d), ...p(i + 1, j + 1, d)); } tri(under, '#3b2a1c');
+    if (o.cheeks) for (const e of [1, -1]) { const l = 9, an = .52, r = o.cheeks, h = 4.6, mid = [l / 2 * Math.cos(an), e * (r + l / 2 * Math.sin(an))], [X, Z] = lx(...mid), [x, y] = at(...mid), yaw = a + e * an, z = (edge[e > 0 ? m - 2 : 1] + H(mid[0], mid[1])) / 2 + .1; parts.push([new T.BoxGeometry(l + 1.2, h, 1.6).rotateY(yaw).translate(X, z, Z), '#5c432c', .85]); w.fixed(R.ColliderDesc.cuboid(l / 2 + .6, h / 2, .8).setTranslation(x, z, -y).setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }), 'wood'); }
+    const z = edge[5]; return { t: new Thing(S.core, S.sess.rv, parts, x0, 0, -y0, 0, { lift: z + 5 }), body };
+  }
+  tick() { } dispose() { for (const q of this.t) q.t.dispose(); }
+}
