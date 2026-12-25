@@ -124,7 +124,8 @@ def bigcar(s,kind,x,y,z,rz,k,paint,keep=.35,lm='near',col='prop',skip=('cage','r
         nm=g['m'].split('.')[0]; pt=nm.startswith('paint_'); nm='bc_'+(kind if pt else nm); c,q=(paint,.28) if pt else CARM.get(nm[3:].rstrip('0123456789'),('#888888',.5))
         if nm not in MATS: M(nm,'plain',c,q,0,16)
         o=mesh('bc',[tuple(t) for t in np.stack([x+a*C-w*Sn,y+a*Sn+w*C,z+u],1)],[tuple(int(j) for j in t) for t in ix],None,True)
-        if len(ix)>900 and keep<1: md=o.modifiers.new('d','DECIMATE'); md.ratio=keep; bpy.context.view_layer.objects.active=o; dg=bpy.context.evaluated_depsgraph_get(); me=D.meshes.new_from_object(o.evaluated_get(dg)); o.modifiers.clear(); o.data=me
+        if len(ix)>900 and keep<1:      # the export splits corners at hard edges: sew them up first, or thinning it out tears the body open
+            bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=.0004*k); bm.to_mesh(o.data); bm.free(); md=o.modifiers.new('d','DECIMATE'); md.ratio=keep; bpy.context.view_layer.objects.active=o; dg=bpy.context.evaluated_depsgraph_get(); me=D.meshes.new_from_object(o.evaluated_get(dg)); o.modifiers.clear(); o.data=me; me.shade_smooth(); me.set_sharp_from_angle(angle=.6)
         s.add(o,nm,None,lm)
     for g in J['body']:
         if g['m'].split('.')[0] not in skip: part(g,J['o'])
