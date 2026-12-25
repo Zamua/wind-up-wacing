@@ -73,7 +73,7 @@ def post(i,e=0,r=1.0):
     p=s.P[i]-s.U[i]*.7+s.R[i]*e; s.cyl((p[0],p[1],(p[2]-1)/2),r,p[2]-1,'globem','Z','prop',16,.1); s.cyl((p[0],p[1],.5),2.8,1,'dark','Z','prop',22,.3); s.box((p[0],p[1],p[2]-.8),(2.2,2.2,1.4),'globem',None,.2)
 for i in range(n):
     if s.St[i]=='plastic' and abs(math.hypot(s.P[i][0]-CX,s.P[i][1]-CY)-HR)<1.5 and i%26==0:      # arms from the column carry it
-        a=s.P[i]-s.U[i]*.7; d=np.array([CX-a[0],CY-a[1],0]); d/=np.linalg.norm(d); b=a+d*(HR-6.2); s.tube([tuple(a-d*3),tuple(a),tuple(b-np.array([0,0,3.]))],.9,'globem')
+        d=np.array([CX-s.P[i][0],CY-s.P[i][1],0]); d/=np.linalg.norm(d); r=s.R[i]*(1 if s.R[i]@d>0 else -1); a=s.P[i]-s.U[i]*2.2; e=a+r*(s.Wd[i]/2+1.2); s.tube([tuple(a-r*3),tuple(a),tuple(e),(CX-d[0]*6.2,CY-d[1]*6.2,e[2]-1)],.9,'globem')      # under the road, which leans, and out from its edge to the column
 for x,y in((-148.6,24),(-133,-5.2),(28,-60),(0,-60)): i=int(np.argmin(np.where([q=='plastic' for q in s.St],np.hypot(s.P[:,0]-x,s.P[:,1]-y),1e9))); post(i)
 # ---- the picture book on the floor. One of its pages turns (src/sim/town.js)
 bl,bw=34.,46.; q_=np.linspace(-1,1,33); prof=[(1.6 if abs(u)<.62 else 1.6-1.25*((abs(u)-.62)/.38)**2)-1.0*math.exp(-(u*14)**2) for u in q_]; prof=[max(.35,1.6-1.15*max(0,(abs(u)-.40)/.60)**2) for u in q_]
@@ -97,7 +97,7 @@ green(-28,-82,37.4,HP,e=12000); z=37.4
 for k,(h,rz) in enumerate(((2.0,1.5),(2.4,1.7),(1.7,1.4),(2.2,1.6))): cover(28,-82,z,10,7.6,h,rz,(k+1)%4); z+=h+.02
 s.artbox((4,-82,37.5),(6,9,.14),{'+z':A['due']},'pagew',None,(0,0,-HP+.2),0,gloss='pa'); s.lathe((16,-80,37.4),[(0,0),(1.5,0),(1.5,1),(.5,1.6),(.5,3.4),(1.0,4.4),(0,5)],'darkr',None,16)
 # the globe, a ladder against the shelves, the drawers with the cards
-gx,gy=100,56; s.lathe((gx,gy,0),[(0,0),(10,0),(9.6,1.4),(2.4,3),(2.0,15),(0,15)],'dark','prop',28); g=s.lathe((gx,gy,31),[(14*math.sin(b),-14*math.cos(b)) for b in np.linspace(.02,math.pi-.02,17)],'pg','prop',40); s.tube([(gx+15.4*math.sin(a),gy,31-15.4*math.cos(a)) for a in np.linspace(0,math.pi,18)],.7,'globem')
+gx,gy=110,58; s.lathe((gx,gy,0),[(0,0),(10,0),(9.6,1.4),(2.4,3),(2.0,15),(0,15)],'dark','prop',28); g=s.lathe((gx,gy,31),[(14*math.sin(b),-14*math.cos(b)) for b in np.linspace(.02,math.pi-.02,17)],'pg','prop',40); s.tube([(gx+15.4*math.sin(a),gy,31-15.4*math.cos(a)) for a in np.linspace(0,math.pi,18)],.7,'globem')
 me=g.data; uv=(me.uv_layers.get('uv0') or me.uv_layers.new(name='uv0')).data; e=next(q for q in s.o if q['o'] is g); e['m']='*'; me.materials.clear(); me.materials.append(s.mat('pg')); r=A['globe']
 for q in me.polygons:
     P=[me.vertices[me.loops[l].vertex_index].co for l in q.loop_indices]; a=[math.atan2(v.y,v.x)/(2*math.pi)+.5 for v in P]
@@ -111,7 +111,7 @@ for f,ny in((-1,-1),(1,1)):
 s.artbox((kx-14.4,ky-13,5+2*7.2),(9,10,6.2),{'-y':A['drawer']},'dark','prop',bev=.05,gloss='pa'); s.box((kx-14.4,ky-13,5+2*7.2+3.2),(8,8.6,.3),'pagew',None,0)
 # a trolley of books, rugs, posters, the clock, books that did not make it back
 def trolley(x,y,rz):
-    Q=seat(s,x,y,0,rz); R=(0,0,rz); [s.box(Q(0,0,z),(11,26,1),'darkr','prop',.2,R) for z in(8,22)]; [s.box(Q(0,e*12.6,18),(11,1,24),'darkr','prop',.2,R) for e in(1,-1)]; [s.cyl(Q(a*4.4,b*11.4,1.6),1.6,1.0,'black','X',None,16,.1,rot=(0,0,rz)) for a in(1,-1) for b in(1,-1)]; q=random.Random(int(x)); [fill(*Q(0,0,z),rz,23,10.4,9,q) for z in(8.5,22.5)]
+    Q=seat(s,x,y,0,rz); R=(0,0,rz); [s.box(Q(0,0,z),(11,26,1),'darkr','prop',.2,R) for z in(8,22)]; [s.box(Q(0,e*12.6,18),(11,1,24),'darkr','prop',.2,R) for e in(1,-1)]; [s.cyl(Q(a*4.4,b*11.4,1.6),1.6,1.0,'black','X',None,16,.1,rot=(0,0,rz)) for a in(1,-1) for b in(1,-1)]; [s.box(Q(a*4.4+c*.75,b*11.4,3.9),(.3,1.5,5.4),'railm',None,.1,R) for a in(1,-1) for b in(1,-1) for c in(1,-1)]; q=random.Random(int(x)); [fill(*Q(0,0,z),rz,23,10.4,9,q) for z in(8.5,22.5)]
 trolley(-12,40,.5); trolley(96,8,1.4)
 s.artbox((-60,y0+.4,60),(26,.6,34),{'+y':A['over']},'dark',None,bev=.05,gloss='pa'); s.artbox((30,y0+.4,84),(56,.8,16),{'+y':A['quiet']},'dark',None,bev=.05,gloss='pa'); 
 s.cyl((84,y0+1.2,84),11.4,2.4,'dark','Y',None,40,.4); ck=mesh('clk',[(84+10.4*math.cos(a),y0+2.5,84+10.4*math.sin(a)) for a in np.linspace(0,2*math.pi,40,endpoint=False)],[tuple(range(40))],None,False); uv=ck.data.uv_layers.new(name='uv0'); r_=A['clock']
