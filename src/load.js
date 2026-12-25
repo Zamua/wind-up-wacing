@@ -1,6 +1,6 @@
 // Fetching and unpacking, with progress.
 import * as T from 'three'; import { unpack } from './unpack.js';
-const cache = new Map(); export const base = document.baseURI.replace(/[#?].*$/, '').replace(/[^/]*$/, ''), at = u => base + (__ASSETS[u] || u);   // at() is for pictures on the page (img/), what lies in data/ and tex/ comes through load() and tex()
+const cache = new Map(); export const base = document.baseURI.replace(/[#?].*$/, '').replace(/[^/]*$/, ''), at = u => base + (__ASSETS[u] || u);   // at() is for pictures on the page (img/, the drawn maps come through picture()), what lies in data/ and tex/ comes through load() and tex()
 // Small files travel together (build.mjs, packs.mjs): __ASSETS[u] is then [file, from, length]. A file stays at hand for half a minute after the last piece was taken out of it.
 const open = new Map(), type = u => u.endsWith('.webp') ? 'image/webp' : ''; let flow = null;
 function file(k) {
@@ -16,7 +16,7 @@ const early = (name, step) => { const N = __NEED[name]; if (!N) return; const F 
 const unzip = b => { const h = new Uint8Array(b, 0, 2); return h[0] === 31 && h[1] === 139 ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; };   // packed by build.mjs
 export const load = (u, kind) => { if (!cache.has(u)) { const p = piece(u); cache.set(u, (p ? p.then(b => b.arrayBuffer()).then(unzip).then(b => kind === 'json' ? JSON.parse(new TextDecoder().decode(b)) : b) : fetch(at(u)).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return kind === 'json' ? r.json() : r.arrayBuffer().then(unzip); })).catch(e => { cache.delete(u); throw e; })); } return cache.get(u); };
 // A picture as it is drawn on: unpacked, and no larger than mx
-const picture = async (u, mx) => {
+export const picture = async (u, mx = 9999) => {
   const b = await piece(u), im = new Image(); try { await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error(u)); im.src = b ? URL.createObjectURL(b) : at(u); }); try { await im.decode(); } catch { } } finally { if (b) URL.revokeObjectURL(im.src); }
   const k = mx / Math.max(im.width, im.height); if (k >= 1) return im; const c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return c;
 };
