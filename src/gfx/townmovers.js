@@ -20,3 +20,26 @@ M.school = function (B) {
     fish.forEach((o, k) => { const a = t * (.5 + k * .13) + k * 2.1, r = F[3] - k * 1.2; o.position.set(F[0] + Math.cos(a) * r, F[1] + Math.sin(t * .7 + k * 2) * 3, F[2] + Math.sin(a) * F[4]); o.rotation.y = -a - Math.PI / 2 + Math.PI * 0; o.scale.setScalar(.95); if (!o.on || k === (this.nc % 3)) { o.on = 1; o.lit(V(F[0], F[1], F[2] + 8), hall); } });
   });
 };
+// ---- the library: two shelves on rails, a page that turns, and a few books that fly about under the ceiling
+const SPINE = ['#8a2f2a', '#2f5f4a', '#28587f', '#b8862e', '#5a3a5a', '#7a4a2a', '#3a3f4a', '#a8542c', '#4a6a3a', '#1f3a5a', '#9c8a5a', '#6a1f3a'];
+M.library = function (B) {
+  const a = B.M.arch, b = B.M.book, core = this.core; let r = 7; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647;
+  const shelf = k => {
+    const L = [], h = a.h, w = a.l, t = a.t, n = 6, m = '#54301c', gh = (h - 6) / n; for (const s of [1, -1]) L.push([box(t, h - 1.4, 1.2, 0, .7, s * (w / 2 - .6)), m, .5]); L.push([box(t + .6, 1.4, w + .8, 0, h / 2 - .7, 0), '#6b3f26', .45], [box(t - .3, 3, w - 1, 0, -h / 2 + 3.2, 0), m, .5], [box(.5, h - 4, w - 2, 0, 1, 0), m, .6], [box(t + .5, .5, w + .6, 0, -h / 2 + 1.7, 0), '#aab0b6', .3, 1]);
+    for (const z of [-24, -2, 20]) for (const x of [-1, 1]) L.push([cyl(1.15, .7, x * t * .28, -h / 2 + .95, z, 'z'), '#8d959e', .3, 1]);
+    for (let i = 0; i < n; i++) { const y0 = -h / 2 + 4.7 + i * gh; if (i) L.push([box(t - .3, .7, w - 2, 0, y0 - .4, 0), m, .5]); for (const s of [1, -1]) { let z = -w / 2 + 1.6; while (z < w / 2 - 3) { if (rnd() < .09) { z += 1 + rnd() * 3; continue; } const T_ = 1.1 + rnd() * 1.5, H = gh * (.62 + rnd() * .24), D = t / 2 - .5 - rnd() * .5, c = SPINE[rnd() * 12 | 0]; L.push([box(D, H, T_ - .08, s * D / 2 + s * .2, y0 + H / 2, z + T_ / 2), c, .55]); if (rnd() < .7) for (const e of [.16, .82]) L.push([box(.05, .3, T_ - .1, s * (D + .22), y0 + H * e, z + T_ / 2), '#e8c878', .4]); z += T_; } } }
+    // a wheel to turn, at the end one drives towards
+    for (const s of [1, -1]) { L.push([new T.TorusGeometry(2.6, .28, 8, 26).translate(0, -h / 2 + 24, s * (w / 2 + 1.5)), '#d9a63a', .3, 1], [cyl(.4, 1.6, 0, -h / 2 + 24, s * (w / 2 + .8), 'z'), '#d9a63a', .3, 1]); for (let q = 0; q < 3; q++) L.push([box(5.0, .3, .3).rotateZ(q * Math.PI / 3).translate(0, -h / 2 + 24, s * (w / 2 + 1.5)), '#d9a63a', .3, 1]); }
+    return this.mesh(L);
+  }, S = [shelf(0), shelf(1)];
+  // the page bends as it goes over: rows of points from the fold to the edge
+  const nu = 14, nv = 4, geo = new T.PlaneGeometry(1, 1, nu, nv), page = side => { const o = this.mesh([[geo.clone(), side ? '#f0e6cc' : '#f3ead2', .8]]); return o; }, P = [page(0)], base = P[0].geometry.attributes.position, N = P[0].geometry.attributes.normal, uv = []; for (let i = 0; i < base.count; i++) uv.push([base.getX(i) + .5, base.getY(i)]); P[0].frustumCulled = false; P[0].material.side = T.DoubleSide;
+  const ink = this.mesh([...[0, 1, 2, 3, 4].map(k => [box(.02, .02, .02), '#3a2a1a', .8])]); ink.visible = false;
+  const birds = B.M.birds.map((c, k) => { const g = this.group(), col = SPINE[[0, 2, 1][k]], w = s => { const o = this.mesh([[box(5.6, .22, 4.0, 0, .3, s * 2.0), col, .5], [box(5.2, .7, 3.7, 0, -.1, s * 1.9), '#efe4c8', .85]], g); return o; }; return { g, c, k, w: [w(1), w(-1)], s: this.mesh([[box(5.6, .3, .6, 0, .3, 0), col, .5]], g) }; }), q = V(0, 0, 0), n1 = V(0, 0, 0);
+  this.f.push((t, dt, hall = 0, lead = 0) => {
+    const c = (B.bt ?? 0) + lead; S.forEach((o, k) => { o.position.set(B.shelf(k, c), a.h / 2 + .3, a.z); o.lit(q.set(o.position.x, 14, a.z + 30), hall); });
+    const p = B.page(c), th = Math.PI * p.a, bend = Math.sin(Math.PI * p.k) * .9 * (p.k > 0 && p.k < 1 ? 1 : 0) * p.dir; let y = 0, z = 0; const col = []; for (let i = 0; i <= nu; i++) { const u = i / nu, an = th + bend * (u - .35); if (i) { z += Math.cos(an) * b.w / nu; y += Math.sin(an) * b.w / nu; } col.push([z, y, an]); }
+    for (let i = 0; i < base.count; i++) { const [u, v] = uv[i], e = col[Math.round(u * nu)], flat = Math.max(0, 1.18 * Math.max(0, (Math.abs(e[0]) / (b.w + 1.2) - .40) / .60) ** 2); base.setXYZ(i, b.x + v * b.l, b.y + .07 + Math.max(e[1], 0) - flat * (1 - Math.min(1, Math.abs(e[1]) / 3)), b.z + e[0]); const s = Math.sin(e[2]) > 0 || true ? 1 : -1; N.setXYZ(i, 0, Math.abs(Math.cos(e[2])) * s, -Math.sin(e[2]) * Math.sign(Math.cos(e[2]) || 1)); } base.needsUpdate = N.needsUpdate = true; P[0].lit(q.set(b.x, 6, b.z), hall);
+    birds.forEach(({ g, c: [x, y, z], k, w, s }) => { const v = .23 + k * .05, A = t * v + k * 2.2, R = 26 + k * 7, f = Math.sin(t * (5.2 + k)) * (.55 + .35 * Math.sin(t * .8 + k * 3)); n1.set(x + Math.cos(A) * R, y + Math.sin(t * .9 + k) * 5 + Math.sin(t * (5.2 + k) - 1) * .5, z + Math.sin(A) * R * .7); g.position.copy(n1); g.rotation.set(0, -A - Math.PI / 2, 0); w[0].rotation.x = -f - .15; w[1].rotation.x = f + .15; for (const o of [...w, s]) o.lit(n1, hall); });
+  });
+};
