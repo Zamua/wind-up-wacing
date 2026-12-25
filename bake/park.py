@@ -82,18 +82,28 @@ def land():
             if ix[q] not in f: f.append(ix[q])
         len(f)>2 and F.append(tuple(f))
     m=n*(len(gx)-1)+1,n*(len(gy)-1)+1; fx,fy=np.meshgrid(X0+np.arange(m[0])*D_/n,-200-np.arange(m[1])*D_/n,indexing='ij'); p,w=fields(fx,fy); k=kind(p,w); Z=ground(fx,fy); A=np.stack([fx,fy,Z,p,w],-1)
+    plain=lambda i,j:not(0<=i<len(gx)-1 and 0<=j<len(gy)-1) or (k[i*n:i*n+n+1,j*n:j*n+n+1]==k[i*n,j*n]).all()
+    def seam(P):      # gravel ends in a straight line, on whose other side grass meets mud: the corner they have there it needs as well, or the sky glints through
+        R=[]
+        for a,b in zip(P,P[1:]+P[:1]):
+            R.append(a)
+            if abs(a[3])<1e-9 and abs(b[3])<1e-9 and (a[4]<0)!=(b[4]<0): R.append(a+(b-a)*(a[4]/(a[4]-b[4])))
+        return R
     for i in range(len(gx)-1):
         for j in range(len(gy)-1):
             x,y=gx[i]+D_/2,gy[j]-D_/2
             if NOTCH[0]<x<NOTCH[1] and NOTCH[2]<y<NOTCH[3]: continue
             a,b=i*n,j*n; q=k[a:a+n+1,b:b+n+1]
-            if (q==q[0,0]).all(): put(nm[q[0,0]],[A[a,b+n],A[a+n,b+n],A[a+n,b],A[a,b]]); continue
+            if (q==q[0,0]).all():      # with a corner in the middle of each side behind which the ground is cut finer
+                P=[]
+                for c0,mid,di,dj in((A[a,b+n],A[a+1,b+n],0,1),(A[a+n,b+n],A[a+n,b+1],1,0),(A[a+n,b],A[a+1,b],0,-1),(A[a,b],A[a,b+1],-1,0)): P+=[c0] if plain(i+di,j+dj) else [c0,mid]
+                put(nm[q[0,0]],P); continue
             for c in range(a,a+n):
                 for d in range(b,b+n):
                     q=k[c:c+2,d:d+2]
                     if (q==q[0,0]).all(): put(nm[q[0,0]],[A[c,d+1],A[c+1,d+1],A[c+1,d],A[c,d]]); continue
                     for t in([A[c,d+1],A[c+1,d+1],A[c+1,d]],[A[c,d+1],A[c+1,d],A[c,d]]):
-                        g,o=cut(t,lambda v:v[3]); g and put('gravel',g)
+                        g,o=cut(t,lambda v:v[3]); g and put('gravel',seam(g))
                         if not o: continue
                         u,o=cut(o,lambda v:v[4]); o and put('lawn',o); u and put('mud',u)
     h=6.; N_=lambda x,y:np.stack([ground(x-h,y)-ground(x+h,y),ground(x,y-h)-ground(x,y+h),np.full(np.shape(x),2*h)],-1)
@@ -426,7 +436,7 @@ for (a,b),m in zip(((0,1),(1,2),(2,3),(3,0)),('hydr','plY','hydr','plY')): o=mes
 tl=[tuple(K4[2]+np.array((4*math.sin(i*.8),4*math.cos(i*.7)-i*1.2,-i*7.))) for i in range(9)]; s.tube(tl,.35,'timb',False,None,6); [s.add(fix(mesh('bw',[(p[0]-4,p[1],p[2]+2),(p[0]-4,p[1],p[2]-2),(p[0]+4,p[1],p[2]+2),(p[0]+4,p[1],p[2]-2),(p[0],p[1]+.6,p[2])],[(0,1,4),(2,4,3),(1,0,4),(3,4,2)],None,False)),('plB','mumW')[i%2],None,'near') for i,p in enumerate(tl[1:])]
 # puddles on the paths, and the way somebody in a hurry took: out of the tunnel, round the oak, and straight on to the end of the landing
 def puddle(x,y,a,b,seed=1,m='puddle'):
-    P=[(x,y)]+[(x+a*math.cos(t)*(1+.16*math.sin(3*t+seed)),y+b*math.sin(t)*(1+.2*math.sin(2*t+seed))) for t in np.linspace(0,2*np.pi,40,endpoint=False)]; o=mesh('pud',[(u,v,float(ground(u,v))+.15) for u,v in P],[(0,1+i,1+(i+1)%40) for i in range(40)],None,False); s.add(o,m,None,'share')
+    P=[(x,y)]+[(x+q*a*math.cos(t)*(1+.16*math.sin(3*t+seed)),y+q*b*math.sin(t)*(1+.2*math.sin(2*t+seed))) for q in(.5,1) for t in np.linspace(0,2*np.pi,40,endpoint=False)]; o=mesh('pud',[(u,v,float(ground(u,v))+.3) for u,v in P],[(0,1+i,1+(i+1)%40) for i in range(40)]+[(1+i,41+i,41+(i+1)%40,1+(i+1)%40) for i in range(40)],None,False); s.add(o,m,None,'share')
 PUDS=[(1160,-398,20,12),(1092,-352,17,9),(1480,-264,24,10),(1322,-776,16,9),(1746,-931,22,10)]; [puddle(*p,i) for i,p in enumerate(PUDS)]; s.meta['puddles']=[list(p) for p in PUDS]
 TRK=[(953,-300),(964,-332),(1004,-352),(1080,-354),(1140,-344),(1200,-322),(1290,-306),(1380,-330),(1452,-392),(1490,-462),(1512,-540),(1525,-588)]; M('trk','plain','#4a3a26',.8,0,16)
 def tracks(P,m,z=.28,w=.44,hw=.82):
