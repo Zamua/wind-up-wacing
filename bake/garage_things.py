@@ -30,7 +30,7 @@ def drillpress(x,y,z,rz):
     P=Rz(x,y,rz); R=(0,0,rz); s.box(P(2,0,z+.8),(17,11,1.6),'machine','prop',.4,R); s.cyl(P(-4,0,z+20),1.5,40,'chrome','Z','prop',20,.1); s.box(P(4,0,z+15.5),(11,10,1.2),'zinc','prop',.3,R); s.box(P(-3.4,0,z+15.2),(4,4.4,3),'machine',None,.4,R); s.box(P(2.5,0,z+36),(20,9,9),'machine','prop',1.6,R); s.box(P(1.5,0,z+41.2),(17,7.6,2.4),'black',None,.9,R); s.cyl(P(8.4,0,z+29),1.7,7,'zinc','Z',None,18,.2); s.lathe(P(8.4,0,z+22.6),[(0,0),(1.0,.2),(1.5,1.6),(1.5,3),(1,3.4)],'zinc',None,18); s.cyl(P(8.4,0,z+20.2),.3,5,'chrome','Z',None,8,0)
     for t in(.3,2.4,4.5): a=P(6,-4.8,z+33); s.tube([a,(a[0]+6*math.cos(t)*math.cos(rz),a[1]+6*math.cos(t)*math.sin(rz),a[2]+6*math.sin(t))],.3,'chrome',res=5); s.lathe((a[0]+6.4*math.cos(t)*math.cos(rz),a[1]+6.4*math.cos(t)*math.sin(rz),a[2]+6.4*math.sin(t)),[(0,-.8),(.8,0),(0,.8)],'xred',None,12)
     s.box(P(12.6,-2,z+37),(.3,1.4,1.4),'ledr','none' and None,0,R,'none')
-drillpress(116,98,BH,-math.pi/2-.2)
+drillpress(112.6,98.2,BH,math.pi)
 def paintcan(x,y,z,k,h=9.6,r=4.6,rz=0.,lm='near'): s.can(x,y,z,h,r,k) if 0 else [s.cyl((x,y,z+h/2),r,h,'zinc','Z','prop',34,.1),s.cyl((x,y,z+h),r*.98,.5,'chrome','Z',None,34,.15),s.cyl((x,y,z+h+.1),r*.80,.4,'zinc','Z',None,30,.1),wrap(x,y,z+h*.10,r+.05,h*.76,k,rz),s.tube([(x+(r+.3)*math.cos(t),y+(r+.3)*math.sin(t)*.35-r*.3,z+h*.86-abs(math.sin(t))*2.6) for t in np.linspace(math.pi,2*math.pi,12)],.14,'chrome',res=4)]
 def wrap(x,y,z,r,h,k,rz=0.,n=30,m='art5'):   # a label round a tin
     q=A[k]; o=None

@@ -126,7 +126,7 @@ towels(s,-150,104,46.7,5,.1); towels(s,-88,102,46.7,3,-.2); towels(s,110,104,46.
 def bottle(x,y,z,m,m2,k=1.): s.lathe((x,y,z),[(0,0),(2.6*k,0),(2.8*k,.5*k),(2.8*k,7*k),(2.2*k,8.6*k),(1.2*k,9.4*k),(1.2*k,10*k)],m,None,24,scale=(1,.72,1)); s.lathe((x,y,z),[(1.15*k,9.7*k),(1.6*k,9.8*k),(1.6*k,12*k),(0,12.2*k)],m2,None,18); s.cyl((x,y,z+5*k),2.4*k,10*k,None,'Z','prop',12,0,lm='phys')
 bottle(-104,103,46.7,'plasticb','plasticy'); bottle(-70,105,46.7,'pinr','cream'); bottle(82,104,46.7,'plasticg','cream',1.1)
 # ---- the folding table, and what waits on it
-for x0,x1 in((38,94.6),(95.4,152)):
+for x0,x1 in((38,94.97),(95.03,152)):
     s.box(((x0+x1)/2,0,TH-.55),(x1-x0,42,1.1),'laminate','wood',.35); s.box(((x0+x1)/2,0,TH-1.0),(x1-x0+.4,42.4,.7),'chrome',None,.2)
     for x in(x0+5,x1-5):
         for y in(-16,16): s.box((x,y,(TH-1.4)/2+.5),(1.7,1.7,TH-2.4),'chrome','prop',.3); s.lathe((x,y,0),[(1.7,0),(1.7,.5),(1,.9)],'gasket',None,14)

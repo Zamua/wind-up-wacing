@@ -11,7 +11,7 @@ s.course([[(-34,-82,0,17,'tape'),(0,-82,0,17,'tape'),(40,-81,0,17,'tape'),(78,-7
 s.build('plastic'); s.startline()
 x0,x1,y0,y1,H=s.B
 def slab(x0,x1,y0,y1,z,m,lm='floor',col='wood',n=20): X,Y=np.meshgrid(np.linspace(x0,x1,n),np.linspace(y0,y1,n),indexing='ij'); return s.sheet(X,Y,X*0+z,m,col,lm)
-slab(x0,x1,-56,y1,0,'lawn','floor','grass',28); slab(x0,x1,y0,-56,0,'paving','floor','tile'); [s.box(((a+b)/2,-55.6,.05),(b-a,1.6,.7),'concrete',None,.2,lm='near') for a,b in((-150,-127),(-107,98),(119,150))]
+slab(x0,x1,-56,y1,0,'lawn','floor','grass',28); slab(x0,x1,y0,-56,0,'paving','floor','tile'); [s.box(((a+b)/2,-55.6,.05),(b-a,1.6,.7),'concrete',None,.2,lm='near') for a,b in((-150,-127),(-107,95.6),(119,150))]
 for idx in s.segs(('lawn',)): s.sweep(idx,lambda w:[(w/2+.2,.035),(-w/2-.2,.035)],'mown',None,False,lm='share')
 # ---- the house
 s.box((0,-112,H/2),(320,4,H),'siding','prop',0,lm='far')
@@ -73,8 +73,8 @@ bx=-63.5; Y_=np.linspace(28,66,34);
 P=np.array([[(bx+(5.4+.7*math.sin(y*.2))*math.cos(t)*(1.0 if y<62 else .8),y,max(.1,(4.6+1.0*math.sin((y-28)*.16)+(.35*math.sin(y*1.1+t*3)))*math.sin(t))) for t in np.linspace(0,math.pi,17)] for y in Y_]); v,f=grid(P); s.add(mesh('sb',v,[g for g in f],None,True),'bag','cloth')
 for q in(1,-1): s.lathe((bx+q*2.0,25.6,3.2),[(2.0*math.sin(t),-3.0*math.cos(t)) for t in np.linspace(0,math.pi,13)],'cream','cloth',20,scale=(.9,.85,1.15)); s.lathe((bx+q*2.0,25.3,5.6),[(1.5*math.sin(t),-1.5*math.cos(t)) for t in np.linspace(0,math.pi/2,8)][::1],'pinr',None,18)
 s.box((bx+1.2,66,2.0),(11,7,3.4),'cream','cloth',1.5,seg=4)
-lx,ly=-36.8,50; s.cyl((lx,ly,.9),2.2,1.8,'xred','Z','prop',24,.3); s.cyl((lx,ly,4),1.7,4.6,'bulbw','Z',None,22,.3,lm='none'); s.cyl((lx,ly,6.9),2.2,1.4,'xred','Z',None,24,.3); s.tube([(lx-2,ly,7),(lx-1.6,ly,10),(lx+1.6,ly,10),(lx+2,ly,7)],.16,'steel'); s.glow((lx,ly,4),'#ffbf70',1.6,1.); light('POINT',(lx,ly,8.6),9000,(1.,.66,.30),1.6); light('POINT',(TX+2,44,26),15000,(1.,.62,.28),4)
-s.artbox((-34.2,33,.35),(8,11,.4),{'+z':A['comic']},'page','paper',(0,0,.5),.02,gloss='art2'); s.artbox((-35,61,3.4),(4.4,3.2,6.8),{'*':A['juice']},'orange','prop',(0,0,.4),.1,gloss='art2'); s.tube([(-35,61,6.6),(-34.4,61.4,9)],.18,'pinw')
+lx,ly=-35.6,50; s.cyl((lx,ly,.9),2.2,1.8,'xred','Z','prop',24,.3); s.cyl((lx,ly,4),1.7,4.6,'bulbw','Z',None,22,.3,lm='none'); s.cyl((lx,ly,6.9),2.2,1.4,'xred','Z',None,24,.3); s.tube([(lx-2,ly,7),(lx-1.6,ly,10),(lx+1.6,ly,10),(lx+2,ly,7)],.16,'steel'); s.glow((lx,ly,4),'#ffbf70',1.6,1.); light('POINT',(lx,ly,8.6),9000,(1.,.66,.30),1.6); light('POINT',(TX+2,44,26),15000,(1.,.62,.28),4)
+s.artbox((-32.4,33,.35),(8,11,.4),{'+z':A['comic']},'page','paper',(0,0,.15),.02,gloss='art2'); s.artbox((-35,61,3.4),(4.4,3.2,6.8),{'*':A['juice']},'orange','prop',(0,0,.4),.1,gloss='art2'); s.tube([(-35,61,6.6),(-34.4,61.4,9)],.18,'pinw')
 light('AREA',(TX,Ta-3,16),5200,(1.,.55,.22),20,(TX,-10,0)); light('AREA',(TX,Tb+3,16),5200,(1.,.55,.22),20,(TX,100,0)); [light('AREA',(TX+sg*(HW+3),47,14),2600,(1.,.5,.2),30,(TX+sg*60,47,0)) for sg in(1,-1)]
 # ---- the old tree and its swing
 tx,ty=-92,52; na,nz=72,40; ang_=np.linspace(0,2*np.pi,na,endpoint=False); P=[]

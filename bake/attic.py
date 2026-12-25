@@ -8,10 +8,11 @@ M('art5','atlas5','#ffffff',.6,0,1,'#a08a70'); m=emis('shadel','#d9905a',.9); m[
 for k,c,e in(('globe','#5fa8d8',1.0),('globel','#e8b45c',.95)): m=emis(k,c,e); m['k']=k; MATS[k]=dict(tex='paint',tint=c,rough=.4,metal=0,scale=20,avg=c,emit=e); s.bm[k]=m
 lamp(s,'bulbw','#ffbe6a',9,6); lamp(s,'dhl','#ffc26e',5,5)
 HX0,HX1,HY0,HY1=-96.,-40.,-14.,30.; UP=17.6; DZ=10.; BZ=9.; HA=(52.,70.5,-90.,-62.)
-s.course([[(-40,-76,0,17,'tape'),(-10,-76,0,17,'tape'),(24,-76,0,16,'tape'),(38,-76,.04,13,'card'),(51.6,-76,3.1,13,'air'),(71.5,-76,0,17,'tape'),(88,-75.6,0,17,'tape'),(105,-72.5,0,17,'tape'),(120.4,-65,.04,17,'card'),(137,-50,2.0,13.5,'card'),(145,-32,4.6,12.5,'card'),(141,-11,7.6,12.5,'card'),(125,4,9.6,13,'card'),(110,8,DZ+.02,15,'card'),(99.5,8,DZ,27.4,'deck'),(80,8,DZ,28,'deck'),(43,8,DZ,28,'deck'),(6,8,DZ,28,'deck'),(-11,8,DZ,27.4,'deck'),(-12.4,8,DZ+.02,26.4,'card'),(-25,8,13.2,19.4,'card'),(-38.6,8,UP+.02,13,'card'),(-40.4,8,UP,13,'ttape'),(-70,8,UP,13,'ttape'),(-101.8,8,UP,13,'air'),(-118,8,BZ,22,'bed'),(-134,8.6,BZ,20,'bed'),(-148,14.5,BZ,18,'bed'),(-155.5,28,BZ,17,'bed'),(-153,44,BZ,17,'bed'),(-142,58,BZ,17,'bed'),(-124,63.5,BZ,16,'bed'),(-107,63,BZ+.02,18.5,'card',1),(-92,59.5,6.6,13.5,'card',6),(-78.5,50.5,3.4,13.5,'card',8),(-70.6,39.5,.75,13.5,'card',3),(-68.2,32.4,.06,13.5,'tape'),(-68,28,.1,13,'ttape'),(-68,6,.1,13,'ttape'),(-68,-14,0,14,'tape'),(-71,-27,0,15,'tape'),(-80,-39,0,15,'tape'),(-95,-44.8,0,15,'tape'),(-114,-45.6,0,15,'tape'),(-132,-45.8,0,14.5,'tape'),(-146,-50,0,14.5,'tape'),(-151.5,-61,0,14.5,'tape'),(-146,-72,0,15,'tape'),(-132,-76.2,0,16,'tape'),(-110,-76.4,0,17,'tape'),(-75,-76,0,17,'tape')]])
-s.build('plasticb'); s.startline()
+s.course([[(-40,-76,0,17,'tape'),(-10,-76,0,17,'tape'),(24,-76,0,16,'tape'),(38,-76,.04,13,'card'),(51.6,-76,3.1,13,'air'),(71.5,-76,0,17,'tape'),(88,-75.6,0,17,'tape'),(105,-72.5,0,17,'tape'),(120.4,-65,.04,17,'card'),(137,-50,2.0,13.5,'card'),(145,-32,4.6,12.5,'card'),(141,-11,7.6,12.5,'card'),(125,4,9.6,13,'card'),(110,8,DZ+.02,15,'card'),(97.8,8,DZ,27.4,'deck'),(80,8,DZ,28,'deck'),(43,8,DZ,28,'deck'),(6,8,DZ,28,'deck'),(-10,8,DZ,27.4,'deck'),(-11.4,8,DZ+.02,26.4,'card'),(-25,8,13.2,19.4,'card'),(-38.6,8,UP+.02,13,'card'),(-40.4,8,UP,13,'ttape'),(-70,8,UP,13,'ttape'),(-101.8,8,UP,13,'air'),(-118,8,BZ,22,'bed'),(-134,8.6,BZ,20,'bed'),(-148,14.5,BZ,18,'bed'),(-155.5,28,BZ,17,'bed'),(-153,44,BZ,17,'bed'),(-142,58,BZ,17,'bed'),(-124,63.5,BZ,16,'bed'),(-107,63,BZ+.02,18.5,'card',1),(-92,59.5,6.6,13.5,'card',6),(-78.5,50.5,3.4,13.5,'card',8),(-70.6,39.5,.75,13.5,'card',3),(-68.2,32.4,.06,13.5,'ttape'),(-68,28,.1,13,'ttape'),(-68,6,.1,13,'ttape'),(-68,-14,0,14,'tape'),(-71,-27,0,15,'tape'),(-80,-39,0,15,'tape'),(-95,-44.8,0,15,'tape'),(-114,-45.6,0,15,'tape'),(-132,-45.8,0,14.5,'tape'),(-146,-50,0,14.5,'tape'),(-151.5,-61,0,14.5,'tape'),(-146,-72,0,15,'tape'),(-132,-76.2,0,16,'tape'),(-110,-76.4,0,17,'tape'),(-75,-76,0,17,'tape')]])
+s.build('plasticb',(52,6,308,63,43)); s.startline()
 x0,x1,y0,y1,H=s.B
-soft=lambda x,y:BZ+.10*math.cos(x*math.pi/8.5)*math.cos(y*math.pi/8.6) if -173<x<-104 and -12<y<74 else float('nan')
+give=lambda x:np.clip((-106.5-x)/9,0,1)      # the mattress gives way where the cardboard road starts
+soft=lambda x,y:BZ-.1+give(x)*(.1+.10*math.cos(x*math.pi/8.5)*math.cos(y*math.pi/8.6)) if -173<x<-104 and -12<y<74 else float('nan')
 for idx in s.segs(('bed',)): s.tapes(idx,'near',top=soft)
 # ---- the floor: old boards, and where they stop, wool between the joists
 hx0,hx1,hy0,hy1=HA; FL=(-36.,152.,60.,90.)
@@ -121,7 +122,7 @@ for a,b,sg in((HX0-.8,HX0-28.6,-1),(HX1+.8,HX1+28.6,1)):
 s.box((HX0-3.2,8,UP-.6),(6,17.6,1.2),'dhwhite','wood',.1)
 for sg in(1,-1): s.box((HX0-3.2,8+sg*8.4,UP+3.0),(6,.6,.6),'dhwhite','prop',.1); [s.box((HX0-1.2-q*1.6,8+sg*8.4,UP+1.4),(.45,.45,2.8),'dhwhite',None,.05) for q in range(4)]; s.box((HX0-5.4,8+sg*8.0,(UP-1.2)/2),(1.4,1.4,UP-1.2),'dhwhite','prop',.2)
 # ---- the mattress
-s.box((-138,31,BZ/2-.15),(68,86,BZ-.3),'ticking','spring',2.2,seg=4); X,Y=np.meshgrid(np.linspace(-170.6,-105.4,76),np.linspace(-10.6,72.6,90),indexing='ij'); s.sheet(X,Y,BZ+.10*np.cos(X*math.pi/8.5)*np.cos(Y*math.pi/8.6),'ticking','spring','near')
+s.box((-138,31,BZ/2-.15),(68,86,BZ-.3),'ticking','spring',2.2,seg=4); X,Y=np.meshgrid(np.linspace(-170.6,-105.4,76),np.linspace(-10.6,72.6,90),indexing='ij'); s.sheet(X,Y,BZ-.1+give(X)*(.1+.10*np.cos(X*math.pi/8.5)*np.cos(Y*math.pi/8.6)),'ticking','spring','near')
 [s.tube([(-138+34*a+0*b,31+43*b,z) for a,b in((1,-.95),(1,.95),(.93,1),(-.93,1),(-1,.95),(-1,-.95),(-.93,-1),(.93,-1))],.45,'leatherb',True,None,6) for z in(.9,8.0)]
 o=s.box((-111.5,38.5,BZ+2.3),(11,23,5),'white','cloth',2.3,(0,0,.06),seg=5); s.box((-111.5,38.5,BZ+2.3),(11.6,23.6,.5),'cream',None,.2,(0,0,.06))   # a pillow, in the way of those who cut the corner
 # ---- wallpaper, floors and furniture of the dollhouse
@@ -149,7 +150,8 @@ for x in(HX0,-77.6,-58.4,HX1):
     s.box((x,8,UP+12.9),(1.7,18,.8),'dhwhite',None,.08)
 # banisters upstairs: you look into the rooms and do not end up in them
 for y in(-.66,16.66):
-    for a,b in((HX0+.6,-78.1),(-77.1,-58.9),(-57.9,HX1-.6)):
+    for x in(-69.9,-64.1): s.box((x,y,UP+1.8),(.8,.8,3.6),'dhwhite','prop',.1); s.box((x,y,UP+3.7),(1.1,1.1,.4),'walnut',None,.1)      # an opening for the clown boxes (src/spots.json)
+    for a,b in((HX0+.6,-78.1),(-77.1,-70.3),(-63.7,-58.9),(-57.9,HX1-.6)):
         s.box(((a+b)/2,y,UP+2.75),(b-a,.55,.5),'walnut',None,.12); s.box(((a+b)/2,y,UP+.2),(b-a,.5,.4),'dhwhite',None,.05); n=int((b-a)/1.5); [s.box((a+(q+.5)*(b-a)/n,y,UP+1.45),(.34,.34,2.2),'dhwhite',None,.05) for q in range(n)]; s.box(((a+b)/2,y,UP+1.5),(b-a,.5,3.0),None,'prop',0,lm='phys')
 # clapboards on the outside walls, a cornice, corner posts
 for z in np.arange(1.6,C2,2.2):
@@ -170,7 +172,7 @@ dbox((-45,25.4,1.9),(10,4.4,1.8),'cushion','cloth',.5); dbox((-45,27.4,3.6),(10,
 # hall, bedrooms, bathroom
 pend(-68,14,C1,1500,c='xgreen'); wallpic(s,'map',(WL+.75,16,9),7,4.6,'+x','art5',.25)
 dbox((-49,22.6,UP+1.7),(8,12.6,2.4),'white','cloth',.6); s.box((-49,20.6,UP+3.1),(8.3,9,.7),'knit_red','cloth',.3); dbox((-49,28.6,UP+3.6),(8.4,.7,7),'walnut'); s.box((-49,26.4,UP+3.3),(6.4,2.6,1.1),'white',None,.45); dbox((-43,27,UP+1.8),(2.6,2.6,3.6),'walnut'); dlamp(-43,27,UP+3.6,4.6,330); dbox((-55.5,-7,UP+4.6),(4.2,7,9.2),'walnut'); s.box((-53.3,-7,UP+4.6),(.1,.2,8.4),'black',None,0)
-s.lathe((-68,24.4,UP),[(0,.7),(3.0,.8),(3.6,1.8),(3.8,4.2),(4.1,4.3),(4.0,4.6),(3.5,4.4),(3.2,1.8),(2.6,1.2),(0,1.1)],'ceramic','prop',26,scale=(1.4,.9,1)); s.lathe((-68,24.4,UP+3.6),[(0,0),(3.4,0)],'water',None,24,scale=(1.4,.9,1)); [s.cyl((-68+a*3.4,24.4+b*2.2,UP+.4),.35,.9,'brass','Z',None,10,.1) for a in(1,-1) for b in(1,-1)]; s.lathe((-62,27.5,UP),[(.9,0),(.8,2.6),(1.9,4.4),(1.7,4.4),(0,3.4)],'ceramic','prop',18); pend(-68,20,C2,900,'#ffe0b0','cream'); wallpic(s,'lp1',(-62,B0-.1,UP+8),3.4,3.4,'-y','art5',.25)
+s.lathe((-68,25.4,UP),[(0,.7),(3.0,.8),(3.6,1.8),(3.8,4.2),(4.1,4.3),(4.0,4.6),(3.5,4.4),(3.2,1.8),(2.6,1.2),(0,1.1)],'ceramic','prop',26,scale=(1.4,.9,1)); s.lathe((-68,25.4,UP+3.6),[(0,0),(3.4,0)],'water',None,24,scale=(1.4,.9,1)); [s.cyl((-68+a*3.4,25.4+b*2.2,UP+.4),.35,.9,'brass','Z',None,10,.1) for a in(1,-1) for b in(1,-1)]; s.lathe((-60.8,27.5,UP),[(.9,0),(.8,2.6),(1.9,4.4),(1.7,4.4),(0,3.4)],'ceramic','prop',18); pend(-68,20,C2,900,'#ffe0b0','cream'); wallpic(s,'lp1',(-60.8,B0-.1,UP+8),3.4,3.4,'-y','art5',.25)
 dbox((-92,22,UP+1.6),(6.6,12,2.2),'white','cloth',.6); s.box((-92,20.2,UP+2.9),(6.9,8.6,.6),'knit_green','cloth',.3); dbox((-92,28.4,UP+3.0),(7,.7,5.8),'dhwhite'); s.box((-92,25.8,UP+3.0),(5.2,2.4,1.0),'white',None,.45); dbox((-82,26.6,UP+2.2),(4.6,3.4,4.2),'dhwhite'); dlamp(-82,26.6,UP+4.3,4.4,330,'#ffd08a','xblue'); dbox((-83,-9.6,UP+1.8),(5.5,5,3.4),'pine'); [s.block(-83+a,-9.6+b,UP+3.5+.75,1.5,.4*a) for a,b in((-1.4,.4),(.6,-.8),(1.9,1.1))]
 # ---- the chimney, coming up through the house
 CX0,CX1,CY0,CY1=13.,39.,54.,74.; zt=roofz(CY0)+2; s.box(((CX0+CX1)/2,(CY0+CY1)/2,zt/2),(CX1-CX0,CY1-CY0,zt),'brick','prop',.3); s.box(((CX0+CX1)/2,(CY0+CY1)/2,1.2),(CX1-CX0+3,CY1-CY0+3,2.4),'brick','prop',.3); s.box((26,CY0-.6,20),(9,1.2,11),'iron','prop',.3); s.box((26,CY0-1.3,20),(7,.6,9),'iron',None,.2); s.cyl((28.6,CY0-2.0,20),.5,1.2,'brass','Y',None,14,.1)

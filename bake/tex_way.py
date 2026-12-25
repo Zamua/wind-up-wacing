@@ -2,7 +2,8 @@
 import sys; sys.path.insert(0,'/home/user/race/game/bake')
 from tex import *
 def tarmac(n=1024): a=pn(n,1,16,201); b=pn(n,90,480,202,beta=.1); d=pn(n,30,200,203,beta=.3); c=mix(hx('#4a4d52'),hx('#3a3c41'),ss(-.4,.5,a)); c=mix(c,hx('#8d8f92'),ss(.30,.5,b)*.55); c=mix(c,hx('#1f2023'),ss(.30,.6,-b)*.6); save('tarmac',c,b*1.5+d*.5,1.5,.5+a*.08)
-def sand(n=1024): a=pn(n,2,14,211); w=pn(n,3,9,212); x,y=g(n); rip=.5+.5*np.sin((y*22+w*1.8+a*.5)*2*np.pi); b=pn(n,120,480,213,beta=.1); c=mix(hx('#d9bb82'),hx('#c39f63'),1-rip); c=c*(1+b*.35+a*.08)[...,None]; save('sand',c,rip*3.0+b*.8+a*1.5,1.6,.5)
+def sand(n=1024):       # loose sand: grains, soft hollows, and here and there faint ripples from the wind. Strong ripples look like planed wood
+    a=pn(n,2,9,211); w=pn(n,1,4,212); x,y=g(n); m=ss(-.05,.45,pn(n,1,5,214)); rip=(.5+.5*np.sin((y*16+w*.9)*2*np.pi))*m; b=pn(n,120,480,213,beta=.1); d=pn(n,9,46,215,beta=.6); k=pn(n,200,500,216,beta=0); c=mix(hx('#cfae74'),hx('#dcc08a'),.5+a*.45+d*.25); c=c*(1+b*.42+rip*.035)[...,None]; c=mix(c,hx('#7d6238'),ss(.50,.62,k)*.7); c=mix(c,hx('#f4e6c4'),ss(.50,.62,-k)*.7); save('sand',c,rip*1.1+b*1.0+d*1.3+a*1.2,1.5,.62-ss(.5,.62,-k)*.2)
 def slabs(n=1024):      # square pavement slabs, 4 x 4, no two alike
     x,y=g(n); k=4; off=(np.floor(y*k)%2)*.5/k; X=(x+off)%1; i=np.floor(X*k).astype(int); j=np.floor(y*k).astype(int); fx=X*k-i; fy=y*k-j; r=R(221); t=r.rand(k*k)[i+j*k]; u=r.rand(k*k)[(i*3+j*5)%(k*k)]; e=np.minimum(np.minimum(fx,1-fx),np.minimum(fy,1-fy)); m=ss(.010,.030,e); a=pn(n,2,40,222); b=pn(n,60,460,223,beta=.25); cr=pn(n,3,26,224); c=mix(hx('#a3a29d'),hx('#8b8c8b'),t); c=mix(c,hx('#a8998a'),(u>.7)*.4); c=c*(1+b*.22+a*.12)[...,None]; crack=(np.abs(cr)<.006)*(t>.9); c=mix(c,hx('#4a4844'),crack*.7); c=mix(hx('#3d3c36')*(1+b*.4)[...,None],c,m); save('slabs',c,m*2.6+b*.7+a*.6-crack*1.5,1.6,.5)
 def shopfloor(n=1024):  # big pale speckled tiles, waxed

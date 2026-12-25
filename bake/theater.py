@@ -15,15 +15,15 @@ def wy_(x):      # it swings from side to side on the way up
         if a>=x>=b: k=(a-x)/(a-b); return p+(q-p)*k*k*(3-2*k)
 RX=[168,148,126,104,84,62,40,20,-2,-24,-44,-66,-88,-108,-132,-156,-172,-188]
 run+=[(x,wy_(x) if x>=-180 else CY,rz_(x),17,'ttape') for x in RX]+[(-207,CY,BZ,16,'ttape'),(-240,CY,BZ+PD*.5,15,'ramp')]+[(*pl(a),BZ+PD,15,'ramp') for a in(262,225,180,135,98)]
-run+=[(-238,-100.6,BZ+PD*.4,16,'ttape'),(-218,-99.6,BZ,17,'ttape'),(-201.4,AY,BZ,18,'air'),(-168,AY,TZ+.05,20,'ramp')]+[q for k in range(RN) for q in((E0+k*TR-.6,AY,TZ-RI*k+.05,21,'air'),(E0+k*TR+3.4,AY,TZ-RI*(k+1)+.05,21,'ramp'))]+[(62,AY,0,19,'tape'),(94,-100,0,18,'tape'),(116,-99,.04,17,'ramp'),(SX+1,-93.2,ST,18,'ttape'),(159.8,-73,ST,18,'ttape')]
-s.course([run]); s.over=[]; s.build('plasticb'); s.startline('near')
+run+=[(-238,-100.6,BZ+PD*.4,16,'ttape'),(-218,-99.6,BZ,17,'ttape'),(-201.4,AY,BZ,18,'air'),(-168,AY,TZ+.05,20,'ramp')]+[q for k in range(RN) for q in((E0+k*TR-.6,AY,TZ-RI*k+.05,21,'air'),(E0+k*TR+3.4,AY,TZ-RI*(k+1)+.05,21,'ramp'))]+[(62,AY,0,19,'tape'),(94,-100,0,18,'tape'),(116,-99,.07,17,'ramp'),(141,-95.6,ST-.02,18,'ramp'),(SX+1,-93.2,ST+.05,18,'ramp'),(156.6,-83,ST+.05,18,'ttape'),(159.8,-73,ST,18,'ttape')]
+s.course([run]); s.over=[]; s.build('plasticb',(55,38,948)); s.startline('near')
 _q=sorted((s.P[i][0],s.P[i][2]) for i in range(len(s.P)) if -204<=s.P[i][0]<=196 and s.P[i][1]<-128); _x=[a for a,b in _q]; _z=[b for a,b in _q]; rz_=lambda x:float(np.interp(x,_x,_z))      # the carpet lies exactly where the course runs
 # ---- what carries the course
 def slab(x0,x1,y0,y1,z,m,col,lm='near',t=2.): return s.box(((x0+x1)/2,(y0+y1)/2,z-t/2),(x1-x0,y1-y0,t),m,col,0,lm=lm)
 slab(BX,E0,-120,120,TZ,'cinecarpet','rug',t=TZ)
 for k in range(1,RN): slab(E0+(k-1)*TR,E0+k*TR,-120,120,TZ-RI*k,'cinecarpet','rug',t=TZ-RI*k)
 slab(SX,246,-120,120,ST,'stagew','wood',t=ST)
-idx=[i for i in range(len(s.P)) if 112<s.P[i][0]<SX+3 and s.P[i][1]<-80 and s.P[i][2]<ST+.2]; s.sweep(idx,lambda w:[(-w/2-1.4,0),(w/2+1.4,0),(w/2+1.4,-.5),(-w/2-1.4,-.5)],'ply','wood')
+idx=[i for i in range(len(s.P)) if 112<s.P[i][0]<SX+9 and s.P[i][1]<-82 and s.P[i][2]<ST+.2]; s.sweep(idx,lambda w:[(-w/2-1.4,0),(w/2+1.4,0),(w/2+1.4,-.5),(-w/2-1.4,-.5)],'ply','wood')
 XS=[-204]+list(range(-200,197,6))+[204,246]
 s.add(mesh('rp',[(x,y,rz_(x)) for x in XS for y in(-168,-146,-124)],[(i*3+j,i*3+3+j,i*3+4+j,i*3+1+j) for i in range(len(XS)-1) for j in(0,1)],None,True),'cinecarpet','rug')      # the ramp behind the wall
 slab(-316,-204,-168,60,BZ,'booth','wood',t=3)
@@ -124,8 +124,8 @@ def bulkhead(x,y,z,rot,n):   # a caged lamp on the wall, n points into the room
     for q in range(3): c,d=math.cos(q*math.pi/3),math.sin(q*math.pi/3); s.tube([P(3.2*c*math.cos(t),3.2*d*math.cos(t),1.2+4.*math.sin(t)) for t in np.linspace(0,math.pi,11)],.2,'gunm',False,None,5)
     light('POINT',P(0,-1,8.5),15000,(1.,.76,.46),1.8); s.glow(P(0,0,4),'#ffd9a0',2.0,.8)
 bulkhead(229,120,ST+40,(math.pi/2,0,0),(0,-1)); bulkhead(246,-92,ST+44,(0,-math.pi/2,0),(-1,0))
-s.box((238,-66,ST+8),(16,22,16),'pine','prop',.3); s.box((239,-66,ST+20.5),(12,16,9),'pine','prop',.3); [s.box((229.8,-66+a*7,ST+8),(.5,1.8,16),'ply',None,.1) for a in(-1,0,1)]
-s.lathe((236,-90,ST),[(0,0),(3,0),(3.1,.3),(3.1,6),(2.9,6.2),(2.8,5.4),(0,5.4)],'xblue','prop',24)
+s.box((241,-66,ST+8),(10,22,16),'pine','prop',.3); s.box((241.4,-66,ST+20.5),(8.6,16,9),'pine','prop',.3); [s.box((235.8,-66+a*7,ST+8),(.5,1.8,16),'ply',None,.1) for a in(-1,0,1)]
+s.lathe((241,-90,ST),[(0,0),(3,0),(3.1,.3),(3.1,6),(2.9,6.2),(2.8,5.4),(0,5.4)],'xblue','prop',24)
 light('AREA',(236,-90,92),26000,(.50,.66,1.),30,(222,-60,ST)); light('AREA',(236,60,92),24000,(.50,.66,1.),30,(222,30,ST)); light('AREA',(168,0,118),42000,(1.,.78,.52),70,(176,0,ST),shape='RECTANGLE',size_y=14); light('AREA',(-20,0,131),34000,(.55,.62,1.),220,(-20,0,0))
 # ---- the floor in front: popcorn, cups, sweets, tickets
 def tub(x,y,z,rz,lie=True):
@@ -186,7 +186,7 @@ s.lathe((-304,-6,BZ+25),[(0,0),(3.4,0),(3.4,.6),(.7,1.2),(.6,14)],'brass',None,2
 s.lathe((-262,-20,BZ),[(0,0),(6,0),(6,.6),(1,1.2),(1,15),(7,15.4),(7.4,16.4),(7,17.4),(0,17.6)],'walnut','prop',30)
 signplane(s,'staffn',(-316,-30,BZ+44),30,5,'+x','artn'); signplane(s,'notep',(-315.6,-62,BZ+36),22,14.4,'+x'); signplane(s,'marq',(-315.8,-120,BZ+44),57,13,'+x','litn'); light('AREA',(-306,-120,BZ+44),6500,(1.,.74,.42),40,(PX,PY,BZ)); wallpic(s,'film2',(-262,59.7,BZ+38),17,25,'-y','artn'); wallpic(s,'film4',(-236,59.7,BZ+38),17,25,'-y','artn')
 for x,y in((PX,-60),(-240,-140)): s.tube([(x,y,H),(x,y,BZ+50)],.2,'black',False,None,5); s.lathe((x,y,BZ+44),[(6.4,0),(5.8,1.6),(2,4.4),(1,6)],'xgreen',None,30); s.lathe((x,y,BZ+44),[(0,1.2),(1.6,1.6),(1.5,3.6)],'boothw',None,18,'none'); light('POINT',(x,y,BZ+42),19000,(1.,.74,.42),2.); s.glow((x,y,BZ+44.4),'#ffd08a',1.8,.8)
-for x,y,n in((-228,-160,6),(-300,-160,9),(-222,40,8),(-212,-60,5)):
+for x,y,n in((-229.6,-161.4,6),(-300,-160,9),(-222,40,8),(-212,-60,5)):
     for q_ in range(n): can(x+math.sin(q_*2.3)*.4,y+math.cos(q_*1.7)*.4,BZ+2.2*q_,7.4,('satin','gunm','satin','machine','satin','duck')[(q_+n)%6])
     s.cyl((x,y,BZ+n*1.1),7.6,n*2.2,None,'Z','prop',18,0,lm='phys')
 # ---- what lies about

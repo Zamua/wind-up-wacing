@@ -48,7 +48,7 @@ def shelfbooks(x0,z,L):
         t=r.uniform(1.1,2.3); h=r.uniform(9,13); k=r.randint(0,7); s.artbox((x0+u+t/2,-85.6,z+h/2),(t,7.4,h),{'+y':(*s.ART[f'spine{k}'],1)},'page',None,(0,0,0),.05); u+=t+.05
 shelfbooks(-52,2.7,30); shelfbooks(-18.5,20.7,24); shelfbooks(-52,38.7,20)
 for i,(x,z,c) in enumerate(((-6,5.2,'plasticy'),(3,5.2,'plasticb'),(-44,23.2,'plasticr'),(-34,23.2,'plasticg'),(-27,41,'orange'),(-8,41,'purple'))): s.cyl((x,-86,z),2.6,4.6,c,'Z',None,28,.3) if i%2 else s.box((x,-86,z),(6,5,5),c,None,.8)
-rx,ry=66,-83.4; s.lathe((rx,ry,4),[(0,0),(4,0),(5.4,6),(5.8,14),(4.6,24),(2.4,32),(.4,37),(0,38)],'plasticw','prop',36); s.lathe((rx,ry,29),[(4.0,0),(2.5,7),(.5,12),(0,13.2)],'plasticr',None,36); [s.box((rx+math.cos(q)*5.3,ry+math.sin(q)*5.3,6),(5,.8,11),'plasticr','prop',.3,(0,-.25,q)) for q in(.5,2.6,4.7)]; s.cyl((rx,ry+5.4,21),1.9,.8,'skyblue','Y',None,24,.2)
+rx,ry=68.6,-83.4; s.lathe((rx,ry,4),[(0,0),(4,0),(5.4,6),(5.8,14),(4.6,24),(2.4,32),(.4,37),(0,38)],'plasticw','prop',36); s.lathe((rx,ry,29),[(4.0,0),(2.5,7),(.5,12),(0,13.2)],'plasticr',None,36); [s.box((rx+math.cos(q)*5.3,ry+math.sin(q)*5.3,6),(5,.8,11),'plasticr','prop',.3,(0,-.25,q)) for q in(3.35,4.75,6.1)]; s.cyl((rx,ry+5.4,21),1.9,.8,'skyblue','Y',None,24,.2)
 s.lathe((95.8,-78.2,0),[(0,.1),(11,.1),(14,4),(13,9),(8,13),(3,14.5),(0,14)],'purple','cloth',40,scale=(.91,.91,1))
 # globe on the ledge, posters, glowing stars
 frame(s,'post0',(-104.2,40,56),27,39,'+x','white'); frame(s,'post1',(30,91.2,74),27,39,'-y','white'); frame(s,'draw1',(70,91.2,66),20,15,'-y','white'); frame(s,'plan',(40,-91.2,58),24,18,'+y','white')

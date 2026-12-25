@@ -75,6 +75,15 @@ What moves there is a machine (`src/sim/machines.js`, drawn by `src/gfx/movers.j
 - `node dev/why.mjs <room> mid 1 40` says how often an average hand is put back, where, and what happened just before. Two rooms can be compared with it.
 - More tests: `node dev/graze.mjs <room> <from> <to>` (what stops a car dead at the edges), `node dev/edge.mjs <room>` (what stands close to the course), `node dev/story.mjs <room> <from> <to>` (what happened before each rescue there); in the page `ride` (a race as a player sees it, `CL=` seconds) and `look` (`EYES=`, `HALL=1`).
 
+## Clipping, gaps, ledges
+How to look for them, after every change to a room's shapes (`GEO=1 OUTD=/tmp/geo/ python3 bake/<room>.py` makes them in seconds, without light):
+- `node dev/seams.mjs <room>` goes along the course, `node dev/floors.mjs <room>` over a whole open place (`ALL=1` for shapes without light): what is drawn against what is solid, and flat things in one plane, which flicker. Keep .1 between two layers, .3 in the big places.
+- `node dev/boxes.mjs` after every change to a course: clown boxes keep their distance along it (`src/spots.json`) and may end up in the furniture.
+- `python3 bake/clash.py <room>` (things inside each other), `bake/loose.py` (things in the air), `dev/inside.py` (faces the wrong way round).
+- Slides and cardboard roads end `LIP` above what they come down on (`ends()` in `bake/kit.py`). At the top of a road downhill the step stays small: .15 more at the end of the attic's mattress sent computer drivers into the rail six times as often. To compare two versions `dev/where.mjs` needs nine seeds or more.
+- `was=` in `s.build` keeps the furniture where it stood when a taped stretch changes its length.
+- Relighting shapes that moved only a little: `NEARONLY=near,far SPP=36 python3 bake/<room>.py` with the present files in place, 4 to 12 minutes with nothing else running, then `node bake/poke.mjs <room>`, for living and kitchen also `python3 bake/tape.py <room>`.
+
 ## Around the House
 The attic and the garage: scripts `bake/attic.py` and `bake/garage.py`, printed things in `bake/art5.py` (sheet `tex/atlas5`), cloth, wool and shingles in `bake/texloft.py`. The backyard belongs to this tour too, but is described under "A night out", where it was first planned.
 Ground that turns or tilts: `world.moving` maps a collider to `{ v(p), w }`, how fast it goes at a place and how fast it turns; tyres grip against that speed, and a part of the turning goes into the car. `mind(c, b)` may answer `{ aim }`, a side of the road, instead of a speed. Light you can see in the dust: `meta.mach.beams`.

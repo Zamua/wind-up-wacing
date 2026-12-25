@@ -73,7 +73,7 @@ cloth(-146,34,34,'art3c',shirt,'pj',1); cloth(-106,24,40,'art3c',trous,'pj',2); 
 rb=random.Random(5); BALL=[]
 def balloon(x,y,z,k,R=4.6):
     a,b=rb.uniform(-2,2),rb.uniform(-2,2); h=rb.uniform(16,24); c=(x+a,y+b,z+h); s.lathe(c,[(0,-R*1.32),(.7,-R*1.30),(.35,-R*1.2),(R*.5,-R*.95),(R*.85,-R*.45),(R,0),(R*.93,R*.45),(R*.66,R*.82),(R*.3,R*1.0),(0,R*1.04)],f'bal{k%5}',None,28,'none'); s.tube([(x,y,z-.6),(x+a*.4,y+b*.4,z+h*.4),(c[0],c[1],c[2]-R*1.3)],.10,'string'); s.glow(c,BAL[k%5][0],4.6,.16,'fire')
-def bunch(x,y,sd,n,k,out=.7): i=s.near(x,y); p=s.P[i]+s.R[i]*sd*(s.Wd[i]/2+out); [balloon(p[0]+math.cos(q*2.1+k)*3.6*(n>1),p[1]+math.sin(q*2.1+k)*3.6*(n>1),p[2],k+q) for q in range(n)]
+def bunch(x,y,sd,n,k,out=1.3): i=s.near(x,y); [balloon(*(s.P[j]+s.R[j]*sd*(s.Wd[j]/2+out)),k+q) for q in range(n) for j in[i+round((q-(n-1)/2)*9.4)]]     # side by side along the edge, the strings clear of the road
 for (x,y,sd,n,k) in((-42,47,1,2,0),(-42,47,-1,3,2),(-3,44,1,2,1),(-3,44,-1,2,3),(-104,66,1,1,4),(-104,66,-1,1,0),(48,52,-1,1,2),(48,52,1,1,4)): bunch(x,y,sd,n,k)
 def sign(x,y,sd,k,w,h,out=8,up=6):
     i=s.near(x,y); p=s.P[i]+s.R[i]*sd*(s.Wd[i]/2+out); T_=s.T[i]; rz=math.atan2(-T_[1],-T_[0])+sd*-.25; c=(p[0],p[1],p[2]+up); s.artbox(c,(.6,w,h),{'+x':A[k]},'cartn',None,(0,0,rz),.05,gloss='art3'); e=s.P[i]+s.R[i]*sd*(s.Wd[i]/2-.6)

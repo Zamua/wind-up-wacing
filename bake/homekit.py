@@ -84,7 +84,8 @@ def pipe(s,idx,R,m,col='tile',n=30,lm='near',rise=0,wet=None,ribs=0,ribm='concr'
     if col: me=o.data; me.calc_loop_triangles(); q=next(q for q in s.o if q['o'] is o); q['cm']=(np.array([v.co[:] for v in me.vertices],np.float32),np.array([t_.vertices[:] for t_ in me.loop_triangles],np.int32))
     if wet: s.sweep(idx,lambda w:[(-wet,wet*wet/(2*R)),(wet,wet*wet/(2*R))],'streamp',None,False,lm=lm)
     if ribs:
-        for q in range(ribs//2,len(idx)-2,ribs): s.sweep(idx[q:q+3],lambda w:[((R-.05)*math.cos(t),R+(R-.05)*math.sin(t)-.12) for t in a[::-1]]+[((R-.55)*math.cos(t),R+(R-.55)*math.sin(t)-.12) for t in a],ribm,None,True,lm=lm)
+        a=np.linspace(math.pi/2,2.5*math.pi,n+1)      # all the way round, the joint at the top; low enough that a wheel does not sink into it
+        for q in range(ribs//2,len(idx)-2,ribs): s.sweep(idx[q:q+3],lambda w:[((R-.05)*math.cos(t),R+(R-.05)*math.sin(t)-.12) for t in a[::-1]]+[((R-.25)*math.cos(t),R+(R-.25)*math.sin(t)-.12) for t in a],ribm,None,True,lm=lm)
     return o
 def holewall(s,c,R,ha,z0,z1,ax,face,m,rim='concr',col='prop',lm='near'):
     """a flat wall with a round hole: c the middle of the hole, ha half its width, ax the way it runs, face the side it shows"""

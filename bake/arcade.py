@@ -3,8 +3,8 @@ from mapkit import *
 s=Room('arcade',(-140,140,-106,106,108)); s.bg.inputs[1].default_value=.05; A=s.ART; r=s.rng; s.meta.update(zs=[1.4,6,14,22,30,44,66])
 lamp(s,'neonp','#ff2f8f',7,7); lamp(s,'neonc','#22dcf2',6,6.5); lamp(s,'neony','#ffc53a',7,6); lamp(s,'neonv','#8a4bff',7,7); lamp(s,'neong','#6dff8a',5,5); lamp(s,'neonr','#ff3a24',7,7); lamp(s,'lampr','#ff5a2a',4,4); lamp(s,'tubew','#e8ecff',9,7); lamp(s,'ember2','#ff7a24',12,6)
 TZ,HZ,CZ=26.,20.,14.
-s.course([[(56,-78,0,17,'tape'),(10,-78,0,17,'tape'),(-40,-78,0,17,'tape'),(-84,-77,0,16,'tape'),(-108,-66,0,15,'tape'),(-118,-44,.03,13,'card'),(-119,-14,8.5,12.5,'card'),(-117,16,18,12.5,'card'),(-107,40,25.4,12.5,'card',-3),(-88,53,TZ+.55,13,'card'),(-74,57,TZ,14,'ttape'),(-54,56,TZ,14,'ttape'),(-34,61,TZ,14,'ttape'),(-14,71,TZ,14,'ttape'),(4,73.5,TZ,14,'air'),(28,72,HZ,19,'ice'),(46,70.5,HZ,20,'ice'),(66,66,HZ,20,'ice'),(84,56,HZ,17,'ice'),(90.6,47.6,HZ+.12,12.5,'plastic'),(95,38.4,HZ+.02,12.5,'plastic'),(98,27,16,12.5,'plastic'),(100,14,8,12.5,'plastic'),(99,2,1.6,13,'plastic'),(95,-6,0,15,'soft'),(84,-13,0,15,'soft'),(70,-14.5,0,14,'soft'),(58,-14,.05,13,'skee'),(44,-14,4.0,13,'skee'),(20,-14,6.0,13,'skee'),(0,-14,8.2,13,'skee'),(-8,-14,11,13,'skee'),(-15,-14,15.0,13,'air'),(-44,-14,CZ,14,'ttape'),(-56,-14,CZ,13,'ttape'),(-61,-14.2,CZ+.10,12.5,'plastic'),(-67.5,-16.6,CZ+.10,12.5,'plastic'),(-73.4,-22.4,12.2,12.5,'plastic',-5),(-75,-30,8.4,12.5,'plastic',-9),(-68.6,-38.4,3.8,12.5,'plastic',-7),(-56,-41,.3,12.5,'plastic'),(-44,-41,0,13,'tape'),(0,-41,0,13,'tape'),(44,-41,0,13,'tape'),(76,-43,0,14,'tape'),(98,-50,0,15,'tape'),(105,-63,0,15,'tape'),(97,-75,0,16,'tape'),(80,-78,0,17,'tape')]])
-s.build('plasticb'); s.startline()
+s.course([[(56,-78,0,17,'tape'),(10,-78,0,17,'tape'),(-40,-78,0,17,'tape'),(-84,-77,0,16,'tape'),(-108,-66,0,15,'tape'),(-118,-44,.03,13,'card'),(-119,-14,8.5,12.5,'card'),(-117,16,18,12.5,'card'),(-107,40,25.4,12.5,'card',-3),(-88,53,TZ+.55,13,'card'),(-74,57,TZ,14,'ttape'),(-54,56,TZ,14,'ttape'),(-34,61,TZ,14,'ttape'),(-14,71,TZ,14,'ttape'),(4,73.5,TZ,14,'air'),(28,72,HZ,19,'ice'),(46,70.5,HZ,20,'ice'),(66,66,HZ,20,'ice'),(84,56,HZ,17,'ice'),(90.6,47.6,HZ+.12,12.5,'plastic'),(95,38.4,HZ+.02,12.5,'plastic'),(98,27,16,12.5,'plastic'),(100,14,8,12.5,'plastic'),(99,2,1.6,13,'plastic'),(95,-6,0,15,'soft'),(84,-13,0,15,'soft'),(70,-14.5,0,14,'soft'),(58,-14,.05,13,'skee'),(44,-14,4.0,13,'skee'),(20,-14,6.0,13,'skee'),(0,-14,8.2,13,'skee'),(-8,-14,11,13,'skee'),(-15,-14,15.0,13,'air'),(-44,-14,CZ,14,'ttape'),(-56,-14,CZ,13,'ttape'),(-61.5,-14.0,CZ+.10,12.5,'plastic'),(-67.6,-15.5,CZ+.12,12.5,'plastic'),(-73.3,-21.0,12.7,12.5,'plastic',-4),(-74.9,-28.8,9.3,12.5,'plastic',-8),(-71.9,-36.1,5.7,12.5,'plastic',-7),(-65.7,-40.3,2.6,12.5,'plastic',-4),(-55,-41,.45,12.5,'plastic'),(-44,-41,0,13,'tape'),(0,-41,0,13,'tape'),(44,-41,0,13,'tape'),(76,-43,0,14,'tape'),(98,-50,0,15,'tape'),(105,-63,0,15,'tape'),(97,-75,0,16,'tape'),(80,-78,0,17,'tape')]])
+s.build('plasticb',(408,83,18)); s.startline()
 x0,x1,y0,y1,H=s.B
 X,Y=np.meshgrid(np.linspace(x0,x1,30),np.linspace(y0,y1,24),indexing='ij'); s.sheet(X,Y,X*0,'acarpet','cloth','floor'); s.box((0,0,-1.55),(290,222,3),'white','cloth',0,lm='phys')
 def wall(c,d,m='plum',lm='far',col='prop'): return s.box(c,d,m,col,0,lm=lm)
@@ -29,7 +29,7 @@ for q in(-1,1): neontube(s,[(x+q*5.2,-58+5.2*w_,z) for w_,z in((-1,26.4),(-1,37.
 for i in range(12):
     if i==7: continue
     x=-83+i*13.4; [glowbox(s,(x+q*1.6,-50.48,10+q%2*0),(.7,.12,5),('neonc','neonp','neony')[i%3]) for q in(-1.5,-.5,.5,1.5)]; light('AREA',(x,-47.5,10),330,((.2,.85,1.),(1.,.3,.6),(1.,.75,.3))[i%3],6,(x,-36,0))
-    k_=r.uniform(-.15,.15); u_=np.linspace(0,1,26); hi_=lambda q:.34+5.2*(1-min(1,q/.42))**2.2; ea_=lambda k:(lambda k:k*k*(3-2*k))(max(0,min(1,k))); pts=[(x+4+12*q**1.3,-48.62-2.9*ea_((hi_(q)-.6)/3.6)+.35*math.sin(q*9+i)*min(1,q*4)+k_*q,hi_(q)) for q in u_]; s.tube(pts,.28,('black','cream','orange')[i%3])
+    k_=r.uniform(-.15,.15); u_=np.linspace(0,1,26); hi_=lambda q:.34+5.2*(1-min(1,q/.42))**2.2; ea_=lambda k:(lambda k:k*k*(3-2*k))(max(0,min(1,k))); pts=i<11 and [(x+4+12*q**1.3,-48.62-2.9*ea_((hi_(q)-.6)/3.6)+.35*math.sin(q*9+i)*min(1,q*4)+k_*q,hi_(q)) for q in u_]; pts and s.tube(pts,.28,('black','cream','orange')[i%3])
 s.box((-20,-48.5,.7),(9,1.1,1.2),'cream',None,.25); [s.box((-23+q*2,-48.5,1.6),(1.2,.9,1.2),'black',None,.2) for q in range(4)]
 # ---- up the side: the ramp stands on pizza boxes
 def pboxes(x,y,z,n,rz,w=17,t=1.7):
@@ -74,7 +74,7 @@ def pizza(x,y,z,R,rz=0.,gone=()):
         o.location=(cx,cy,z+1.05); s.add(o,'art2g',None)
     q=s.cyl((x,y,z+.7),R,1.4,None,'Z','sticky',28,0,lm='phys')
 M('crust','plaster','#c98a45',.75,0,10,'#b97c3c')
-pizza(-52,76.5,TZ,12.5,.4,(1,)); pizza(-15.5,51.2,TZ,9.6,1.4,(3,4))
+pizza(-52,77,TZ,12,.4,(1,)); pizza(-15.5,51.2,TZ,9.6,1.4,(3,4))
 # what is left of the party
 def cupof(x,y,z,h=8,r0=1.8,r1=2.5):
     n=28; a=np.linspace(0,2*np.pi,n+1); v=[];f=[]
@@ -85,7 +85,7 @@ cupof(-80,81,TZ); cupof(-33,82,TZ); cupof(-3,46.5,TZ); cupof(-77,44.2,TZ,6,1.6,2
 def shaker(x,y,z,m): s.lathe((x,y,z),[(0,.1),(1.9,.1),(2.1,.6),(1.9,6),(2.0,6.4)],m,'prop',24); s.lathe((x,y,z),[(2.1,6.3),(2.1,7.4),(1.3,8.6),(0,8.8)],'chrome',None,24)
 shaker(-67,84,TZ,'cream'); shaker(-62.5,85.5,TZ,'pinr'); s.artbox((-36,45,TZ+3.2),(5,9,6.4),{'*':A['bday']},'white','prop',(0,0,.1),.1,gloss='art2')
 def plate(x,y,z): s.lathe((x,y,z),[(0,.12),(3.4,.12),(5.2,.7),(5.3,.6),(3.4,0)],'pinw',None,32)
-plate(-8,82,TZ); s.box((-8,82,TZ+.9),(1,5,.3),'chrome',None,.1,(0,0,.5))
+plate(-14,84.3,TZ); s.box((-14,84.3,TZ+.9),(1,5,.3),'chrome',None,.1,(0,0,.5))
 M('candle','plastic','#ffd7e4',.4,0,8)
 # party hats and balloons tied to the table
 for x,y,c in((-88,85,'xblue'),(0,84,'pinr'),(-33,87.5,'duck')): s.lathe((x,y,TZ),[(3.1,0),(3.2,.2),(.2,8.6),(0,8.7)],c,'prop',26); s.lathe((x,y,TZ+8.6),[(0,-.9),(.9,0),(0,.9)],'pinw',None,10)
@@ -160,7 +160,7 @@ for z,k in((10.4,'sk10'),(22.4+1.2,'sk20')): s.artbox((bx+1.0,3.5,z),(.4,3.8,2.6
 s.box((bx+1,-5,47.5),(4,42,3),'pinr',None,.5); s.artbox((bx+1.6,-5.5,54),(2.4,40,10),{'+x':A['soc']},'black',None,(0,0,0),.1,gloss='scr'); light('AREA',(-16,-14,44),2600,(1.,.55,.4),14,(-20,-14,10)); light('AREA',(-25,-14,31),900,(1.,.4,.6),8,(-10,-14,12)); [s.lathe((40+q*5.2,20,0),[(0,0),(1.6,.8),(2.3,2.3),(1.6,3.8),(0,4.6)],'bark',None,18) for q in range(3)]
 # ---- the claw machine, with everybody in it
 kx0,kx1,ky0,ky1=-87,-39,-32,8; kx,ky=(kx0+kx1)/2,(ky0+ky1)/2
-s.box((-52,-6,(CZ-1)/2),(22,24,CZ-1),'pinr','prop',.6); s.box((-52.4,ky,CZ-.6),(26.8,ky1-ky0,1.2),'plum','cloth',0); s.box((-76.4,-.2,CZ-.6),(21.2,16.4,1.2),'plum','cloth',0); s.box((-52,ky0+1,CZ-4.4),(26,2,8),'pinr','prop',.3); s.box((kx1-1,ky,CZ-4.4),(2,ky1-ky0,8),'pinr','prop',.3)
+s.box((-52,-6,(CZ-1)/2),(22,24,CZ-1),'pinr','prop',.6); s.box((-52.4,ky,CZ-.6),(26.8,ky1-ky0,1.2),'plum','cloth',0); s.box((-76.4,.8,CZ-.6),(21.2,14.4,1.2),'plum','cloth',0); s.box((-52,ky0+1,CZ-4.4),(26,2,8),'pinr','prop',.3); s.box((kx1-1,ky,CZ-4.4),(2,ky1-ky0,8),'pinr','prop',.3)
 for x,y in((kx0,ky0),(kx1,ky0),(kx0,ky1),(kx1,ky1)): s.box((x,y,30),(2.4,2.4,60),'chrome','prop',.4)
 s.box((kx,ky,62),(kx1-kx0+4,ky1-ky0+4,5),'pinr','prop',.8); s.artbox((kx,ky0-2.4,68),(44,2,12.6),{'-y':A['claw']},'black',None,(0,0,0),.1,gloss='scr'); s.artbox((kx1+2.4,ky,68),(2,38,10.8),{'+x':A['claw']},'black',None,(0,0,0),.1,gloss='scr'); s.box((kx,ky1,38),(kx1-kx0,.8,46),'plum','prop',0); s.box((kx0,ky+6,38),(.8,ky1-ky0-12,46),'plum','prop',0)
 for a,b,c,d in((kx0,ky0,kx1,ky0),(kx1,ky0,kx1,ky1)): neontube(s,[(a,b,59),(c,d,59)],'neony',.35)

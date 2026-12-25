@@ -6,6 +6,7 @@ import oidn
 OUT=os.environ.get('OUTD','/home/user/race/game/public/data/'); QUICK=os.environ.get('Q')=='1'
 # name: (texture, tint, roughness, metal, units per tile, colour the bounce light sees)
 MATS={}
+LIP=.06     # how far the end of a ramp stands above what it comes down on
 def M(n,tex,tint='#ffffff',rough=.6,metal=0,scale=16,avg=None,**k): MATS[n]=dict(tex=tex,tint=tint,rough=rough,metal=metal,scale=scale,avg=avg or tint,**k)
 M('floorwood','planks','#ffffff',.36,0,56,'#6d4425'); M('oak','wood','#c98d55',.42,0,30,'#a87446'); M('walnut','wood','#7b4a2c',.38,0,30,'#5b3218'); M('pine','wood','#e6bd86',.55,0,30,'#cfa673'); M('white','paint','#ddd9cd',.45,0,24,'#d8d4c8'); M('wall','plaster','#8f98a8',.92,0,40,'#8c94a0'); M('ceil','plaster','#cfd2d6',.95,0,40)
 M('plastic','plastic','#ee6a1f',.30,0,24,'#ee6a1f'); M('plasticb','plastic','#2f86c9',.30,0,24); M('plasticr','plastic','#d23a2c',.32,0,24); M('plasticy','plastic','#f0b92e',.32,0,24); M('plasticg','plastic','#3f9d5a',.32,0,24); M('plasticw','plastic','#e9e6de',.35,0,24); M('plastick','plastic','#1c1e22',.4,0,24)
@@ -147,19 +148,38 @@ class Room:
                     i=0
                     while i<n-4: k=min(n-1,i+r.randint(16,26)); r.uniform(0,1); r.uniform(0,1); r.random(); i=k-1 if r.random()<.6 else k+r.randint(1,4)
         for i in range(len(s.P)):     # where a slide or a cardboard road comes down on a rug it lies on top of the rug, else the rug hides its end
-            if s.over and s.St[i] in('card','cardw','plastic') and s.lies(*s.P[i][:2]): s.P[i,2]+=max(0,max(s.lies(*q[:2])+.015-q[2] for q in(s.P[i]+s.R[i]*e*(s.Wd[i]/2+.8) for e in(-1,0,1))))
+            if s.over and s.St[i] in('card','cardw','plastic') and s.lies(*s.P[i][:2]): s.P[i,2]+=max(0,max(s.lies(*q[:2])+LIP-q[2] for q in(s.P[i]+s.R[i]*e*(s.Wd[i]/2+.8) for e in(-1,0,1))))
+        back=s.ends()
         for idx in s.segs(('card','cardw')):     # corrugated cardboard with a marker road on it
-            s.sweep(idx,lambda w:[(-w/2-.8,0),(w/2+.8,0),(w/2+.8,-.55),(-w/2-.8,-.55)][::1],'road','paper',uvs=[(0.02,.98),(.0,.02),(.02,.98),(0,.02)])
+            fr=(0,.04,.09,.47,.91,.96,1) if np.ptp([s.Wd[i] for i in idx])>2 else (0,1)      # where the road gets wider the lines along its edges need points of their own, or they run in a zigzag
+            s.sweep(idx,lambda w:[((w+1.6)*(f-.5),0) for f in fr]+[(w/2+.8,-.55),(-w/2-.8,-.55)],'road','paper',uvs=[(.02+.96*a,.02+.96*b) for a,b in zip(fr,fr[1:])]+[(.0,.02),(.02,.98),(0,.02)])
             for sd in(1,-1): s.sweep(idx,lambda w:[(sd*(w/2+.8)-.18,-.55),(sd*(w/2+.8)-.18,1.1),(sd*(w/2+.8)+.18,1.1),(sd*(w/2+.8)+.18,-.55)],'card','paper')
         for idx in s.segs(('plastic','loop')):
             s.sweep(idx,lambda w:[(-w/2-.5,1.25),(-w/2-.1,1.25),(-w/2+.05,.12),(-w/2+.35,0),(w/2-.35,0),(w/2-.05,.12),(w/2+.1,1.25),(w/2+.5,1.25),(w/2+.5,-.35),(-w/2-.5,-.35)],plastic,'plastic')
             for q in range(18,len(idx)-6,30): s.sweep(idx[q:q+3],lambda w:[(-w/2-.75,1.37),(-w/2-.55,1.37),(-w/2-.55,-.3),(w/2+.55,-.3),(w/2+.55,1.37),(w/2+.75,1.37),(w/2+.75,-.75),(-w/2-.75,-.75)],'plasticb',None)
+        for i,z in back: s.P[i,2]=z
         for idx in s.segs(('tape',)): s.tapes(idx,'share')
         for idx in s.segs(('ttape',)): s.tapes(idx,'near')
         if s.soft:      # on a sofa or a bed the tape lies on the cloth
             r0=s.trng; s.trng=random.Random(8)
             for idx in s.segs(('soft',)): s.tapes(idx,'near',top=s.soft)
             s.trng=r0
+    def ends(s):
+        """a slide or a cardboard road ends LIP above the table or the floor it comes down on. In the same plane the two flicker through each other, and the one below is black there, because no light gets under the road"""
+        n=len(s.P); back=[]; deck=('card','cardw','plastic')
+        for idx in s.segs(deck):
+            if len(idx)<20: continue
+            for run,nb in((idx[:-1],(idx[0]-1)%n),(idx[:-1][::-1],idx[-1])):
+                if s.St[nb] in deck+('air','loop','drum'): continue
+                z0=s.P[nb,2]; up=0; k=0
+                while k<len(run) and k<60:
+                    q=s.P[run[k]]; t=max(z0,s.lies(q[0],q[1]))+LIP
+                    if not t-.12<q[2]<t+.004: break
+                    up=max(0,t-q[2]); s.P[run[k],2]=max(t,q[2]); k+=1
+                for j in range(10):     # and eases into it where it comes from below
+                    if k+j<len(run) and up>0 and s.P[run[k+j],2]<z0: s.P[run[k+j],2]+=up*(1-(j+1)/11)
+                if nb==idx[-1] and k: back.append((nb,z0)); s.P[nb,2]=z0+LIP
+        return back
     def lies(s,x,y):    # how high a rug or a mat is here: (cx,cy,half width,half depth,turn,height,how far out the tape comes down)
         h=0
         for cx,cy,a,b,rz,z,o in s.over: c,q=math.cos(rz),math.sin(rz); u,v=abs((x-cx)*c+(y-cy)*q),abs(-(x-cx)*q+(y-cy)*c); h=max(h,z*min(1,max(0,1-max((u-a)/o[0],(v-b)/o[1]))))
@@ -168,15 +188,15 @@ class Room:
         if top: idx=[i for i in idx if all(np.isfinite(top(*(s.P[i]+s.R[i]*e)[:2])) for e in(-s.Wd[i]/2-.7,0,s.Wd[i]/2+.7))]
         n=len(idx); r=s.trng or s.rng
         for sd in(1,-1):
-            i=0
+            i=on=0
             while i<n-4:
                 k=min(n-1,i+r.randint(16,26)); a=r.uniform(-.25,.25); b=r.uniform(-.25,.25); L=k-i; wd=.42
                 P=[]
-                for j in range(i,k+1): q=idx[j]; t=(j-i)/L; e=sd*(s.Wd[q]/2)+a+(b-a)*t; P.append([s.lay(s.P[q]+s.R[q]*(e+g),s.U[q],top,lm) for g in(-wd,wd)])
+                for j in range(i+on,k+1): q=idx[j]; t=(j-i)/L; e=sd*(s.Wd[q]/2)+a+(b-a)*t; P.append([s.lay(s.P[q]+s.R[q]*(e+g),s.U[q],top,lm) for g in(-wd,wd)])
                 P=np.array(P); v,f=grid(P); f=[q[::-1] for q in f]; o=mesh('tp',v,f,None,True); uv=o.data.uv_layers.new(name='uv0'); u0=r.random()
                 for p in o.data.polygons:
                     for li in p.loop_indices: vi=o.data.loops[li].vertex_index; uv.data[li].uv=((vi//2)/12+u0,(vi%2)*.07+u0)
-                s.add(o,m,None,lm); i=k-1 if r.random()<.6 else k+r.randint(1,4)
+                s.add(o,m,None,lm); on=int(r.random()<.6); i=k-1 if on else k+r.randint(1,4)   # the next strip starts where this one ends: two in one plane would flicker
     def lay(s,p,u,top,lm):
         if top: return np.array([p[0],p[1],top(p[0],p[1])+.05])
         return p+u*.035+np.array([0,0,s.lies(p[0],p[1]) if lm=='share' else 0])
