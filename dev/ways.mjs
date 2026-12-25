@@ -1,7 +1,7 @@
 // node dev/ways.mjs <room> [name]: can a car get where it is meant to get? Drives the ways written down in dev/ways/<room>.json ({ name: { at: [x, y, z, yaw], to: [[x, y], ...], v, end: z } }, places as in the bake) in the solid world alone, and says where it stops, tips over or falls
 import R from '@dimforge/rapier3d-compat'; import fs from 'fs'; import { World, DT } from '../src/sim/world.js'; import { Wander } from '../src/tale/wander.js'; import { V } from '../src/sim/math.js';
 await R.init(); const [, , room, only] = process.argv, D = JSON.parse(fs.readFileSync('public/data/cars.json')), J = JSON.parse(fs.readFileSync(`${process.env.DD || 'public/data'}/${room}.json`)), b = fs.readFileSync(`${process.env.DD || 'public/data'}/${room}.bin`), buf = b.buffer.slice(b.byteOffset, b.byteOffset + b.length), L = JSON.parse(fs.readFileSync(`dev/ways/${room}.json`)), clamp = (v, a, b) => Math.min(b, Math.max(a, v)); let bad = 0;
-const w = new World(R, { ...J, props: [] }, buf); w.roam = new Wander(w); const c = w.add('captain', D.captain, 0);
+const w = new World(R, { ...J, props: [] }, buf); w.climbs = true; w.roam = new Wander(w); const c = w.add('captain', D.captain, 0);
 for (const [name, o] of Object.entries(L)) {
   if (only && !name.includes(only)) continue; const [x, y, z = 6, yaw = 0] = o.at, v = o.v || 20; c.spots = null; c.ghost = 0; c.base_ = null; w.roam.rescue = () => false; c.place(V(x, z + .3, -y), V(Math.cos(yaw), 0, -Math.sin(yaw))); let i = 0, t = 0, why = '', slow = 0, T = [], top = -1e9; const P = o.to;
   for (; t < (o.max || 60) && i < P.length; t += DT) {

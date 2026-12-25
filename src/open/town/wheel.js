@@ -1,0 +1,13 @@
+// The big wheel: a bicycle's, with cups hung on it. It turns when there is power, and somebody always sits in it.
+import * as T from 'three'; import { Thing } from '../../tale/props.js'; import { V } from '../../tale/stage.js'; import { KIND } from './folk.js';
+const PI = Math.PI, N = 8, COL = ['#c4382c', '#f3e6c8', '#2f6d9c', '#d99a2e'], La = p => new T.LatheGeometry(p.map(q => new T.Vector2(...q)), 20);
+export class Wheel {
+  constructor(S) {
+    const [x, y, z, R] = S.sess.J.meta.wheel; this.S = S; this.at = V(x, y, z); this.R = R - 1; this.a = .2; this.w = 0; const P = [], cy = (r, l, X, Y, Z, c) => [new T.CylinderGeometry(r, r, l, 14).rotateX(PI / 2).translate(X, Y, Z), c, .3, .8];
+    for (const e of [1, -1]) { P.push([new T.TorusGeometry(this.R, .42, 7, 56).translate(0, 0, e * 2.7), '#c9cfd4', .3, .8]); for (let i = 0; i < 16; i++) { const a = i * PI / 8; P.push([new T.CylinderGeometry(.09, .09, this.R, 4).translate(0, this.R / 2, 0).rotateX(e * .02).rotateZ(a).translate(0, 0, e * 2.7), '#dfe3e6', .3, .8]); } } for (let i = 0; i < N; i++) { const a = i * PI * 2 / N; P.push(cy(.22, 6, Math.cos(a) * this.R, Math.sin(a) * this.R, 0, '#d9a441')); } P.push(cy(1.6, 7, 0, 0, 0, '#d9a441'), cy(.7, 10, 0, 0, 0, '#8d949b'));
+    this.t = new Thing(S.core, S.sess.rv, P, x, y, z, 0, { lift: 0 }); this.cups = Array.from({ length: N }, (_, i) => { const c = COL[i % 4], L = [[La([[0, -4.1], [.7, -4.1], [.8, -3.9], [1.5, -3.2], [1.75, -2.2], [1.8, -2.0], [1.66, -2.0], [1.4, -3.0], [0, -3.4]]), c, .15], [new T.TorusGeometry(.55, .15, 6, 14).translate(2.05, -2.9, 0), c, .15], ...[1, -1].map(e => [new T.CylinderGeometry(.07, .07, 2.3, 5).translate(0, -1.1, e * 1.6), '#8d949b', .3, .8])]; if (i % 3) for (const q of KIND[['peg', 'bunny'][i % 2]](COL[(i + 1) % 4], COL[(i + 2) % 4])()) { q[0].scale(.8, .8, .8).translate(0, -3.5, 0); L.push(q); } return new Thing(S.core, S.sess.rv, L, x, y, z, 0, { lift: -2 }); }); this.lT = 0; this.lay(true);
+  }
+  lay(light) { const m = this.t.m; m.position.copy(this.at); m.rotation.z = this.a; if (light) this.t.light(); this.cups.forEach((c, i) => { const a = this.a + i * PI * 2 / N; c.m.position.set(this.at.x + Math.cos(a) * this.R, this.at.y + Math.sin(a) * this.R, this.at.z); c.m.rotation.set(0, 0, Math.sin(this.S.sess.t * 1.3 + i) * .06 * (this.w * 6)); if (light) c.light(); }); }
+  tick(dt) { const S = this.S; if (!dt) return; this.w += ((S.power.k > .5 ? .16 : 0) - this.w) * (1 - Math.exp(-dt * .7)); this.a += this.w * dt; if (S.far(this.at) === 2 && S.mode !== 'scene' && Math.abs(S.sess.me.v.mid.x - this.at.x) > 50) return; this.lay((this.lT -= dt) < 0); if (this.lT < 0) this.lT = this.w > .01 ? .12 : 1; }
+  dispose() { this.t.dispose(); for (const c of this.cups) c.dispose(); }
+}
