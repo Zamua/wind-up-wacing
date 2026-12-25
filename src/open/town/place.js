@@ -1,6 +1,6 @@
 // The town behind the arch. What it is, who lives here and what happens: README.md (spoilers)
 import { Place, flat } from '../place.js'; import { V, clamp, lerp, facing } from '../../tale/stage.js'; import { SC } from '../../tale/scenes.js'; import { tsfx } from '../../tale/sound.js';
-import { DAY, P, NAP, BOX, MARKET, TOYS, ROOST, LOOP, OFF, STANDS } from './day.js'; import { ACT } from './acts.js'; import { Cat } from './cat.js'; import { Course, wag } from './course.js'; import { Power } from './lamps.js'; import { Wool } from './wool.js'; import { Local, MASTER, wait, town } from './folk.js'; import { Traffic, Tram } from './traffic.js'; import { Wheel } from './wheel.js'; import { Line } from './line.js'; import { Things, say } from './race.js'; import { Glide } from '../glide.js'; import { lost } from './lost.js'; import { wsfx, wloop, wstill } from './sound.js';
+import { DAY, P, NAP, BOX, MARKET, TOYS, ROOST, LOOP, OFF, INTO, STANDS } from './day.js'; import { ACT } from './acts.js'; import { Cat } from './cat.js'; import { Course, wag } from './course.js'; import { Power } from './lamps.js'; import { Wool } from './wool.js'; import { Local, MASTER, wait, town } from './folk.js'; import { Traffic, Tram } from './traffic.js'; import { Wheel } from './wheel.js'; import { Line } from './line.js'; import { Things, say } from './race.js'; import { Glide } from '../glide.js'; import { lost } from './lost.js'; import { wsfx, wloop, wstill } from './sound.js';
 const PI = Math.PI, H = PI / 2;
 // how far you are. 0: it is dark and nobody can go anywhere. 1: there is one thing that would help. 2: you have it on a line behind you. 3: run. 4: light
 export class Town extends Place {
@@ -12,7 +12,7 @@ export class Town extends Place {
     this.block = w.fixed(w.R.ColliderDesc.cuboid(6, 5, 13.5).setTranslation(0, 5, NAP.z), 'prop'); this.wool = new Wool(this, this.clown.spot(2.2, -5.6)); this.extra.push(this.wool); yield;
     this.traffic = new Traffic(this); this.traffic.run = on; this.extra.push(this.traffic); yield; this.tram = new Tram(this); this.extra.push(this.tram); yield; this.line = this.train = new Line(this, on); this.extra.push(this.line); yield; this.wheel = new Wheel(this); this.extra.push(this.wheel); yield; this.things = new Things(this); this.extra.push(this.things); yield;
     this.folk = []; const say_ = ([f, at, o]) => { const l = new Local(this, f, at, o); this.folk.push(l); this.extra.push(l); return l; }; this.master = say_(MASTER); yield; this.wait = []; if (!this.flag('town_off')) for (const q of wait) { this.wait.push(say_(q)); yield; } for (const q of town) { say_(q); yield; }
-    this.glide = new Glide(this); this.extra.push(this.glide); yield; lost(this); yield; this.perch({ id: 'town', at: ROOST, yaw: ROOST.yaw, loop: LOOP, off: OFF }); if (this.flag('home')) this.friend = this.shade('biscuit', P(-31, -243, .3, .5)); if (on) this.settled();
+    this.glide = new Glide(this); this.extra.push(this.glide); yield; lost(this); yield; this.perch({ id: 'town', at: ROOST, yaw: ROOST.yaw, loop: LOOP, off: OFF, into: INTO }); if (this.flag('home')) this.friend = this.shade('biscuit', P(-31, -243, .3, .5)); if (on) this.settled();
   }
   // ---- light
   get ex() { return lerp(1.75, 1.3, this.power ? this.power.k : this.k > 3 ? 1 : 0); }
@@ -69,7 +69,8 @@ export class Town extends Place {
     S.tall = this.wool.on && this.mode === 'roam' ? 2.3 : 0;   // from a little further back, for there is something behind you
     // the cat, wherever it is
     if (!off) { if (race && this.k < 4) c.beat = -wag(this.mach.bt); if (this.k > 3 && this.mode === 'roam') { const d = flat(p, BOX); if (d < 60) { c.look(me.v.mid); c.set({ lid: d < 40 ? .3 : .55 }); } else c.look(null), c.set({ lid: .8 }); } if (this.far(c.p) < 2 || this.k === 3 || this.mode === 'scene') c.act(dt); const n = this.near(c.p); wloop('purr', this.purr ? Math.min(.5, (n.v ?? 0) * .7) : 0, n.pan); }
-    if (!off) { this.wool.tick(dt); this.line.tick(dt); this.traffic.tick(dt); this.tram.tick(dt); this.wheel.tick(dt); this.things.tick(dt); for (const f of this.folk) f.tick(dt); this.glide.tick(dt); }
+    if (!off) { this.wool.tick(dt); this.line.tick(dt); this.traffic.tick(dt); this.tram.tick(dt); this.wheel.tick(dt); this.things.tick(dt); for (const f of this.folk) f.tick(dt); this.glide.tick(dt);
+      const all = this.mode === 'scene' || this.sess.shot; for (const f of this.folk) f.t.m.visible = f.on !== false && (all || flat(p, f.p) < 150); c.m.visible = all || this.k < 4 || flat(p, c.p) < 230; }   // nobody sees them from further away, but a phone has to draw them
   }
   face(o, dt) { super.face(o, dt); o.v.lamps = Math.max(o.v.lamps, this.mode === 'scene' ? .2 : .5); }
   marks() { const k = this.k, a = (i, q) => [[i, q.x, q.z]]; return k === 0 ? [] : k === 1 ? a('flag', TOYS) : k === 2 ? a('puss', NAP) : k === 3 ? a('box', { x: -168, z: 340 }) : []; }

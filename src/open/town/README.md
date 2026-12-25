@@ -15,4 +15,4 @@ An old goods shed beside the line, blue hour in its tall windows. The toys that 
 - Shut (`lost.js`): the cupboard with the padlock (`cup`), the pipe in which it is dark (`pipe`), the giraffe on the bird house (`high`), for the umbrella from the trunk on the way over the roofs. Posters of three toys from here hang elsewhere, three from the farm hang on the notice wall (`meta.notes`).
 - A pigeon sits on the trunk the road over the roofs passes, where one can stop.
 - `s.hall` is the light of the lamps, a second light picture for every layer; `Power` turns it up. What is in `meta.hallm` shines by itself.
-- Light: `OUTD=/tmp/final/ SPP=32 python3 bake/town.py`, then halve `town_floor.webp` and `town_floor_h.webp` to 2048. Shapes only: `GEO=1`. After a change: `dev/ways.mjs town`, `dev/catch.mjs town` (also `V=6,10,14,20`), `dev/s/town.mjs`.
+- Light: `SPP=48 ./bake.sh town` on the Mac (under five minutes), or `OUTD=/tmp/final/ SPP=32 python3 bake/town.py`. Shapes only: `GEO=1`. After a change: `dev/ways.mjs town`, `dev/catch.mjs town` (also `V=6,10,14,20`), `dev/s/town.mjs`.

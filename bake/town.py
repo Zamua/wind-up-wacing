@@ -11,7 +11,7 @@ s=Room('town',(X0-6,X1+6,Y0-6,44,HH)); r=random.Random(11); A=s.ART
 s.meta.update(base=-3.,zs=[1.2,5,11,20,30,48,90,170],baseSurf='tile',probes=(96,80),far=2600)
 SUN=(-.93,.10,.10); hour(s,SUN,'#2a4384','#6a78b4','#ff9a6a',.55,1.6,5)
 # ---- materials
-M('ground','concrete','#cfc4b4',.8,0,70,'#8f877a',surf='tile'); M('bkw','brick','#d49a86',.95,0,30,'#7c4a3c'); M('bkd','brick','#b98474',.95,0,30,'#6a4034'); M('beam','wood','#8d6b4c',.8,0,40,'#66503a'); M('roofb','planks','#8a7a68',.9,0,70,'#4c4238')
+M('ground','concrete','#cfc4b4',1.,0,70,'#8f877a',surf='tile'); M('bkw','brick','#d49a86',.95,0,30,'#7c4a3c'); M('bkd','brick','#b98474',.95,0,30,'#6a4034'); M('beam','wood','#8d6b4c',.8,0,40,'#66503a'); M('roofb','planks','#8a7a68',.9,0,70,'#4c4238')
 M('cork','plaster','#d6a468',.95,0,16,'#b98a54',surf='wood'); M('lino','check','#ffffff',.4,0,34,'#8a8a80',surf='tile'); M('feltg','fabric','#4f7a52',1,0,9,'#456a48',surf='cloth'); M('slate','plaster','#5a646c',.7,0,26,'#4c555c',surf='tile'); M('cardp','card','#e8c9a0',.9,0,30,'#a97c4d',surf='paper'); M('ply','wood','#dcb988',.7,0,44,'#b89468',surf='wood')
 for k,c in dict(cv0='#a8322a',cv1='#2f5f86',cv2='#3f7a4a',cv3='#d99a2e',cv4='#6a3f72',cv5='#2a3040',cv6='#c8683a',cv7='#e4d8bc').items(): M(k,'paint',c,.5,0,24,c)
 M('leath','fabric','#8a5230',.6,0,12); M('leath2','fabric','#4a5a3c',.7,0,12); M('leath3','fabric','#7a2a2a',.6,0,12); M('zinc','plain','#a9b1b6',.42,.7,16); M('pages','paint','#efe4c6',.9,0,8); M('crockw','plain','#efe8d8',.12,0,16); M('crockb','plain','#3a6aa8',.14,0,16); M('clayp','plaster','#c86a44',.8,0,18); M('threadr','knit','#c4342c',1,0,5); M('threadb','knit','#2f6fa8',1,0,5); M('threadg','knit','#4f9a4a',1,0,5); M('woody','wood','#c99a64',.6,0,20); M('boardr','wood','#a5533c',.7,0,26); M('rope','fabric','#c8a878',1,0,5); M('pig','plain','#e88a9a',.15,0,16); M('awnr','fabric','#c8382c',.9,0,12); M('awnw','fabric','#f4ead4',.9,0,12); M('awnb','fabric','#2f6a8a',.9,0,12); M('awny','fabric','#eab03a',.9,0,12); M('chalk','paint','#f4f0e4',1,0,24); M('chk0','paint','#2f2420',.4,0,24); M('chk1','paint','#ead9b4',.4,0,24); M('trim','paint','#f6f1e4',.5,0,40); M('rail','plain','#b9bec4',.3,.9,16); M('stick','wood','#e8cfa0',.8,0,18)
@@ -147,8 +147,8 @@ ZP=KP
 # ---- the market place: a chess board with one square that is not there any more
 CX_,CY_=-53.5,-216.; q=8.
 for i in range(8):
-    for j in range(6): s.box((CX_+(i-3.5)*q,CY_+(j-2.5)*q,.17),(q-.06,q-.06,.3),'chk0' if (i+j)%2 else 'chk1',None,.04,lm='floor')
-s.box((CX_,CY_,.0),(8*q+4,6*q+4,.32),'walnut',None,.1,lm='floor'); s.add(mesh('sk',[(CX_+a*(4*q+4),CY_+b*(3*q+4),0) for a,b in((-1,-1),(1,-1),(1,1),(-1,1))]+[(CX_+a*(4*q),CY_+b*(3*q),.3) for a,b in((-1,-1),(1,-1),(1,1),(-1,1))],[(i,(i+1)%4,(i+1)%4+4,i+4) for i in range(4)]+[(4,5,6,7)],None,False),None,'wood','phys')
+    for j in range(6): s.box((CX_+(i-3.5)*q,CY_+(j-2.5)*q,.17),(q-.06,q-.06,.3),'chk0' if (i+j)%2 else 'chk1',None,.04,lm='near')
+s.box((CX_,CY_,.0),(8*q+4,6*q+4,.32),'walnut',None,.1,lm='near'); s.add(mesh('sk',[(CX_+a*(4*q+4),CY_+b*(3*q+4),0) for a,b in((-1,-1),(1,-1),(1,1),(-1,1))]+[(CX_+a*(4*q),CY_+b*(3*q),.3) for a,b in((-1,-1),(1,-1),(1,1),(-1,1))],[(i,(i+1)%4,(i+1)%4+4,i+4) for i in range(4)]+[(4,5,6,7)],None,False),None,'wood','phys')
 # the umbrella over it, big enough for everybody: ribs, eight pieces of cloth, a handle one drives round
 UX,UY=-66,-216; UR,UH=27.,25.
 s.cyl((UX,UY,UH/2+1),.75,UH+4,'walnut','Z','prop',12,.1); s.cyl((UX,UY,.9),4.,1.8,'cv5','Z','prop',20,.5); s.lathe((UX,UY,UH+2.6),[(.5,0),(.5,1.6),(0,3.2)],'brass',None,12)
@@ -246,7 +246,7 @@ def fairy(a,b,sag,n):
 for y in(-60,-96,-150,-196,-236): fairy((-14.5,y,17),(15,y+2,18),3.2,11) if y!=-150 else fairy((-13,y,14),(15,y,18),2.6,11)
 fairy((-30,-216,22),(15,-206,18),4,14); fairy((55,-60,16),(69,-62,16),2,6); fairy((55,-150,17),(69,-146,16),2,6); fairy((123,-222,16),(137,-222,16),2,6); fairy((-107,-140,14),(-93,-142,14),2,6); fairy((123,-296,15),(137,-298,15),2,6)
 # ---- the blocks
-OCC=[(-96,-10,-260,-186),(-50,-10,-172,-92),(-92,-40,-290,-240),(147,197,-242,-210),(-206,-158,-368,-316),(-193,-171,-78,-40),(213,242,-159,-141),(-204,-174,-129,-109)]    # taken: market, station, power house, wheel, the box at the end of the quay, and the ground before the three that are shut
+OCC=[(-96,-10,-260,-186),(-50,-10,-172,-92),(-92,-40,-290,-240),(147,197,-242,-210),(-206,-158,-368,-316),(-193,-171,-78,-40),(213,242,-159,-141),(-204,-174,-129,-109),(-24,-9,-321,-273)]    # taken: market, station, power house, wheel, the box at the end of the quay, the ground before the three that are shut and before the notices
 def put_(x,y,w,d,rz,h=14):
     c,q=abs(math.cos(rz)),abs(math.sin(rz)); a,b=(d*c+w*q)/2,(d*q+w*c)/2
     if any(x+a>o[0] and x-a<o[1] and y+b>o[2] and y-b<o[3] for o in OCC): return False
@@ -315,7 +315,7 @@ for a,b in((BY0,-340-MH),(-340+MH,BY1)): s.box((BX0,(a+b)/2,BH/2),(bt,b-a,BH),'c
 s.box((BX0,-340,(BH+8.5)/2),(bt,2*MH,BH-8.5),'card','prop',.05); s.box((BX0-4,-340-MH-3.6,4.2),(bt,9.6,8.2),'card','prop',.05,(0,0,1.0))
 for y,e in((BY0,-1),(BY1,1)): s.box((BX1+4.4,y+e*4.4,BH/2),(12.6,bt,BH-.6),'card',None,.05,(0,0,e*.78)) if e<0 and False else None
 s.box((BX1+6,(BY0+BY1)/2,BH+3.4),(13.5,BY1-BY0,bt),'card',None,.05,(0,-.55,0)); s.artbox((-182,BY1+.5,11),(.1,14,14),{'+x':A['cra0']},'card',None,(0,0,H),0,gloss='tw'); s.artbox((-182,-340,BH+.45),(20,20,.1),{'+z':A['cra0']},'card',None,(0,0,0),0,gloss='tw'); s.sheet(*np.meshgrid(np.linspace(BX0+1,BX1-1,5),np.linspace(BY0+1,BY1-1,5),indexing='ij'),np.full((5,5),.08),'card',None,'near')
-s.meta['box']=[BX0,BX1,-BY1,-BY0,BH]
+hl((-180,-331,19.5),330); hl((-160,-340,14),200); s.meta['box']=[BX0,BX1,-BY1,-BY0,BH]
 # ---- the water behind the quay: rain that has come in through the roof for years
 flatp(s,X0,X1,Y0,-357.6,-1.2,'stream','near',None,12); s.box((0,-357.9,.1),(X1-X0,1.4,3.6),'ply','prop',.2); s.box((0,-357.9,2.),(X1-X0,1.9,.3),'cv3',None,.05)
 for x,y,a in((-120,-368,.3),(-34,-366,2.8),(28,-370,.2),(92,-366,3.3),(176,-369,.4)): boat(s,x,y,a,.95,-1.15,False); ball(s,(x,y,1.9),.3,'bulby',n=7,lm='none'); hl((x,y,3.4),150); glo((x,y,2.),'#ffc83a',.9,.8)
@@ -359,4 +359,4 @@ s.supports(22,('card',),('blocks','books'),2.2,avoid=lambda x,y:any(o[0]-1<x<o[1
 for k,x,y in(('cork',-120,-70),('marble',74,-350),('can',-226,-262),('duck',214,-68),('crayon',30,-196),('ball',-226,-74),('marble',-44,-350),('cork',190,-70)): s.prop(k,x,y,0,x*.1)
 s.meta['lamps']=[[round(p[0],1),round(p[2],1),round(-p[1],1)] for p in LP]; s.meta['hallm']=HALL
 dome(s,'dawn',SUN,'#5a6aa0'); s.dome.location=(0,0,0); s.meta.update(title='Lost',walls=[X0+1,X1-1,Y0+1,Y1+80,226],dome=8.,far=2600,near=.25,haze=[.20,.20,.30,.0007])
-if __name__=='__main__': main(s,(0,-205,16),nearsize=int(os.environ.get('NEAR',4096)),floorsize=int(os.environ.get('FLOOR',2048)),farsize=int(os.environ.get('FAR',2048)))
+if __name__=='__main__': main(s,(0,-172,9),nearsize=int(os.environ.get('NEAR',4096)),floorsize=int(os.environ.get('FLOOR',2048)),farsize=int(os.environ.get('FAR',2048)))
