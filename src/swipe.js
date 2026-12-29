@@ -5,10 +5,9 @@
   const root = document.documentElement, inApp = navigator.standalone === true || matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches;
   const real = root.requestFullscreen || root.webkitRequestFullscreen, can = document.fullscreenEnabled || document.webkitFullscreenEnabled, full = () => document.fullscreenElement || document.webkitFullscreenElement;
   if (inApp || window.top !== window || !matchMedia('(pointer:coarse)').matches) return;
-  // ask the browser, not the name of the phone: where it can fill the screen, a tap does it. Browsers only allow it from a tap. Whoever leaves it twice wants to be out
+  // ask the browser, not the name of the phone: where it can fill the screen, a tap does it, and browsers only allow it from a tap. A swipe down can end it in the middle of a fight, so the next tap brings it back
   if (real && can) {
-    let left = 0, was = false; for (const k of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(k, () => { const now = !!full(); if (was && !now) left++; was = now; });
-    const go = e => { if (full() || left > 1 || e.target?.closest?.('input,textarea,select')) return; try { real.call(root, { navigationUI: 'hide' })?.catch?.(() => { }); } catch { } };
+    let asked = -1e9; const go = e => { const t = performance.now(); if (full() || t - asked < 700 || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') || e.target?.closest?.('input,textarea,select')) return; asked = t; try { real.call(root, { navigationUI: 'hide' })?.catch?.(() => { asked = -1e9; }); } catch { asked = -1e9; } };
     for (const k of ['touchend', 'click']) addEventListener(k, go, { capture: true, passive: true }); return;
   }
   if (!/iPhone|iPod/.test(navigator.userAgent) && !(/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) return;
