@@ -1,12 +1,17 @@
-// The whole screen for a link opened in the browser of an iPhone. The same file in all four games.
-// Safari there gives a page no full screen of its own (still so in 27.3), but it puts its bars away while a page scrolls. The games never scroll, so for one swipe up the page gets some length.
+// The whole screen for a link opened in the browser of a phone. The same file in all four games.
+// First choice: the browser's own full screen, from the first tap. An iPhone that has none puts its bars away while a page scrolls. The games never scroll, so there the page gets some length for one swipe up.
 // The length stays afterwards: taking it away would bring the bars back. The game lies still on top of it. In the app on the home screen there are no bars, and nothing here happens.
 (() => {
   const root = document.documentElement, inApp = navigator.standalone === true || matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches;
-  const ios = /iPhone|iPod/.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1, real = root.requestFullscreen || root.webkitRequestFullscreen, can = document.fullscreenEnabled || document.webkitFullscreenEnabled;
-  if (inApp || !ios || window.top !== window) return;
-  // should an iPhone ever be able to do it properly, the first tap asks for it. An iPad can, but leaves again at any swipe down, which would end it in the middle of a fight
-  if (can) { if (/iPhone/.test(navigator.userAgent)) addEventListener('touchend', () => { try { real.call(root)?.catch?.(() => { }); } catch { } }, { once: true, capture: true }); return; }
+  const real = root.requestFullscreen || root.webkitRequestFullscreen, can = document.fullscreenEnabled || document.webkitFullscreenEnabled, full = () => document.fullscreenElement || document.webkitFullscreenElement;
+  if (inApp || window.top !== window || !matchMedia('(pointer:coarse)').matches) return;
+  // ask the browser, not the name of the phone: where it can fill the screen, a tap does it. Browsers only allow it from a tap. Whoever leaves it twice wants to be out
+  if (real && can) {
+    let left = 0, was = false; for (const k of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(k, () => { const now = !!full(); if (was && !now) left++; was = now; });
+    const go = e => { if (full() || left > 1 || e.target?.closest?.('input,textarea,select')) return; try { real.call(root, { navigationUI: 'hide' })?.catch?.(() => { }); } catch { } };
+    for (const k of ['touchend', 'click']) addEventListener(k, go, { capture: true, passive: true }); return;
+  }
+  if (!/iPhone|iPod/.test(navigator.userAgent) && !(/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) return;
   const css = document.createElement('style'); css.textContent = `
 html.long{position:static!important;height:calc(200vh + 400px)!important;overflow:hidden auto!important;scrollbar-width:none}html.long::-webkit-scrollbar{display:none}html.long>body{position:fixed!important;inset:0!important;height:auto!important}
 html.swipe,html.swipe #swipe{touch-action:pan-y!important}html.swipe>body{pointer-events:none!important}

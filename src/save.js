@@ -7,7 +7,7 @@ delete save.autoGas; export const autoGas = () => save.gas !== 'thumb';
 if (!(save.fix >= 1)) { save.fix = 1; delete save.ghosts.laundromat; }
 const subs = []; export const onKeep = f => subs.push(f);
 export const keep = () => { for (const f of subs) f(); try { localStorage.setItem(K, JSON.stringify(save)); } catch { try { localStorage.setItem(K, JSON.stringify({ ...save, ghosts: {} })); } catch { } } };
-export const INAPP = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
+export const INAPP = () => !(document.fullscreenElement || document.webkitFullscreenElement) && (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches);
 const N1 = ['Quiet', 'Sleepy', 'Wobbly', 'Brave', 'Tiny', 'Rapid', 'Sneaky', 'Midnight', 'Lucky', 'Rusty'], N2 = ['Biscuit', 'Button', 'Sprocket', 'Thimble', 'Marble', 'Domino', 'Teacup', 'Slipper', 'Pickle', 'Acorn'];
 export const nick = () => { const r = n => Math.floor(Math.random() * n); return N1[r(10)] + ' ' + N2[r(10)]; };
 if (!save.name) save.name = nick();
