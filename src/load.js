@@ -6,7 +6,8 @@ const open = new Map(), type = u => u.endsWith('.webp') ? 'image/webp' : ''; let
 function file(k) {
   let e = open.get(k); if (!e) {
     const [to, size] = __FILES[k], F = flow; if (F) F.want += size; e = { t: 0 }; open.set(k, e);
-    e.q = fetch(base + to).then(async r => { if (!r.ok) throw new Error(to + ' ' + r.status); if (!r.body) return r.blob(); const rd = r.body.getReader(), L = []; let n = 0; for (; ;) { const { done, value } = await rd.read(); if (done) break; L.push(value); n += value.length; if (F) { F.got += value.length; F.tell(); } } if (n !== size) throw new Error(to + ' is cut short'); return new Blob(L); });
+    const one = to => fetch(base + to).then(async r => { if (!r.ok) throw new Error(to + ' ' + r.status); if (!r.body) return r.blob(); const rd = r.body.getReader(), L = []; for (; ;) { const { done, value } = await rd.read(); if (done) break; L.push(value); if (F) { F.got += value.length; F.tell(); } } return new Blob(L); });
+    e.q = Promise.all([to].flat().map(one)).then(L => { const b = L.length > 1 ? new Blob(L) : L[0]; if (b.size !== size) throw new Error(to + ' is cut short'); return b; });   // a big file comes in parts
     e.q.then(() => { e.in = true; e.rest(); }, () => open.delete(k)); e.rest = () => { clearTimeout(e.t); e.t = setTimeout(() => open.delete(k), 3e4); };
   } else if (e.in) e.rest(); return e.q;
 }
